@@ -7,7 +7,9 @@ import {
   AppWindow,
   ArrowLeft as LArrowLeft,
   ArrowRight as LArrowRight,
+  ArrowUp as LArrowUp,
   Bell as LBell,
+  Bot,
   Check as LCheck,
   ChevronDown,
   ChevronRight,
@@ -23,6 +25,7 @@ import {
   Ellipsis,
   ExternalLink,
   File as LFile,
+  FileCode as LFileCode,
   FileText as LFileText,
   Folder as LFolder,
   FolderOpen as LFolderOpen,
@@ -58,6 +61,7 @@ import {
   RotateCw,
   Search,
   Settings,
+  ShieldAlert,
   Smartphone,
   Square as LSquare,
   SquareTerminal,
@@ -66,6 +70,7 @@ import {
   TriangleAlert,
   Type,
   Users,
+  Wrench as LWrench,
   X as LX,
   Zap,
   type LucideIcon,
@@ -114,8 +119,10 @@ export const ArrowClockwise = wrap(RotateCw)
 export const ArrowCounterClockwise = wrap(RotateCcw)
 export const ArrowLeft = wrap(LArrowLeft)
 export const ArrowRight = wrap(LArrowRight)
+export const ArrowUp = wrap(LArrowUp)
 export const ArrowSquareOut = wrap(ExternalLink)
 export const Bell = wrap(LBell)
+export const Robot = wrap(Bot)
 export const Browser = wrap(AppWindow)
 export const CaretDown = wrap(ChevronDown)
 export const CaretRight = wrap(ChevronRight)
@@ -135,6 +142,7 @@ export const DeviceMobile = wrap(Smartphone)
 export const Devices = wrap(MonitorSmartphone)
 export const DotsThree = wrap(Ellipsis)
 export const File = wrap(LFile)
+export const FileCode = wrap(LFileCode)
 export const FileText = wrap(LFileText)
 export const Folder = wrap(LFolder)
 export const FolderOpen = wrap(LFolderOpen)
@@ -166,6 +174,7 @@ export const Rows = wrap(Rows2)
 export const SidebarSimple = wrap(PanelLeft)
 export const Square = wrap(LSquare)
 export const SquaresFour = wrap(LayoutGrid)
+export const ShieldWarning = wrap(ShieldAlert)
 export const Sun = wrap(LSun)
 export const Terminal = wrap(LTerminal)
 export const TerminalWindow = wrap(SquareTerminal)
@@ -173,5 +182,6 @@ export const TextAa = wrap(Type)
 export const UsersThree = wrap(Users)
 export const Warning = wrap(TriangleAlert)
 export const WarningCircle = wrap(CircleAlert)
+export const Wrench = wrap(LWrench)
 export const X = wrap(LX)
 export const XCircle = wrap(CircleX)
