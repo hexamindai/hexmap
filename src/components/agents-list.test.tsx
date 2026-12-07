@@ -62,7 +62,7 @@ describe("AgentsList", () => {
     const box = (text: string) => screen.getByText(text).closest(".agent-line-box") as HTMLElement
     const open = row("running one")
     expect(open).toHaveClass("open")
-    expect(open.querySelector(".agent-line-icon svg")!.getAttribute("style")).toMatch(/color/)
+    expect(open.querySelector(".agent-line-icon svg[data-icon]")).not.toBeNull() // its agent's own icon
     expect(box("running one").style.getPropertyValue("--row-hue")).not.toBe("") // its pane's /color
     expect(box("running one")).toHaveClass("tinted")
     const past = row("fix the quit drain")

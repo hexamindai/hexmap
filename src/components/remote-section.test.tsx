@@ -9,6 +9,9 @@ import { allEntryIds } from "../lib/pane-tree"
 import { resetStore, testHost, testShell } from "../test/helpers"
 import type { MachineView } from "../lib/remote-machines"
 
+// hexmap hides the peer search (lib/features); these tests cover the code behind it.
+vi.mock("../lib/features", () => ({ REMOTE_CONTROL: true }))
+
 vi.mock("../terminal/terminal-manager", () => ({
   TerminalManager: { attach: vi.fn(), fit: vi.fn(), focus: vi.fn(), dispose: vi.fn() },
 }))

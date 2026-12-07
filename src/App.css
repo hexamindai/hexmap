@@ -1,24 +1,27 @@
 /* ── Theme tokens (mux design) ───────────────────────────
-   Overwritten at runtime by applyThemeVars(); Minimal Dark defaults here so the
+   Overwritten at runtime by applyThemeVars(); hexmap Light defaults here so the
    first paint is styled before JS runs. See src/settings/themes.ts. */
 :root {
-  --bg: #0b0b0d;
-  --panel: #0f0f12;
-  --elev: #17171b;
-  --border: rgba(255, 255, 255, 0.07);
-  --border2: rgba(255, 255, 255, 0.12);
-  --text: #e8e8ea;
-  --dim: #9a9aa2;
-  --faint: #5c5c64;
-  --accent: #4ec97a;
-  --amber: #e0a94a;
-  --red: #f0625f;
-  --blue: #6aa0f0;
-  --scrim: rgba(4, 4, 6, 0.55);
-  --shadow: rgba(0, 0, 0, 0.75);
-  color-scheme: dark;
+  --bg: #f7f4f3;
+  --panel: #fbf9f8;
+  --elev: #efe9e8;
+  --border: rgba(70, 40, 52, 0.1);
+  --border2: rgba(70, 40, 52, 0.17);
+  --text: #1e1719;
+  --dim: #574b4f;
+  --faint: #8c7f83;
+  --accent: #16a34a;
+  --brand: #7a4e63;
+  --amber: #b45309;
+  --red: #dc2626;
+  --blue: #2f6fdb;
+  --scrim: rgba(30, 23, 25, 0.3);
+  --shadow: rgba(60, 30, 45, 0.18);
+  color-scheme: light;
 
-  --chrome-font: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --chrome-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* monospace where the chrome shows code: branches, paths, commands */
+  --mono-font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --code-font: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -40,7 +43,7 @@ body {
   color: var(--text);
   overflow: hidden;
   font-family: var(--chrome-font);
-  font-size: 12px;
+  font-size: 13px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -252,7 +255,7 @@ body {
   cursor: default;
 }
 .iconbtn.on {
-  color: var(--accent);
+  color: var(--brand);
   background: var(--elev);
 }
 .iconbtn.muted,
@@ -918,7 +921,7 @@ body {
   flex-direction: column;
 }
 .terminal-pane.focused {
-  box-shadow: inset 0 2px 0 var(--accent);
+  box-shadow: inset 0 2px 0 var(--brand);
 }
 .terminal-pane.waiting {
   box-shadow: inset 0 2px 0 var(--amber);
@@ -1139,8 +1142,8 @@ body {
   position: absolute;
   pointer-events: none;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 60%, transparent);
 }
 .drop-hint.center {
   inset: 4px;
@@ -1199,7 +1202,7 @@ body {
   cursor: pointer;
 }
 .tree-pr-link:hover {
-  color: var(--accent);
+  color: var(--brand);
 }
 .tree-row.surface-hidden .tree-labels {
   opacity: 0.6;
@@ -1287,7 +1290,7 @@ body {
   color: var(--dim);
 }
 .resume-btn.primary {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border2));
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--border2));
 }
 .terminal-mount {
   flex: 1 1 auto;
@@ -1368,11 +1371,11 @@ body {
 }
 .rightpanel-resizer:hover,
 .rightpanel-resizer:active {
-  background: var(--accent);
+  background: var(--brand);
   opacity: 0.35;
 }
 .rightpanel-resizer:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
   outline-offset: -1px;
 }
 /* While dragging the divider, suppress text selection across the app. */
@@ -1430,7 +1433,7 @@ body.resizing-col {
 }
 .diff-file.selected {
   background: var(--elev);
-  border-left-color: var(--accent);
+  border-left-color: var(--brand);
 }
 .diff-file .add,
 .diff-file .del {
@@ -2088,7 +2091,7 @@ body.resizing-col {
   outline: none;
 }
 .sessions-search input:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 /* A hit's words in context, the match marked. */
 .past-session-hit {
@@ -2098,7 +2101,7 @@ body.resizing-col {
 }
 .agent-line-marked mark,
 .past-session-hit mark {
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  background: color-mix(in srgb, var(--brand) 28%, transparent);
   color: var(--text);
   border-radius: 2px;
 }
@@ -2182,7 +2185,7 @@ body.resizing-col {
   cursor: pointer;
 }
 .agent-line-toggle:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
 }
 .agent-line-caret {
   display: none;
@@ -2230,7 +2233,7 @@ body.resizing-col {
 }
 .agent-line-info .folder-link {
   font: inherit;
-  color: var(--accent);
+  color: var(--brand);
   background: none;
   border: 0;
   padding: 0;
@@ -2321,7 +2324,7 @@ body.resizing-col {
   border-top: 1px solid var(--border);
 }
 .past-session:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
 }
 .past-session-id {
   width: auto;
@@ -2353,10 +2356,10 @@ body.resizing-col {
 }
 /* The pane the user is currently in: a soft ring so it's easy to find, no layout shift. */
 .agent-session.active > .agent-line-box {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--border2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 45%, var(--border2));
 }
 .agent-session.active > .agent-line-box:not(.tinted) {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
 }
 /* ── Tree connectors (Reddit-style curved spine) ──────────
    The line and the curve are shared with the PR dialog's stacks (--tree-line, --tree-radius). */
@@ -2471,7 +2474,7 @@ body.resizing-col {
   gap: 5px;
   border: none;
   background: transparent;
-  color: var(--accent);
+  color: var(--brand);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -2556,11 +2559,11 @@ body.resizing-col {
   color: var(--faint);
 }
 .palette-item.selected {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  border-left-color: var(--brand);
 }
 .palette-item.selected svg {
-  color: var(--accent);
+  color: var(--brand);
 }
 .palette-enter {
   margin-left: auto;
@@ -2651,7 +2654,7 @@ body.resizing-col {
 }
 .segmented-item:focus-visible,
 .theme-card:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
   outline-offset: 1px;
 }
 .theme-grid {
@@ -2676,8 +2679,8 @@ body.resizing-col {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border2));
 }
 .theme-card.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
 }
 .theme-card-label {
   display: flex;
@@ -2780,12 +2783,12 @@ body.resizing-col {
 }
 .settings-row input:focus,
 .settings-row select:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 .remote-typed {
   margin-left: 6px;
   font-size: 10.5px;
-  color: var(--accent);
+  color: var(--brand);
   white-space: nowrap;
 }
 .status-remote {
@@ -2899,8 +2902,8 @@ body.resizing-col {
   background: var(--bg);
 }
 .btn.primary {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 45%, transparent);
 }
 .resume-ask-name {
   display: flex;
@@ -2920,7 +2923,7 @@ body.resizing-col {
   border-color: color-mix(in srgb, var(--red) 45%, transparent);
 }
 .btn:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
   outline-offset: 1px;
 }
 
@@ -3050,7 +3053,7 @@ body.resizing-col {
   box-shadow: inset 0 0 0 1px var(--border2);
 }
 .approval-perm button:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
 }
 .settings-path {
   font-size: 11px;
@@ -3086,7 +3089,7 @@ body.resizing-col {
   outline: none;
 }
 .search-input:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 .search-count {
   min-width: 54px;
@@ -3096,7 +3099,7 @@ body.resizing-col {
   font-variant-numeric: tabular-nums;
 }
 .search-bar .iconbtn.on {
-  color: var(--accent);
+  color: var(--brand);
   background: var(--panel);
 }
 
@@ -3353,7 +3356,7 @@ body.resizing-col {
   outline: none;
 }
 .root-input:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 .root-input.invalid {
   border-color: var(--red);
@@ -3376,7 +3379,7 @@ body.resizing-col {
   text-decoration: underline;
 }
 .folder-link:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
   outline-offset: 1px;
   border-radius: 3px;
 }
@@ -3389,10 +3392,10 @@ body.resizing-col {
   height: 20px;
   padding: 0 8px;
   margin-right: 4px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--brand);
   border-radius: 4px;
   background: none;
-  color: var(--accent);
+  color: var(--brand);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -3503,10 +3506,10 @@ body.resizing-col {
   gap: 5px;
   height: 24px;
   padding: 0 9px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--brand);
   border-radius: 6px;
   background: none;
-  color: var(--accent);
+  color: var(--brand);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -3577,7 +3580,7 @@ body.resizing-col {
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent);
+  color: var(--brand);
   font: inherit;
   cursor: pointer;
 }
@@ -3690,7 +3693,7 @@ body.resizing-col {
 }
 .pr-row.sel {
   background: var(--panel);
-  box-shadow: inset 2px 0 0 var(--accent);
+  box-shadow: inset 2px 0 0 var(--brand);
 }
 .pr-state {
   flex: 0 0 auto;
@@ -3840,8 +3843,8 @@ body.resizing-col {
 /* A PR checked out in a pane: its agent and status; "here" = the focused pane's branch. */
 .pr-chip.pane.here,
 .pr-pane.here {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border2));
-  color: var(--accent);
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--border2));
+  color: var(--brand);
 }
 
 /* ── Pull requests: graph view (docs/design/PR_GRAPH.md) ─────────────
@@ -3873,8 +3876,8 @@ body.resizing-col {
   color: var(--text);
 }
 .pr-view.on {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+  color: var(--brand);
 }
 .pr-graph {
   flex: 1;
@@ -4026,8 +4029,8 @@ body.resizing-col {
   border-color: var(--border);
 }
 .pr-gcard.here {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
 }
 .pr-gcard.sel {
   outline: 2px solid var(--blue);
@@ -4300,7 +4303,7 @@ body.resizing-col {
   line-height: 1.5;
 }
 .pr-reply textarea:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 .pr-reply-actions {
   display: flex;
@@ -4533,7 +4536,7 @@ body.resizing-col {
   display: inline;
 }
 .pr-branch.copied svg {
-  color: var(--accent);
+  color: var(--brand);
 }
 /* The close / reopen icon at the end of a PR's status line */
 .pr-state-act {
@@ -4632,7 +4635,7 @@ body.resizing-col {
   background: var(--panel);
 }
 .path-suggest-item.sel {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
   color: var(--text);
 }
 .path-suggest-icon {
@@ -4677,7 +4680,7 @@ body.resizing-col {
   background: var(--bg);
 }
 .fleet-btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 1px;
 }
 .fleet-view {
@@ -4706,7 +4709,7 @@ body.resizing-col {
   outline: none;
 }
 .fleet-viewport:focus-visible {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand) 60%, transparent);
 }
 .fleet-viewport.panning {
   cursor: grabbing;
@@ -4798,7 +4801,7 @@ body.resizing-col {
 }
 .fleet-root.sel,
 .fleet-root:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 4px;
 }
 .fleet-root-label {
@@ -4908,8 +4911,8 @@ body.resizing-col {
 }
 .fleet-agent.sel,
 .fleet-agent:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
   outline: none;
 }
 .fleet-kind {
@@ -5281,14 +5284,14 @@ button.fleet-row:not(:disabled):hover {
   gap: 10px;
   max-width: calc(100% - 240px); /* (clear of the Unpin button at the bottom right) */
   padding: 6px 8px 6px 14px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--brand);
   border-radius: 8px;
   background: var(--bg);
   font-size: 12px;
 }
 .fleet-card.marked {
   /* (an outline: the selection and focus rings, box shadows, still show) */
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
 .rightpanel[hidden] {

@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react"
-import {
-  ArrowSquareOut,
-  CheckCircle,
-  CircleDashed,
-  MinusCircle,
-  XCircle,
-} from "@phosphor-icons/react"
+import { ArrowSquareOut, CheckCircle, CircleDashed, MinusCircle, XCircle } from "./icons"
 import { ipc } from "../lib/ipc"
 import { prErrorText, type PrRow } from "../lib/pr-dashboard"
 import {

@@ -1,4 +1,4 @@
-import { FolderOpen, X } from "@phosphor-icons/react"
+import { FolderOpen, X } from "./icons"
 import { hintStillAsks, useStore } from "../store"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { stopPaneMouseDown } from "./pane-hint"

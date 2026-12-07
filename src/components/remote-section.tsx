@@ -3,6 +3,7 @@
 // sticky at the bottom of the sidebar's list: it floats there while the section is below the
 // fold, and sits in place once you scroll to it (or click it). Rendered as direct children of the
 // sidebar's scrolling list, which a sticky element needs.
+import { REMOTE_CONTROL } from "../lib/features"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useShallow } from "zustand/react/shallow"
 import {
@@ -17,7 +18,7 @@ import {
   PushPin,
   Rows,
   Terminal,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { useMachines } from "../lib/machines-store"
@@ -354,7 +355,7 @@ export function RemoteSection({
                   Stop looking for other machines
                 </button>
               </>
-            ) : (
+            ) : !REMOTE_CONTROL ? null : (
               <button
                 className="remote-all"
                 onClick={() => {
@@ -399,8 +400,10 @@ function RemoteEmpty({
       {loaded && hosts.length === 0 && peers === 0 && (
         <div className="remote-empty">
           <span className="status-faint">
-            Hosts come from the <code>Host</code> entries in ~/.ssh/config, and your other computers
-            running hexmap on Tailscale show up here.
+            Hosts come from the <code>Host</code> entries in ~/.ssh/config
+            {REMOTE_CONTROL
+              ? ", and your other computers running hexmap on Tailscale show up here."
+              : "."}
           </span>
           <button className="remote-empty-btn" onClick={() => ipc.openSshConfig()}>
             Open ssh config

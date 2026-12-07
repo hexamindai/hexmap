@@ -16,7 +16,8 @@ export interface Theme {
     text: string // primary text
     dim: string // secondary text
     faint: string // tertiary text / disabled
-    accent: string // running / brand (green)
+    accent: string // running / ok (green)
+    brand?: string // selection, focus, primary actions (falls back to accent)
     amber: string // waiting / approval
     red: string // error / removed
     blue: string // human / info
@@ -391,7 +392,100 @@ const gruvboxLight: Theme = {
   },
 }
 
+// ── hexmap (the default): violet-brown tint, ~70% brown + 30% violet ─────────────
+const hexmapLight: Theme = {
+  name: "hexmap-light",
+  label: "hexmap Light",
+  variant: "Light",
+  scheme: "light",
+  ui: {
+    bg: "#f7f4f3",
+    panel: "#fbf9f8",
+    elev: "#efe9e8",
+    border: "rgba(70,40,52,0.10)",
+    border2: "rgba(70,40,52,0.17)",
+    text: "#1e1719",
+    dim: "#574b4f",
+    faint: "#8c7f83",
+    accent: "#16a34a",
+    brand: "#7a4e63",
+    amber: "#b45309",
+    red: "#dc2626",
+    blue: "#2f6fdb",
+    scrim: "rgba(30,23,25,0.30)",
+    shadow: "rgba(60,30,45,0.18)",
+  },
+  terminal: {
+    background: "#f7f4f3",
+    foreground: "#1e1719",
+    cursor: "#7a4e63",
+    cursorAccent: "#f7f4f3",
+    selectionBackground: "rgba(122,78,99,0.20)",
+    black: "#2b2326",
+    red: "#c42b2b",
+    green: "#15803d",
+    yellow: "#a15c07",
+    blue: "#2f6fdb",
+    magenta: "#8e4a72",
+    cyan: "#177e8c",
+    white: "#b5aaad",
+    brightBlack: "#685c5f",
+    brightRed: "#dc2626",
+    brightGreen: "#16a34a",
+    brightYellow: "#b45309",
+    brightBlue: "#3b82f6",
+    brightMagenta: "#a35a85",
+    brightCyan: "#1b95a6",
+    brightWhite: "#d7cfcd",
+  },
+}
+
+const hexmapDark: Theme = {
+  name: "hexmap-dark",
+  label: "hexmap Dark",
+  variant: "Dark",
+  scheme: "dark",
+  ui: {
+    bg: "#120e10",
+    panel: "#171215",
+    elev: "#221b1f",
+    ...DARK_BORDERS,
+    text: "#ede6e8",
+    dim: "#a8999f",
+    faint: "#6e6166",
+    accent: "#4ec97a",
+    brand: "#c49aaf",
+    amber: "#e0a94a",
+    red: "#f0625f",
+    blue: "#6aa0f0",
+    ...DARK,
+  },
+  terminal: {
+    background: "#120e10",
+    foreground: "#ede6e8",
+    cursor: "#c49aaf",
+    selectionBackground: "rgba(196,154,175,0.25)",
+    black: "#2b2326",
+    red: "#f0625f",
+    green: "#4ec97a",
+    yellow: "#e0a94a",
+    blue: "#6aa0f0",
+    magenta: "#c49aaf",
+    cyan: "#56b6c2",
+    white: "#ede6e8",
+    brightBlack: "#6e6166",
+    brightRed: "#f0625f",
+    brightGreen: "#4ec97a",
+    brightYellow: "#e0a94a",
+    brightBlue: "#6aa0f0",
+    brightMagenta: "#d9b3c6",
+    brightCyan: "#56b6c2",
+    brightWhite: "#ffffff",
+  },
+}
+
 export const THEME_FAMILIES: Record<string, ThemeFamily> = {
+  hexmap: { name: "hexmap", label: "hexmap", dark: hexmapDark, light: hexmapLight },
   minimal: { name: "minimal", label: "Minimal", dark: minimalDark, light: minimalLight },
   "tokyo-night": { name: "tokyo-night", label: "Tokyo Night", dark: tokyoNight, light: tokyoDay },
   catppuccin: {
@@ -403,7 +497,7 @@ export const THEME_FAMILIES: Record<string, ThemeFamily> = {
   gruvbox: { name: "gruvbox", label: "Gruvbox", dark: gruvboxDark, light: gruvboxLight },
 }
 
-export const DEFAULT_THEME_FAMILY = "minimal"
+export const DEFAULT_THEME_FAMILY = "hexmap"
 
 // Pre-families names (settings written by older builds) → family.
 const LEGACY_FAMILY: Record<string, string> = { "minimal-dark": "minimal" }
@@ -447,7 +541,8 @@ const CACHE_KEY = "hexmap:theme-vars"
 /** Push a theme's UI tokens onto :root as CSS vars (+ cache them for index.html's first paint). */
 export function applyThemeVars(theme: Theme) {
   const vars: Record<string, string> = {}
-  for (const [key, value] of Object.entries(theme.ui)) {
+  // Every theme sets --brand (its own, or its accent): a stale one must not survive a switch.
+  for (const [key, value] of Object.entries({ brand: theme.ui.accent, ...theme.ui })) {
     // camelCase token → --kebab-case CSS var (border2 → --border2).
     vars[`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] = value
   }

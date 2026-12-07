@@ -12,7 +12,7 @@ import {
   GitMerge,
   GitPullRequest,
   TerminalWindow,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { agentIcon } from "./agent-icon"
 import { AGENT_STATUS_STILL as DOT } from "../lib/agent-status-ui"
 import { agentInfo } from "../lib/agent-kinds"

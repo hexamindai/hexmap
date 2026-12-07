@@ -1,4 +1,4 @@
-import { Check, CircleHalf, Moon, Sun } from "@phosphor-icons/react"
+import { Check, CircleHalf, Moon, Sun } from "./icons"
 import type { ReactNode } from "react"
 import { useStore } from "../store"
 import { THEME_FAMILIES, resolveScheme, type Appearance, type Theme } from "../settings/themes"

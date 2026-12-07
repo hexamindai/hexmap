@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { X, ArrowSquareOut, FolderOpen } from "@phosphor-icons/react"
+import { X, ArrowSquareOut, FolderOpen } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import {

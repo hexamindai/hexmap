@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Desktop, DeviceMobile } from "@phosphor-icons/react"
+import { Desktop, DeviceMobile } from "./icons"
 import { ipc } from "../lib/ipc"
 import type { Permission } from "../lib/remote-protocol"
 import type { ApprovalRequest } from "../lib/remote-view"

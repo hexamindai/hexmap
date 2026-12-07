@@ -20,7 +20,7 @@ import {
   Globe,
   Plugs,
   Desktop,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { VIEW_LABEL, viewDot } from "../lib/view-tabs"
 import { activeTheme, focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"

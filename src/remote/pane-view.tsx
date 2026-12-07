@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { Browser, Lightning } from "@phosphor-icons/react"
+import { Browser, Lightning } from "../components/icons"
 import type { ChatItem, ChatQuestion } from "../lib/remote-chat"
 import type { HostMessage, Permission, RemotePane, RemoteSubAgent } from "../lib/remote-protocol"
 import { formatTokens } from "../lib/tokens"

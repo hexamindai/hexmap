@@ -17,7 +17,7 @@ import {
   GitBranch,
   GitMerge,
   GitPullRequest,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { activeTheme, useStore } from "../store"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { ipc } from "../lib/ipc"

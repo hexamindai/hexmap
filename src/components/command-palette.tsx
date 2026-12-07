@@ -19,7 +19,7 @@ import {
   Plugs,
   X,
   GitPullRequest,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { useStore } from "../store"
 import { THEME_FAMILIES } from "../settings/themes"
 import { openSettingsFile } from "../settings/io"

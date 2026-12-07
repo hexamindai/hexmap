@@ -895,7 +895,7 @@ function configDir(appName = PROFILE_NAMES.appName): string {
 
 // The window's native background (shown before the renderer paints and in unpainted
 // areas while resizing) follows the theme; persisted so the NEXT launch opens right.
-const DEFAULT_WINDOW_BG = "#0b0b0d"
+const DEFAULT_WINDOW_BG = "#f7f4f3" // hexmap Light, the default theme
 const isHexColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)
 function windowBgPath(): string {
   return path.join(configDir(), "window-bg")

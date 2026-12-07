@@ -7,7 +7,7 @@ import {
   Folder,
   GitBranch,
   TerminalWindow,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { canOpenTerminalIn, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { listings } from "../lib/listing-store"

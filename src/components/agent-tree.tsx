@@ -1,4 +1,4 @@
-import { GitBranch } from "@phosphor-icons/react"
+import { GitBranch } from "./icons"
 import { isInside, samePath } from "../lib/agent-dirs"
 import { formatTokens, tokenBreakdown } from "../lib/tokens"
 import { subAgents, type AgentGraph, type AgentNode } from "../lib/agent-graph"

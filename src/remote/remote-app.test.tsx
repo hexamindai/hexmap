@@ -104,9 +104,9 @@ describe("RemoteApp", () => {
     expect(screen.getByText(/Claude is asking$/)).toBeInTheDocument()
     expect(screen.getByText("not started on the desktop")).toBeInTheDocument()
     expect(screen.getByText("map-editor").closest("button")).toBeDisabled()
-    // Each agent pane shows its agent's mark in its session's colour, as the sidebar does.
+    // Each agent pane shows its agent's own icon (LobeHub colours, not its session's tint).
     const row = screen.getByText("agent-fleet").closest("button")!
-    expect(row.querySelector(".pane-icon svg")).toHaveStyle({ color: "rgb(240, 145, 61)" })
+    expect(row.querySelector(".pane-icon svg[data-icon]")).not.toBeNull()
     fireEvent.click(screen.getByText(/Claude is asking$/))
     expect(screen.getByRole("region", { name: "Claude is asking" })).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText("Back to panes"))

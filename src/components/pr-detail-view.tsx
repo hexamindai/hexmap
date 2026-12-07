@@ -1,5 +1,5 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useState } from "react"
-import { ArrowSquareOut, Check, PencilSimple } from "@phosphor-icons/react"
+import { ArrowSquareOut, Check, PencilSimple } from "./icons"
 import { ipc } from "../lib/ipc"
 import { useStore } from "../store"
 import {

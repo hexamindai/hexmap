@@ -12,7 +12,7 @@ import {
   ListBullets,
   TerminalWindow,
   X,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { useStore } from "../store"
 import { useShallow } from "zustand/react/shallow"
 import { agentIcon } from "./agent-icon"

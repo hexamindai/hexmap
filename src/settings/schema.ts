@@ -61,7 +61,7 @@ export const defaultSettings: Settings = {
   // don't hit it. See ARCHITECTURE §9a / the rendering notes.
   font: { family: "FiraCode Nerd Font Mono", size: 13, ligatures: false, lineHeight: 1.2 },
   theme: DEFAULT_THEME_FAMILY,
-  appearance: "dark",
+  appearance: "light",
   renderer: "webgl",
   cursorBlink: true,
   scrollback: 5000,

@@ -5,7 +5,7 @@
 // with a transform: no native scrolling. The edges are one viewport-sized 2D canvas under the
 // cards. The open repo turns slowly while the mouse is still (lib/fleet-motion).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { Graph, Minus, Plus, PushPinSlash } from "@phosphor-icons/react"
+import { Graph, Minus, Plus, PushPinSlash } from "./icons"
 import { useStore, activeTheme } from "../store"
 import { useFleetModel } from "./use-fleet-data"
 import {

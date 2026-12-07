@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { X } from "@phosphor-icons/react"
+import { X } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { agentInfo } from "../lib/agent-kinds"

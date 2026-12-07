@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { HardDrives, Bell, GitBranch, DeviceMobile } from "@phosphor-icons/react"
+import { HardDrives, Bell, GitBranch, DeviceMobile } from "./icons"
 import { focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { applyUpdateResult, type UpdateStatus } from "../lib/version"

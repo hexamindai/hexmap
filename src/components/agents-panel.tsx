@@ -1,4 +1,4 @@
-import { Graph, X } from "@phosphor-icons/react"
+import { Graph, X } from "./icons"
 import { useStore } from "../store"
 import { AgentsList } from "./agents-list"
 

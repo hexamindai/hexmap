@@ -13,7 +13,7 @@ import {
   Folder,
   FolderPlus,
   FileText,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { fitsTab } from "../lib/origin"
 import { ipc } from "../lib/ipc"

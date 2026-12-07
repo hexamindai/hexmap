@@ -17,7 +17,7 @@ import {
   GitPullRequest,
   Plus,
   Terminal,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { activeTheme, canOpenTerminalIn, useStore } from "../store"
 import { useRemoteTyped } from "../lib/remote-typed"
 import { RemoteSection } from "./remote-section"

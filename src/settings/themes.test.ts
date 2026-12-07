@@ -39,8 +39,14 @@ function contrast(a: string, b: string): number {
 }
 
 describe("theme families", () => {
-  it("has the four families, each with a dark and a light variant of the right scheme", () => {
-    expect(Object.keys(THEME_FAMILIES)).toEqual(["minimal", "tokyo-night", "catppuccin", "gruvbox"])
+  it("has the five families (hexmap first), each with a dark and a light variant of the right scheme", () => {
+    expect(Object.keys(THEME_FAMILIES)).toEqual([
+      "hexmap",
+      "minimal",
+      "tokyo-night",
+      "catppuccin",
+      "gruvbox",
+    ])
     for (const f of Object.values(THEME_FAMILIES)) {
       expect(f.dark.scheme).toBe("dark")
       expect(f.light.scheme).toBe("light")
@@ -83,7 +89,7 @@ describe("resolving the active theme", () => {
   it("themeFamilyName maps legacy names and falls back to the default", () => {
     expect(themeFamilyName("minimal-dark")).toBe("minimal") // pre-families settings
     expect(themeFamilyName("gruvbox")).toBe("gruvbox")
-    expect(themeFamilyName("does-not-exist")).toBe("minimal")
+    expect(themeFamilyName("does-not-exist")).toBe("hexmap")
   })
 
   it("resolveScheme: explicit dark/light win; system follows the OS", () => {

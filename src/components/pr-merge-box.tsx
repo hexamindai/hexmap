@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { GitMerge } from "@phosphor-icons/react"
+import { GitMerge } from "./icons"
 import type { PrRow } from "../lib/pr-dashboard"
 import type { PrChecks } from "../lib/pr-checks"
 import type { PrEnv } from "../lib/pr-reviewers"

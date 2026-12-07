@@ -1,6 +1,6 @@
 // The Fleet view's cards and side panel (docs/architecture/features/FLEET_GRAPH.md, "Cards", "Side panel"): what
 // each node and the selection show. Placement and motion stay in fleet-view.tsx.
-import { ArrowSquareOut, Folder, GitBranch, GitPullRequest } from "@phosphor-icons/react"
+import { ArrowSquareOut, Folder, GitBranch, GitPullRequest } from "./icons"
 import type { CSSProperties } from "react"
 import { useStore, activeTheme } from "../store"
 import { sessionColor } from "../lib/session-color"

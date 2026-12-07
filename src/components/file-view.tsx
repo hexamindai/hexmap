@@ -11,13 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import {
-  ArrowSquareOut,
-  Browser,
-  FolderOpen,
-  FolderSimple,
-  PencilSimple,
-} from "@phosphor-icons/react"
+import { ArrowSquareOut, Browser, FolderOpen, FolderSimple, PencilSimple } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { watches } from "../lib/fs-reads"

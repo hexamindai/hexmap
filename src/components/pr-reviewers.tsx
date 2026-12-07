@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Check, Plus, UsersThree, X } from "@phosphor-icons/react"
+import { Check, Plus, UsersThree, X } from "./icons"
 import { ipc } from "../lib/ipc"
 import { prErrorText, type PrRow } from "../lib/pr-dashboard"
 import {

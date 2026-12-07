@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ArrowCounterClockwise, Check, Warning } from "@phosphor-icons/react"
+import { ArrowCounterClockwise, Check, Warning } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { isPosixShell, sessionLabel, withCd } from "../lib/resume"

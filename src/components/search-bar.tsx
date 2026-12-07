@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { CaretUp, CaretDown, X, TextAa } from "@phosphor-icons/react"
+import { CaretUp, CaretDown, X, TextAa } from "./icons"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { focusedTerminal, useStore } from "../store"
 

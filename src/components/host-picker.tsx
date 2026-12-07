@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { Globe, MagnifyingGlass, PushPin, X } from "@phosphor-icons/react"
+import { Globe, MagnifyingGlass, PushPin, X } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { connectedHostIds, envTitle, hostColor, hostColorCss } from "../lib/ssh-hosts-ui"
