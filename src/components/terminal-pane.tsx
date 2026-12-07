@@ -111,6 +111,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   // The pane owns the keyboard across Chat ⇄ Terminal: whichever way the view changed (the
   // header's switch, "Answer in the terminal", the composer's chip), the shown one gets it,
   // when this pane has the focus. (TerminalManager.focus picks the composer while it's a chat.)
+  const [chatMenu, setChatMenu] = useState<{ x: number; y: number; text: string } | null>(null)
   const lastView = useRef(shownView)
   useEffect(() => {
     if (lastView.current === shownView) return
@@ -383,8 +384,13 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
         focusEntry(visibleNow())
       }}
       onContextMenu={(e) => {
-        // (the chat's text: the system's own menu, with Copy; not the terminal's)
-        if ((e.target as HTMLElement).closest?.(".chat-view")) return
+        // In the chat: Copy for its own selection (not the terminal's menu).
+        if ((e.target as HTMLElement).closest?.(".chat-view")) {
+          e.preventDefault()
+          const sel = window.getSelection()?.toString() ?? ""
+          if (sel) setChatMenu({ x: e.clientX, y: e.clientY, text: sel })
+          return
+        }
         openMenu(e)
       }}
     >
@@ -709,6 +715,18 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
             <FolderView key={activeId} entryId={activeId} tabId={tabId} />
           )}
         </div>
+      )}
+      {chatMenu && (
+        <ContextMenu
+          x={chatMenu.x}
+          y={chatMenu.y}
+          items={[{ id: "copy", label: "Copy" }]}
+          onSelect={() => {
+            void navigator.clipboard.writeText(chatMenu.text)
+            setChatMenu(null)
+          }}
+          onClose={() => setChatMenu(null)}
+        />
       )}
       {folderMenu && (
         <ContextMenu

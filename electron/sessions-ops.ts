@@ -23,7 +23,6 @@ export interface ChatTail {
 
 /** How many items a chat view gets at most (the newest). */
 export const CHAT_TAIL = 300
-const CHATS_KEPT = 8 // panes whose chat readers the worker keeps
 
 export type SessionsRequest =
   | { id: number; op: "list"; agent: AgentKind }
@@ -154,10 +153,9 @@ export class SessionsOps {
       this.released.set(pane, gen + 1)
       return null
     }
-    if (c) {
-      this.chats.delete(pane) // (re-inserted below: the Map's order is least recently read first)
-      this.chats.set(pane, c)
-    } else {
+    // (one reader per pane while its chat shows: main releases it when the chat or the pane
+    // goes; no cap, which would rebuild a reader a visible chat still polls)
+    if (!c) {
       // (loaded on first use: the readers pull in node:sqlite, only ever in this worker)
       const { chatReaderFor } = await import("./agents/chat")
       // released while loading: no reader for a chat that's gone
@@ -166,13 +164,6 @@ export class SessionsOps {
       if (!reader) return null
       c = { key, reader, reading: null }
       this.chats.set(pane, c)
-      // Readers kept for at most a few panes (a closed chat's, or a closed pane's, is released
-      // by main; this caps the rest): the least recently read one goes.
-      while (this.chats.size > CHATS_KEPT) {
-        const [old, o] = this.chats.entries().next().value!
-        o.reader.close()
-        this.chats.delete(old)
-      }
     }
     const entry = c
     // (one read at a time; a request while one runs shares it)

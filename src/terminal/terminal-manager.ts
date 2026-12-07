@@ -1583,7 +1583,14 @@ export const TerminalManager = {
   /** Give terminal `id` the keyboard, or its chat's composer while the chat covers it (keys
    *  must never reach a hidden terminal: they could answer its agent's prompt unseen). */
   focus(id: string) {
-    if (chatShown(id) && focusChat(id)) return
+    if (chatShown(id)) {
+      // Never the terminal under the chat. Not mounted yet: the keyboard leaves wherever it was
+      // (another pane's terminal) and the chat takes it on the next frame.
+      if (focusChat(id)) return
+      ;(document.activeElement as HTMLElement | null)?.blur?.()
+      requestAnimationFrame(() => focusChat(id))
+      return
+    }
     entries.get(id)?.term.focus()
   },
 

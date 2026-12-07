@@ -1797,7 +1797,7 @@ function registerIpc() {
     try {
       return await historyWorker.chat(pane, lead)
     } catch {
-      return null
+      return { unavailable: "error" as const } // (slow or failed: the view keeps waiting)
     }
   })
   // A chat view closed: the worker lets go of that pane's reader (its log, OpenCode's database).

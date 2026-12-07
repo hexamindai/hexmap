@@ -58,7 +58,6 @@ electron/                 main process (Node) — see electron/CLAUDE.md
   remote-control.ts       remote control (phone/peers over Tailscale): devices, remote-host worker
   remote-machines.ts      …the other way: other hexmap's panes as surfaces (remote-client worker)
   profile.ts              which profile this process is (dev build = `dev`): names + env scrub
-  legacy-migrate.ts       smterm → hexmap: copy the old config / user-data dirs on first launch
 src/
   app.tsx · store.ts      compose + global effects/pollers · Zustand state + actions
   types.ts                Session, PaneLeaf/PaneNode (pane = surfaces), Tab, DropZone

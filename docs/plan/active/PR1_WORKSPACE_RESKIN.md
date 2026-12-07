@@ -70,6 +70,18 @@ tab is the first tab.
   - A chat reader released while loading isn't kept; a closed pane releases its reader.
   - The Map's fit-to-view no longer leaves room for labels the tiles don't have.
 
+- **Round 4** (5 important, 5 nits): fixed all (user: "a big PR, 1–2 more rounds is normal").
+  - Focus never falls to the terminal under a chat: while the agent waits (composer disabled)
+    the chat itself takes the keyboard; not mounted yet, it takes it on the next frame.
+  - Right-click in the chat offers Copy for its selection.
+  - The first message is typed as one plain line (no tab completion, no early Enter), and passed
+    to the agent only in a POSIX shell (cmd, PowerShell, fish: the user types it).
+  - No reader cap: a chat on screen keeps its reader; a closed one is released after 30 s
+    (a quick Chat → Terminal → Chat doesn't read a long transcript again).
+  - A slow first read keeps "Reading…"; folded reads show their check only when all are done;
+    a stopped tool shows as stopped. Worktree paths match git's spelling (realpath, slashes);
+    "Another folder…" stays a typed folder; CLAUDE.md no longer names the removed migration.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

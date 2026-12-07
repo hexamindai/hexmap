@@ -13,6 +13,10 @@ describe("knownProjects", () => {
     const git = { a: { root: "/w/shop" }, b: { root: wt }, c: { root: old } }
     expect(knownProjects(git, "b", undefined, { [wt]: "/w/shop" })).toEqual(["/w/shop"])
     expect(knownProjects(git, "c")).toEqual(["/w/shop"]) // from an earlier run: left out
+    // git's spelling (forward slashes, a trailing one) still matches main's
+    const win = "C:\\u\\hexmap\\worktrees\\shop-1a2b3c\\hexmap-fix"
+    const g2 = { b: { root: "C:/u/hexmap/worktrees/shop-1a2b3c/hexmap-fix/" } }
+    expect(knownProjects(g2, "b", undefined, { [win]: "C:\\w\\shop" })).toEqual(["C:\\w\\shop"])
   })
   it("leaves out terminals on other filesystems (ssh, WSL)", () => {
     const git = { a: { root: "/w/zeta" }, w: { root: "/home/u/linux" } }
@@ -39,6 +43,14 @@ describe("launchLine", () => {
   })
   it("starts OpenCode alone (its first message is typed once it's up)", () => {
     expect(launchLine({ kind: "opencode" }, "hello")).toBe("opencode")
+  })
+  it("a message typed at a prompt: one line, no tabs or newlines", () => {
+    expect(launchLine({ kind: "claude" }, "fix:\n\tif x\n\t\treturn")).toBe(
+      "claude 'fix: if x return'",
+    )
+  })
+  it("a shell that isn't POSIX: the agent alone (the user types the message)", () => {
+    expect(launchLine({ kind: "claude" }, "make a > b", false)).toBe("claude")
   })
   it("no message: just the agent", () => {
     expect(launchLine({ kind: "claude" }, "  ")).toBe("claude")

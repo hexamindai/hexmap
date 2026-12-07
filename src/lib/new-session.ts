@@ -14,7 +14,9 @@ export function knownProjects(
   worktrees: Record<string, string> = {}, // a worktree hexmap made → its project
 ): string[] {
   // A session's own worktree is its project's (known: mapped; from an earlier run: left out).
-  const project = (root: string) => worktrees[root] ?? (isHexmapWorktree(root) ? null : root)
+  const known = new Map(Object.entries(worktrees).map(([w, p]) => [pathKey(w), p]))
+  const project = (root: string) =>
+    known.get(pathKey(root)) ?? (isHexmapWorktree(root) ? null : root)
   const rootOf = (id: string) => {
     const r = paneGit[id]?.root
     return r && local(id) ? project(r) : null
@@ -49,12 +51,26 @@ export function branchFromText(text: string, fallback: number): string {
 /** Agents that take the first message as an argument (agent-kinds `promptArg`). */
 export const takesPrompt = (a: InstalledAgent) => !!AGENT_KINDS[a.kind].promptArg
 
-/** What to type in the new terminal: the agent, and its first message quoted (POSIX shells). */
-export function launchLine(agent: InstalledAgent, message: string): string {
+/** The first message as one line of plain text: it's typed at a prompt, where a tab would
+ *  complete and a newline would submit. */
+export const promptText = (message: string): string =>
+  message
+    .replace(/\t/g, "  ")
+    .replace(/\s*[\r\n]+\s*/g, " ")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+    .trim()
+
+/** What to type in the new terminal: the agent, and its first message quoted, in a POSIX shell
+ *  only (cmd, PowerShell and fish quote otherwise: there the user types the message). */
+export function launchLine(agent: InstalledAgent, message: string, posix = true): string {
   const cmd = launchCommand(agent)
-  const msg = message.trim()
-  return msg && takesPrompt(agent) ? `${cmd} ${posixQuote(msg)}` : cmd
+  const msg = promptText(message)
+  return msg && posix && takesPrompt(agent) ? `${cmd} ${posixQuote(msg)}` : cmd
 }
+
+/** A path as a key: forward slashes, no trailing one (git's and Node's spellings meet). */
+export const pathKey = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "")
 
 /** A typed folder as an absolute path: `~` and anything relative are under home (the shell
  *  would expand them; a spawn's cwd doesn't). */

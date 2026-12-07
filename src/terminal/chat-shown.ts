@@ -9,9 +9,13 @@ export function chatShown(id: string): boolean {
   return viewOf(useSessionView.getState().views, id, hasAgent) === "chat"
 }
 
-/** Focus the chat's composer for terminal `id`; false when its chat isn't on screen. */
+/** Give terminal `id`'s chat the keyboard: its composer, or (disabled while the agent waits)
+ *  the chat itself. False when the chat isn't mounted yet or nothing took the focus. */
 export function focusChat(id: string): boolean {
-  const el = document.querySelector<HTMLElement>(`[data-chat="${CSS.escape(id)}"] textarea`)
-  el?.focus()
-  return !!el
+  const view = document.querySelector<HTMLElement>(`[data-chat="${CSS.escape(id)}"]`)
+  if (!view) return false
+  const box = view.querySelector<HTMLTextAreaElement>("textarea")
+  const el = box && !box.disabled ? box : view
+  el.focus()
+  return document.activeElement === el
 }

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { resolveDefaultShell } from "../lib/shells"
+import { isPosixShell } from "../lib/resume"
 import { wslContext } from "../lib/wsl"
 import { AGENT_KINDS, defaultAgent, type InstalledAgent } from "../lib/agent-kinds"
 import type { AgentKind } from "../lib/agent-graph"
@@ -55,6 +56,8 @@ function Dialog({ asked }: { asked?: string }) {
     [paneGit, focused, sessions, worktrees],
   )
   const [project, setProject] = useState(asked ?? projects[0] ?? "")
+  // "Another folder…" picked (or nothing to pick): the typed folder stays a typed folder
+  const [otherFolder, setOtherFolder] = useState(!asked && projects.length === 0)
   const [installed, setInstalled] = useState<InstalledAgent[] | null>(null)
   const [start, setStart] = useState<Start>(ORDER[0]!)
   // Closed (Escape, Cancel, the scrim) while starting: the start stops at its next step.
@@ -93,7 +96,7 @@ function Dialog({ asked }: { asked?: string }) {
     }
   }, [])
 
-  const isRepo = projects.includes(project)
+  const isRepo = !otherFolder && projects.includes(project)
   const worktree = isRepo && where === "worktree"
   const agent = installed?.find((a) => a.kind === start)
   const shownBranch = branchEdited ? branch : branchFromText(message, tabCount + 1)
@@ -138,7 +141,7 @@ function Dialog({ asked }: { asked?: string }) {
     const id = tabs.find((t) => t.id === activeTabId)?.activeSessionId
     if (id && agent) {
       setSessionView(id, view)
-      TerminalManager.launchOnStart(id, launchLine(agent, message))
+      TerminalManager.launchOnStart(id, launchLine(agent, message, isPosixShell(shell.command)))
     }
     close()
   }
@@ -177,7 +180,10 @@ function Dialog({ asked }: { asked?: string }) {
               <select
                 ref={first as React.RefObject<HTMLSelectElement>}
                 value={isRepo ? project : ""}
-                onChange={(e) => setProject(e.target.value)}
+                onChange={(e) => {
+                  setOtherFolder(e.target.value === "")
+                  setProject(e.target.value)
+                }}
               >
                 {projects.map((p) => (
                   <option key={p} value={p}>
@@ -319,11 +325,14 @@ function Dialog({ asked }: { asked?: string }) {
                 placeholder={`What should ${AGENT_KINDS[start].label} do?`}
                 onChange={(e) => setMessage(e.target.value)}
               />
-              {agent && !takesPrompt(agent) && message.trim() && (
-                <span className="ns-sub">
-                  {AGENT_KINDS[start].label} starts first: paste your message once it&apos;s up.
-                </span>
-              )}
+              {agent &&
+                (!takesPrompt(agent) ||
+                  !isPosixShell(resolveDefaultShell(shells, shellPref)?.command ?? "")) &&
+                message.trim() && (
+                  <span className="ns-sub">
+                    {AGENT_KINDS[start].label} starts first: paste your message once it&apos;s up.
+                  </span>
+                )}
             </label>
           )}
           {error && (

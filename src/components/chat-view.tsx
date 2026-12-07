@@ -17,6 +17,7 @@ import {
   Check,
   FileText,
   MagnifyingGlass,
+  MinusCircle,
   PencilSimple,
   TerminalWindow,
   UsersThree,
@@ -25,6 +26,8 @@ import {
 } from "./icons"
 
 const POLL_MS = 1200 // while on screen: the worker reads only what's new
+const RELEASE_MS = 30_000 // a chat gone this long: the worker drops its reader
+const releases = new Map<string, ReturnType<typeof setTimeout>>()
 
 type Feed = { items: ChatItem[]; more: boolean } | "none" | null
 
@@ -51,9 +54,11 @@ export function ChatView({
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
       if (document.visibilityState === "visible") {
-        const r = await ipc.chatRead(sessionId).catch(() => null)
+        const r = await ipc.chatRead(sessionId).catch(() => "error" as const)
         if (!live) return
         setFeed((prev) => {
+          // (a slow or failed read isn't "no conversation": keep what's shown, or "Reading…")
+          if (r === "error" || (r && "unavailable" in r)) return prev
           if (!r) return prev && prev !== "none" ? prev : "none"
           if (prev && prev !== "none" && sameTail(prev.items, r.items)) return prev
           return { items: r.items, more: r.more }
@@ -62,10 +67,16 @@ export function ChatView({
       if (live) timer = setTimeout(tick, POLL_MS)
     }
     void tick()
+    clearTimeout(releases.get(sessionId)) // shown again: keep its reader
     return () => {
       live = false
       clearTimeout(timer)
-      ipc.chatRelease(sessionId) // the worker lets go of this pane's reader
+      // The worker lets go of this pane's reader, after a grace: a quick Chat → Terminal → Chat
+      // (or a surface switch) doesn't read a long transcript from the start again.
+      releases.set(
+        sessionId,
+        setTimeout(() => ipc.chatRelease(sessionId), RELEASE_MS),
+      )
     }
   }, [sessionId])
 
@@ -103,7 +114,8 @@ export function ChatView({
   }
 
   return (
-    <div className="chat-view" data-chat={sessionId}>
+    // (tabIndex: it takes the keyboard itself while the composer is disabled, the agent waiting)
+    <div className="chat-view" data-chat={sessionId} tabIndex={-1}>
       <div
         className="chat-scroll"
         ref={listRef}
@@ -195,7 +207,11 @@ function ToolsRow({ row }: { row: Extract<ChatRow, { kind: "tools" }> }) {
               {row.items.length > 4 ? "…" : ""}
             </span>
           </span>
-          <Check size={14} className="chat-ok" />
+          {row.items.every((t) => t.done || t.stopped) ? (
+            <Check size={14} className="chat-ok" />
+          ) : (
+            <span className="chat-dot" />
+          )}
         </button>
         {open && (
           <ul className="chat-tool-list">
@@ -255,6 +271,8 @@ function ItemRow({ item: it }: { item: ChatItem }) {
             </span>
             {it.error ? (
               <XCircle size={14} className="chat-bad" />
+            ) : it.stopped ? (
+              <MinusCircle size={14} className="faint" aria-label="stopped" />
             ) : it.done ? (
               <Check size={14} className="chat-ok" />
             ) : (

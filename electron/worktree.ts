@@ -76,7 +76,8 @@ export async function addWorktree(
         timeout: 15_000,
       }).catch(() => {})
     await git(top, ["worktree", "add", "--no-track", "-b", name, dir, from || "HEAD"])
-    return { ok: true, path: dir, branch: name }
+    // (as git will report it: symlinks resolved, so the renderer's lookups by root match)
+    return { ok: true, path: fs.realpathSync(dir), branch: name }
   } catch (e) {
     const msg = (e as { stderr?: string }).stderr?.trim() || String(e)
     return { ok: false, error: msg.split("\n").pop() ?? msg }
