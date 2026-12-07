@@ -16,6 +16,26 @@ hexmap-specific rules on top of minmux's:
 - The policy gate never slows the agent: Allow/Block from memory, fail open to the agent's own
   prompt when hexmap isn't running or an Ask times out.
 
+## PR workflow (each PR)
+
+Prototype until it works → the user tests → `/code-review` rounds. Plans in `docs/plan/active/`
+(to `docs/plan/done/` when merged), architecture in `docs/architecture/`. Push / open a PR
+only when the user asks.
+
+**Severe** (blocks the merge, starts another round): in normal use, it
+
+1. does something the user didn't ask that's hard to undo (keys or text reaching an agent or a
+   shell unseen, a push to the wrong branch, an agent working in the wrong folder, deleted files);
+2. is a security hole (opens or runs something without consent);
+3. crashes, doesn't start, or loses saved state;
+4. breaks a main flow in the common case on macOS (the first platform).
+
+**Not severe** (fixed when cheap, else a follow-up in the PR's plan; starts no round): rare
+races needing fast double actions or odd timing (unless the outcome is 1), Windows/WSL-only
+until targeted, an error shown clearly, cosmetic / wording / docs / convention nits, perf only
+at extremes. After 3 rounds that still find severe ones: pause, check the design with the user,
+then rounds reset.
+
 ---
 
 # hexmap
