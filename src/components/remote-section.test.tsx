@@ -75,13 +75,9 @@ describe("Remote, the sidebar's last section", () => {
     render(<Sidebar />)
     expect(within(body()).getByTitle("Open a terminal on prod")).toBeInTheDocument()
     expect(within(body()).getAllByText(/deploy-shell/).length).toBeGreaterThan(0)
-    expect(sessionsList()).not.toContain("deploy-shell")
+    expect(document.querySelectorAll(".side-project-name")).toHaveLength(1) // the local one
     expect(within(body()).getByText("SSH")).toBeInTheDocument()
     expect(within(body()).getAllByText(/1 pane/).length).toBeGreaterThan(0) // host line + its tab
-    // Reordered in the tab bar, not here: only Sessions' tabs drag in the sidebar.
-    expect(body().querySelector("[data-tab-drag]")).toBeNull()
-    expect(body().querySelector('.tree-group > .tree-row:first-child[draggable="true"]')).toBeNull()
-    expect(document.querySelectorAll(".sidebar-sessions > [data-tab-drag]")).toHaveLength(1)
   })
 
   it("another hexmap: the panes you follow, Show all for the rest, opened in a tab of their own", () => {

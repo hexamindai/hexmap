@@ -6,10 +6,12 @@ import { useShallow } from "zustand/react/shallow"
 import { activeTheme, focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { isMac } from "../lib/platform"
-import { allSessionIds } from "../lib/pane-tree"
+import { allEntryIds } from "../lib/pane-tree"
+import { isTerminalEntry } from "../lib/entries"
+import { baseName } from "../lib/file-tree"
 import { paneLeads } from "../lib/agent-graph"
 import { AGENT_KINDS, type InstalledAgent } from "../lib/agent-kinds"
-import { agentSessionTitle, type Project, type RowStatus } from "../lib/projects"
+import { agentSessionTitle, rowStatus, type Project, type RowStatus } from "../lib/projects"
 import { useProjects } from "./use-projects"
 import { displaySessionTitle } from "../lib/session-label"
 import { openNewSession } from "../lib/new-session-store"
@@ -22,6 +24,7 @@ import type { Tab } from "../types"
 import {
   CaretDown,
   CaretRight,
+  Folder,
   FolderPlus,
   GearSix,
   GithubLogo,
@@ -107,25 +110,37 @@ export function Sidebar() {
     )
   }
 
-  // Remote: a tab's terminals as rows, under their machine (RemoteSection groups them).
+  // Remote: a tab's terminals (and folders) as rows, under their machine (RemoteSection).
   const renderTab = (tab: Tab) => {
-    const leads = paneLeads(useStore.getState().agents)
+    const { agents, objects } = useStore.getState()
+    const leads = paneLeads(agents)
     return (
       <div key={tab.id} className="side-remote-tab">
-        {allSessionIds(tab.root).map((id) => {
+        {allEntryIds(tab.root).map((id) => {
+          if (!isTerminalEntry(id)) {
+            const path = objects[id]?.path ?? ""
+            return (
+              <button
+                key={id}
+                className="side-row side-session"
+                onClick={() => {
+                  const st = useStore.getState()
+                  st.setActiveTab(tab.id)
+                  st.setActivePane(tab.id, id)
+                  if (st.activeView) st.showTerminals()
+                  requestAnimationFrame(() => focusEntry(id))
+                }}
+              >
+                <span className="side-term">
+                  <Folder size={14} />
+                </span>
+                <span className="side-name">{baseName(path) || "folder"}</span>
+              </button>
+            )
+          }
           const lead = leads[id]
           const live = lead && lead.status !== "done"
-          return row(
-            id,
-            live ? lead.agent : undefined,
-            live
-              ? lead.status === "waiting"
-                ? "needs"
-                : lead.status === "working"
-                  ? "working"
-                  : "idle"
-              : undefined,
-          )
+          return row(id, live ? lead.agent : undefined, live ? rowStatus(lead) : undefined)
         })}
       </div>
     )

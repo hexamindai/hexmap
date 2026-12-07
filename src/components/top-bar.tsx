@@ -119,10 +119,11 @@ export function TopBar() {
     tabs.find((t) => t.id === useStore.getState().activeTabId)
   const focusedId = current?.activeSessionId
   const activeKey = focusedId ? keyOf(focusedId) : null
+  // (a remote tab: the other remote tabs, as each machine's terminals have no project here)
   const stripTabs = !current
     ? []
     : activeKey === null
-      ? [current]
+      ? tabs.filter((t) => keyOf(t.activeSessionId) === null)
       : tabs.filter((t) => allSessionIds(t.root).some((id) => keyOf(id) === activeKey))
   const projectRoot = focusedId ? rootOf(focusedId) : null
 
