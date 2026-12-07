@@ -7,8 +7,8 @@
 // Pure; main only reads and writes the files.
 import type { PaneLeaf, PaneNode, Tab } from "../types"
 import type { WorkspaceState } from "./workspace"
-import type { FileEntry, FolderEntry, ObjectEntry, FolderView } from "./folder-entries"
-import { isTerminalEntry } from "./entries"
+import type { ChatEntry, FileEntry, FolderEntry, ObjectEntry, FolderView } from "./folder-entries"
+import { isChatEntry, isTerminalEntry } from "./entries"
 import {
   addSurface,
   allPanes,
@@ -79,7 +79,25 @@ export function serializeLayout(state: LayoutState, workspaceJson: string): stri
 const str = (v: unknown): v is string => typeof v === "string"
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter(str) : [])
 
+// (an older build drops a chat entry: a kind it doesn't know, under an id it takes for a
+// terminal's with no session; its tab is in layout.json only, as a folder-only tab is)
+/** A saved chat entry, validated. */
+function parseChat(v: unknown): ChatEntry | undefined {
+  const o = v as Partial<Record<keyof ChatEntry, unknown>> | null
+  if (!o || o.kind !== "chat" || !str(o.cwd) || !o.cwd) return undefined
+  if (o.agent !== "claude" && o.agent !== "codex" && o.agent !== "opencode") return undefined
+  return {
+    kind: "chat",
+    agent: o.agent,
+    cwd: o.cwd,
+    ...(str(o.project) && o.project ? { project: o.project } : {}),
+    ...(str(o.title) && o.title ? { title: o.title } : {}),
+    ...(str(o.sessionId) && o.sessionId ? { sessionId: o.sessionId } : {}),
+  }
+}
+
 function parseObject(v: unknown): ObjectEntry | undefined {
+  if ((v as { kind?: unknown } | null)?.kind === "chat") return parseChat(v)
   const o = v as Partial<FileEntry> | Partial<FolderEntry> | null
   if (!o || (o.kind !== "folder" && o.kind !== "file") || !str(o.path) || !o.path) return undefined
   const distro = (o.wsl as { distro?: unknown } | undefined)?.distro
@@ -149,7 +167,12 @@ export function restoreLayout(
 
   const objects: Record<string, ObjectEntry> = {}
   for (const [id, v] of Object.entries(file.objects ?? {})) {
-    const o = !isTerminalEntry(id) ? parseObject(v) : undefined
+    // (a chat id holds a chat, an object id a folder or a file: never one in the other's place)
+    const o = isTerminalEntry(id)
+      ? undefined
+      : isChatEntry(id) === ((v as { kind?: unknown } | null)?.kind === "chat")
+        ? parseObject(v)
+        : undefined
     if (o) objects[id] = o
   }
   const sessions = ws?.sessions ?? {}

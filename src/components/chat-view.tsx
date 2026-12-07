@@ -2,44 +2,24 @@
 // conversation read from the agent's own transcript (main's history worker, only while this view
 // is on screen), quiet tool calls folded to one line each, and a composer that types into the
 // agent's terminal. The terminal itself stays mounted underneath: Terminal shows it again.
+// (A headless chat session, with no terminal, is headless-chat-view.)
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
-import { chatMarkdown } from "../lib/chat-markdown"
-import { foldChat, foldLabel, type ChatRow } from "../lib/chat-fold"
+import { foldChat } from "../lib/chat-fold"
 import { agentReady, dialogAtBottom, dialogIsText } from "../lib/tui-dialog"
 import type { ChatItem } from "../lib/remote-chat"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
-import {
-  AGENT_SCREENS,
-  agentInfo,
-  asksSomething,
-  toolKind,
-  type ToolKind,
-} from "../lib/agent-kinds"
+import { AGENT_SCREENS, agentInfo, asksSomething } from "../lib/agent-kinds"
 import { setSessionView } from "../lib/session-view-store"
-import { toolOutcome, type Outcome } from "../lib/chat-outcome"
 import { shortModel } from "../lib/fleet-facts"
 import { overlayOpen } from "./refocus-terminal"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { focusChat } from "../terminal/chat-shown"
 import { ChatSide } from "./chat-side"
 import { agentIcon } from "./agent-icon"
-import {
-  ArrowUp,
-  ChatCircle,
-  Check,
-  FileCode,
-  FileText,
-  Globe,
-  MagnifyingGlass,
-  MinusCircle,
-  Robot,
-  ShieldWarning,
-  TerminalWindow,
-  Wrench,
-  XCircle,
-} from "./icons"
+import { Row } from "./chat-cards"
+import { ArrowUp, ShieldWarning, Square, TerminalWindow } from "./icons"
 import "./chat.css"
 
 /** The agent may not be the one reading input any more (its shell is, or can't be told apart). */
@@ -324,158 +304,19 @@ export function ChatView({
   )
 }
 
-function Row({ row }: { row: ChatRow }) {
-  if (row.kind === "tools") return <ToolsRow row={row} />
-  return <ItemRow item={row.item} />
-}
-
-/** A tool kind's icon on its card. */
-const TOOL_ICON: Record<ToolKind, typeof FileText> = {
-  read: FileText,
-  search: MagnifyingGlass,
-  edit: FileCode,
-  shell: TerminalWindow,
-  fetch: Globe,
-  other: Wrench,
-}
-
-/** A card's right side: the outcome's words, or its mark (✓, ✕); a dot while it runs. */
-function OutcomeMark({ o }: { o: Outcome | undefined }) {
-  if (!o) return <span className="chat-dot" aria-label="running" />
-  if (o.text) return <span className={`chat-outcome ${o.tone}`}>{o.text}</span>
-  if (o.tone === "bad") return <XCircle size={14} className="chat-bad" aria-label="failed" />
-  if (o.tone === "dim") return <MinusCircle size={14} className="faint" aria-label="stopped" />
-  return <Check size={14} className="chat-ok" aria-label="done" />
-}
-
-/** A run of quiet tools (reads, searches) as one line; a click lists them. */
-function ToolsRow({ row }: { row: Extract<ChatRow, { kind: "tools" }> }) {
-  const [open, setOpen] = useState(false)
-  const Icon = TOOL_ICON[toolKind(row.name)]
-  return (
-    <div className="chat-tool quiet">
-      <button className="chat-tool-line" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <Icon size={15} className="chat-tool-icon" />
-        <span className="chat-tool-text">
-          {foldLabel(row.name, row.items.length)}{" "}
-          <span className="chat-mono faint">
-            {row.items
-              .map((t) => t.summary.split(/[\\/]/).pop())
-              .slice(0, 4)
-              .join(", ")}
-            {row.items.length > 4 ? "…" : ""}
-          </span>
-        </span>
-        <OutcomeMark o={row.items.every((t) => t.done || t.stopped) ? { tone: "ok" } : undefined} />
-      </button>
-      {open && (
-        <ul className="chat-tool-list">
-          {row.items.map((t) => (
-            <li key={t.id} className="chat-mono">
-              {t.summary}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function ItemRow({ item: it }: { item: ChatItem }) {
-  switch (it.kind) {
-    case "user":
-      return <div className="chat-user">{it.text}</div>
-    case "assistant":
-      return <Markdown text={it.text} />
-    case "interrupted":
-      return <p className="chat-empty">Stopped.</p>
-    case "question":
-      return (
-        <div className="chat-tool">
-          <div className="chat-tool-line static">
-            <ChatCircle size={15} className="chat-tool-icon" />
-            <span className="chat-tool-text">
-              Asked: {it.questions.map((q) => q.question).join(" · ")}
-              {it.answer && <span className="faint"> — {it.answer}</span>}
-            </span>
-          </div>
-        </div>
-      )
-    case "tool": {
-      if (it.agent)
-        return (
-          <div className={`chat-tool sub${it.error ? " failed" : ""}`}>
-            <div className="chat-tool-line static" title={it.result}>
-              <Robot size={15} className="chat-tool-icon" />
-              <span className="chat-tool-text">Sub-agent: {it.agent.description}</span>
-              <OutcomeMark o={toolOutcome(it)} />
-            </div>
-          </div>
-        )
-      const Icon = TOOL_ICON[toolKind(it.name)]
-      return (
-        <div className={`chat-tool${it.error && !it.stopped ? " failed" : ""}`}>
-          <div className="chat-tool-line static" title={it.result}>
-            <Icon size={15} className="chat-tool-icon" />
-            <span className="chat-tool-text">
-              {verb(it.name)} <span className="chat-mono">{it.summary}</span>
-            </span>
-            <OutcomeMark o={toolOutcome(it)} />
-          </div>
-        </div>
-      )
-    }
-  }
-}
-
-/** A tool's name as a verb (a shell → Ran, an edit → Edited); others as they are. */
-function verb(name: string): string {
-  const VERB: Partial<Record<ToolKind, string>> = {
-    shell: "Ran",
-    edit: "Edited",
-    fetch: "Fetched",
-    read: "Read",
-  }
-  return VERB[toolKind(name)] ?? name
-}
-
-/** A link that shows its own address (a bare URL the reply wrote out): nothing hidden. */
-const shownAs = (text: string, href: string) => {
-  const t = text.trim().replace(/\/$/, "")
-  const h = href.trim().replace(/\/$/, "")
-  return t === h || `mailto:${t}` === h
-}
-
-function Markdown({ text }: { text: string }) {
-  const html = useMemo(() => chatMarkdown(text), [text])
-  return (
-    <div
-      className="chat-assistant md"
-      dangerouslySetInnerHTML={{ __html: html }}
-      // A link opens in the system's browser (the window never opens one itself). One whose
-      // text isn't its address asks first, naming it, as the terminal's hyperlinks do: an
-      // agent's reply can carry a link written by a page it read.
-      onClick={(e) => {
-        const a = (e.target as HTMLElement).closest?.("a[href]")
-        if (!a) return
-        e.preventDefault()
-        const href = a.getAttribute("href")!
-        // (a mail link opens the mail app, nothing to hide; the confirm takes web links only)
-        if (shownAs(a.textContent ?? "", href) || /^mailto:/i.test(href)) ipc.openExternal(href)
-        else ipc.openExternalConfirm(href)
-      }}
-    />
-  )
-}
-
-function Composer(props: {
+// A terminal session's composer has the Terminal chip; a headless one's has Stop while it works.
+/** The chat's message box. */
+export function Composer(props: {
   inputRef: React.RefObject<HTMLTextAreaElement | null>
   kind: AgentKind
   label: string
   model?: string
   disabled: boolean
+  waitingWords?: string // the placeholder while disabled
+  chipTitle?: string
   onSend: (text: string) => boolean
-  onTerminal: () => void
+  onTerminal?: () => void
+  onStop?: () => void // shown (in place of Send) while the agent works
 }) {
   const [text, setText] = useState("")
   const submit = () => {
@@ -499,7 +340,7 @@ function Composer(props: {
           aria-label={`Message ${props.label}`}
           placeholder={
             props.disabled
-              ? `${props.label} is waiting for an answer in its terminal`
+              ? (props.waitingWords ?? `${props.label} is waiting for an answer in its terminal`)
               : `Reply to ${props.label}. Enter sends, Shift+Enter for a new line`
           }
           disabled={props.disabled}
@@ -512,25 +353,42 @@ function Composer(props: {
           }}
         />
         <div className="chat-box-bar">
-          <span className="chat-chip agent" title={`This chat types into ${props.label}`}>
+          <span
+            className="chat-chip agent"
+            title={props.chipTitle ?? `This chat types into ${props.label}`}
+          >
             <span className="chat-chip-mark">
               <Agent size={11} />
             </span>
             {props.label}
             {props.model && <span className="faint">· {props.model}</span>}
           </span>
-          <button type="button" className="chat-chip" onClick={props.onTerminal}>
-            <TerminalWindow size={13} /> Terminal
-          </button>
+          {props.onTerminal && (
+            <button type="button" className="chat-chip" onClick={props.onTerminal}>
+              <TerminalWindow size={13} /> Terminal
+            </button>
+          )}
           <span className="chat-box-spacer" />
-          <button
-            type="submit"
-            className="chat-send"
-            aria-label="Send"
-            disabled={props.disabled || !text.trim()}
-          >
-            <ArrowUp size={16} weight="bold" />
-          </button>
+          {props.onStop ? (
+            <button
+              type="button"
+              className="chat-send stop"
+              aria-label="Stop"
+              title="Stop (Esc)"
+              onClick={props.onStop}
+            >
+              <Square size={12} weight="fill" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="chat-send"
+              aria-label="Send"
+              disabled={props.disabled || !text.trim()}
+            >
+              <ArrowUp size={16} weight="bold" />
+            </button>
+          )}
         </div>
       </div>
     </form>

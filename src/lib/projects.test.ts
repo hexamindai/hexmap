@@ -105,6 +105,43 @@ describe("projectsOf: a tab of folders only", () => {
   })
 })
 
+describe("projectsOf: headless chat sessions", () => {
+  it("each is an agent row of the project it was started in, its status from its events", () => {
+    const tabs = [tab("t1", ["a"]), tab("t2", ["chat-1"]), tab("t3", ["chat-2", "obj-1"])]
+    const sessions = { a: term("a", "/w/shop") }
+    const objects = {
+      "chat-1": { kind: "chat", agent: "claude", cwd: "/cfg/wt/shop-1", project: "/w/shop" },
+      "chat-2": { kind: "chat", agent: "claude", cwd: "/cfg/wt/notes-1" },
+      "obj-1": { kind: "folder", path: "/w/elsewhere" },
+    } as never
+    const ps = projectsOf({
+      tabs,
+      sessions,
+      roots: { a: "/w/shop" },
+      worktrees: { "/cfg/wt/notes-1": "/w/notes" },
+      home: "/home",
+      leads: { "chat-1": lead("claude", "waiting") },
+      objects,
+    })
+    expect(ps.map((p) => [p.name, p.tabIds, p.status])).toEqual([
+      ["shop", ["t1", "t2"], "needs"],
+      ["notes", ["t3"], "idle"],
+    ])
+    expect(ps[0]!.sessions[1]).toEqual({
+      id: "chat-1",
+      tabId: "t2",
+      agent: "claude",
+      status: "needs",
+      chat: true,
+    })
+    // (a chat stands for its tab: the folder beside it isn't listed as a folder tab)
+    expect(ps[1]!.sessions).toEqual([
+      { id: "chat-2", tabId: "t3", agent: "claude", status: "idle", chat: true },
+    ])
+    expect(ps[0]!.counts).toEqual({ needs: 1, working: 0, idle: 0 })
+  })
+})
+
 describe("agentSessionTitle", () => {
   it("its name, the first message, a branch that isn't the default, else the agent", () => {
     expect(agentSessionTitle({ name: "n", firstMessage: "m", branch: "b", label: "Claude" })).toBe(

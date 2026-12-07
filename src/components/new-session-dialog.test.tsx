@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { NewSessionDialog } from "./new-session-dialog"
 import { absoluteFolder } from "../lib/new-session"
 import { openNewSession, useNewSession } from "../lib/new-session-store"
@@ -13,6 +13,9 @@ vi.mock("../terminal/terminal-manager", () => ({
 }))
 
 const st = () => useStore.getState()
+/** The "Open as" switch's Chat or Terminal. */
+const openAs = (name: "Chat" | "Terminal") =>
+  within(screen.getByRole("radiogroup", { name: "Open as" })).getByRole("radio", { name })
 
 describe("NewSessionDialog", () => {
   beforeEach(() => {
@@ -32,6 +35,7 @@ describe("NewSessionDialog", () => {
     await screen.findByRole("dialog", { name: "New session" })
     await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
     fireEvent.click(screen.getByLabelText(/The project folder/))
+    fireEvent.click(openAs("Terminal"))
     fireEvent.change(screen.getByLabelText("First message"), { target: { value: "fix tax" } })
     fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
     await waitFor(() => expect(TerminalManager.launchOnStart).toHaveBeenCalled())
@@ -51,6 +55,7 @@ describe("NewSessionDialog", () => {
     await screen.findByRole("dialog")
     await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
     expect(screen.getByLabelText("Branch name")).toHaveValue("hexmap/session-2")
+    fireEvent.click(openAs("Terminal"))
     fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
     expect(await screen.findByRole("alert")).toHaveTextContent("already exists")
     vi.mocked(ipc.worktreeAdd).mockResolvedValueOnce({
@@ -63,6 +68,51 @@ describe("NewSessionDialog", () => {
     expect(ipc.worktreeAdd).toHaveBeenLastCalledWith("/w/shop", "hexmap/session-2", true) // suggested
     const tab = st().tabs[st().tabs.length - 1]!
     expect(st().sessions[tab.activeSessionId]!.cwd).toBe("/w/shop/.hexmap/worktrees/x")
+  })
+
+  it("Chat with Claude: a headless chat session in its own tab, its first message sent", async () => {
+    openNewSession()
+    render(<NewSessionDialog />)
+    await screen.findByRole("dialog")
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
+    fireEvent.click(screen.getByLabelText(/The project folder/))
+    expect(openAs("Chat")).toHaveAttribute("aria-checked", "true")
+    fireEvent.change(screen.getByLabelText("First message"), { target: { value: "fix tax" } })
+    const tabs = st().tabs.length
+    fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
+    await waitFor(() => expect(st().tabs).toHaveLength(tabs + 1))
+    const tab = st().tabs[st().tabs.length - 1]!
+    const id = tab.activeEntryId
+    expect(id.startsWith("chat-")).toBe(true)
+    expect(tab.activeSessionId).toBe("") // no terminal behind it
+    expect(st().objects[id]).toEqual({
+      kind: "chat",
+      agent: "claude",
+      cwd: "/w/shop",
+      project: "/w/shop",
+      title: "fix tax",
+    })
+    expect(ipc.chatOpen).toHaveBeenCalledWith({
+      id,
+      agent: "claude",
+      cwd: "/w/shop",
+      message: "fix tax",
+    })
+    expect(TerminalManager.launchOnStart).not.toHaveBeenCalled()
+  })
+
+  it("Codex: Chat isn't offered yet, it starts in its terminal", async () => {
+    openNewSession()
+    render(<NewSessionDialog />)
+    await screen.findByRole("dialog")
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
+    fireEvent.click(screen.getByRole("radio", { name: /Codex/ }))
+    expect(openAs("Chat")).toBeDisabled()
+    expect(openAs("Terminal")).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByText(/Chat for Codex is coming next/)).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText(/The project folder/))
+    fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
+    await waitFor(() => expect(TerminalManager.launchOnStart).toHaveBeenCalled())
   })
 
   it("a typed folder that doesn't exist: an error, nothing started", async () => {

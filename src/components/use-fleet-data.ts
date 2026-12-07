@@ -9,6 +9,7 @@ import { FleetRefresh, type FleetData } from "../lib/fleet-refresh"
 import { forgetRoots, rootsOf, splitRoots } from "../lib/pane-roots"
 import type { PaneGitInfo } from "../lib/pane-git"
 import type { Session } from "../types"
+import { chatSessions } from "../lib/folder-entries"
 
 // The panes' host roots (WSL and ssh panes have none main's git can read), memoized on the maps.
 let rootsMemo: { paneGit: unknown; sessions: unknown; roots: string[] } | null = null
@@ -17,9 +18,21 @@ function hostRoots(paneGit: Record<string, PaneGitInfo>, sessions: Record<string
   rootsMemo = { paneGit, sessions, roots: splitRoots(rootsOf(paneGit, sessions)).host }
   return rootsMemo.roots
 }
+// (headless chats count as terminals here: their folder places them, as a shell's does)
+let withChatsMemo: { sessions: unknown; objects: unknown; out: Record<string, Session> } | null =
+  null
+/** The terminals plus the headless chats (as session records), memoized on the maps. */
+function withChats(sessions: Record<string, Session>, objects: AppState["objects"]) {
+  if (withChatsMemo?.sessions === sessions && withChatsMemo.objects === objects)
+    return withChatsMemo.out
+  const chats = chatSessions(objects)
+  const out = Object.keys(chats).length ? { ...sessions, ...chats } : sessions
+  withChatsMemo = { sessions, objects, out }
+  return out
+}
 const currentRoots = () => {
   const s = useStore.getState()
-  return hostRoots(s.paneGit, s.sessions)
+  return hostRoots(s.paneGit, withChats(s.sessions, s.objects))
 }
 
 const refresh = new FleetRefresh({
@@ -38,8 +51,9 @@ export function useFleetData(): FleetData {
   useEffect(() => {
     let key = currentRoots().join("\n")
     const unsub = useStore.subscribe((s, prev) => {
-      if (s.paneGit === prev.paneGit && s.sessions === prev.sessions) return
-      const next = hostRoots(s.paneGit, s.sessions).join("\n")
+      if (s.paneGit === prev.paneGit && s.sessions === prev.sessions && s.objects === prev.objects)
+        return
+      const next = hostRoots(s.paneGit, withChats(s.sessions, s.objects)).join("\n")
       if (next === key) return
       key = next
       refresh.rootsChanged()
@@ -62,14 +76,14 @@ type Slices = Pick<AppState, "agents" | "paneGit" | "sessions" | "agentMeta" | "
 const slices = (s: AppState): Slices => ({
   agents: s.agents,
   paneGit: s.paneGit,
-  sessions: s.sessions,
+  sessions: withChats(s.sessions, s.objects),
   agentMeta: s.agentMeta,
   paneWork: s.paneWork,
 })
 const sameSlices = (a: Slices, b: AppState) =>
   a.agents === b.agents &&
   a.paneGit === b.paneGit &&
-  a.sessions === b.sessions &&
+  a.sessions === withChats(b.sessions, b.objects) &&
   a.agentMeta === b.agentMeta &&
   a.paneWork === b.paneWork
 

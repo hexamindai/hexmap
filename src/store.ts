@@ -37,12 +37,13 @@ import {
   objectId,
   placeOf,
   viewOf,
+  type ChatEntry,
   type FileEntry,
   type FolderEntry,
   type FolderView,
   type ObjectEntry,
 } from "./lib/folder-entries"
-import { isTerminalEntry } from "./lib/entries"
+import { chatId, isTerminalEntry } from "./lib/entries"
 import { inheritShell, resolveDefaultShell } from "./lib/shells"
 import { hostShellOption, sameHosts } from "./lib/ssh-hosts-ui"
 import { pushRecent, toggleHidden, togglePinned } from "./lib/ssh-host-list"
@@ -94,6 +95,7 @@ import type { SessionMeta } from "./lib/session-color"
 import { mergePaneGit, type PaneGitInfo } from "./lib/pane-git"
 import { isPosixShell, type ResumePlan, type ResumeState } from "./lib/resume"
 import { clampPanelWidth, RIGHT_PANEL_DEFAULT } from "./lib/right-panel"
+import { AGENT_KINDS } from "./lib/agent-kinds"
 
 const newId = () => crypto.randomUUID()
 let workSeq = 0 // orders agents' work events (which folder was worked in last)
@@ -330,6 +332,10 @@ export interface AppState {
   restoreWorkspace: (ws: WorkspaceState, livePtys?: string[]) => void
   setRightPanelWidth: (px: number, maxAvail?: number) => void
   newTab: (shell: ShellOption, cwd?: string) => void // cwd: a local folder (New session)
+  /** A headless chat session in a tab of its own, focused: its entry id. */
+  newChatTab: (entry: ChatEntry) => string
+  /** A chat entry's agent session id (once the agent confirmed it); same state when unchanged. */
+  setChatSession: (id: string, sessionId: string) => void
   splitWith: (direction: "row" | "column", shell: ShellOption) => void // a new tab if none
   closeTab: (tabId: string) => void
   moveTab: (tabId: string, insertAt: number) => void // reorder (drag & drop; lands before insertAt)
@@ -1136,6 +1142,28 @@ export const useStore = create<AppState>()(
         }
       }),
 
+    newChatTab: (entry) => {
+      const id = chatId(newId())
+      set((state) => {
+        // (named after its first message: a tab with no terminal has no title of its own)
+        const title = entry.title || AGENT_KINDS[entry.agent].label
+        const tab: Tab = makeTab(newId(), title, makeLeaf(newId(), id), id)
+        return {
+          objects: { ...state.objects, [id]: entry },
+          tabs: [...state.tabs, tab],
+          activeTabId: tab.id,
+        }
+      })
+      return id
+    },
+
+    setChatSession: (id, sessionId) =>
+      set((state) => {
+        const cur = state.objects[id]
+        if (cur?.kind !== "chat" || cur.sessionId === sessionId) return state
+        return { objects: { ...state.objects, [id]: { ...cur, sessionId } } }
+      }),
+
     closeTab: (tabId) =>
       set(
         closing((state) => {
@@ -1505,7 +1533,8 @@ export const useStore = create<AppState>()(
         // be re-added after dropSessions cleared them, and never removed).
         const live: typeof fresh = {}
         for (const [id, info] of Object.entries(fresh))
-          if (state.sessions[paneOfGitKey(id)]) live[id] = info
+          if (state.sessions[paneOfGitKey(id)] || state.objects[paneOfGitKey(id)]?.kind === "chat")
+            live[id] = info
         let next = mergePaneGit(state.paneGit, live)
         for (const id of polled) {
           if (id in live || !(id in next)) continue
@@ -1635,7 +1664,8 @@ export const useStore = create<AppState>()(
     // service stopPropagation()s those mousedowns. Derives the tab from the session.
     focusSession: (sessionId) =>
       set((state) => {
-        const tab = state.tabs.find((t) => allSessionIds(t.root).includes(sessionId))
+        // (any entry: a terminal, or a chat session the sidebar or the Map shows)
+        const tab = state.tabs.find((t) => allEntryIds(t.root).includes(sessionId))
         if (!tab) return {}
         return {
           activeTabId: tab.id,

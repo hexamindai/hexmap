@@ -7,11 +7,11 @@ import { paneLeads } from "../lib/agent-graph"
 import { pathKey } from "../lib/new-session"
 import { mapWorktrees, useNewSession } from "../lib/new-session-store"
 import { bindTitles } from "../lib/session-view-store"
-import { projectsOf, sessionProjectRoot, type Project } from "../lib/projects"
+import { chatProjectRoot, projectsOf, sessionProjectRoot, type Project } from "../lib/projects"
 
 export function useProjects(): {
   projects: Project[]
-  rootOf: (id: string) => string | null // a terminal's project folder (null: not local)
+  rootOf: (id: string) => string | null // a terminal's (or a chat's) project folder (null: not local)
   keyOf: (id: string) => string | null
 } {
   const tabs = useStore((s) => s.tabs)
@@ -39,7 +39,11 @@ export function useProjects(): {
     () => projectsOf({ tabs, sessions, roots, worktrees, home, leads: paneLeads(agents), objects }),
     [tabs, sessions, roots, worktrees, home, agents, objects],
   )
-  const rootOf = (id: string) => sessionProjectRoot(id, sessions, roots, worktrees, home)
+  const rootOf = (id: string) => {
+    const c = objects[id]
+    if (c?.kind === "chat") return chatProjectRoot(c, worktrees)
+    return sessionProjectRoot(id, sessions, roots, worktrees, home)
+  }
   const keyOf = (id: string) => {
     const r = rootOf(id)
     return r === null ? null : pathKey(r)

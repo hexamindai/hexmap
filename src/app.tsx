@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect } from "react"
 import { nextGitPollDelay } from "./lib/git-poll"
+import { applyChatUpdates, syncChatEntries } from "./lib/chat-store"
+import { chatSessions } from "./lib/folder-entries"
 import { ipc } from "./lib/ipc"
 import { installUnsavedGuard } from "./lib/unsaved-guard"
 import { TopBar } from "./components/top-bar"
@@ -321,6 +323,20 @@ function App() {
     [],
   )
 
+  // Headless chat sessions: their hosts' updates (a confirmed session id is saved with its
+  // entry), and a chat entry leaving the store ends its host.
+  useEffect(() => {
+    const off = ipc.onChatUpdate((updates) =>
+      applyChatUpdates(updates, (id, sid) => useStore.getState().setChatSession(id, sid)),
+    )
+    syncChatEntries(useStore.getState().objects)
+    const unsub = useStore.subscribe((s) => syncChatEntries(s.objects))
+    return () => {
+      off()
+      unsub()
+    }
+  }, [])
+
   // Agents board (M6): fold coalesced hook-event batches into the store's agent tree.
   useEffect(() => {
     const unlisten = ipc.onAgentEvents((events) => {
@@ -475,7 +491,8 @@ function App() {
       const s = useStore.getState()
       if (document.visibilityState === "hidden") return
       const { reqs, polled, inCwd } = planGitPoll(
-        Object.values(s.sessions),
+        // (headless chats too: their branch, PR and project, like a terminal's)
+        [...Object.values(s.sessions), ...Object.values(chatSessions(s.objects))],
         agentWorkDirs(s.agents),
         false, // (always on screen in hexmap: the strip, the session header, the chat's panel)
       )

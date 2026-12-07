@@ -3,7 +3,8 @@ import { restoreLayout, serializeLayout, stampOf } from "./layout-file"
 import { deserializeWorkspace, serializeToJson, type WorkspaceState } from "./workspace"
 import { addSurface, allPanes, makeLeaf, splitNode } from "./pane-tree"
 import { makeTab, withFocus } from "./tab-focus"
-import { objectId, type FolderEntry } from "./folder-entries"
+import { objectId, type ChatEntry, type FolderEntry } from "./folder-entries"
+import { chatId } from "./entries"
 import type { Session } from "../types"
 
 const session = (id: string): Session => ({
@@ -281,5 +282,66 @@ describe("layout.json", () => {
     file.tabs = []
     const r = restoreLayout(deserializeWorkspace(JSON.parse(ws)), ws, JSON.stringify(file)).state!
     expect(r.views).toEqual(["fleet"])
+  })
+
+  describe("chat entries (headless chat sessions)", () => {
+    const C = chatId("c")
+    const chat: ChatEntry = {
+      kind: "chat",
+      agent: "claude",
+      cwd: "/w/shop-wt",
+      project: "/w/shop",
+      title: "fix tax",
+      sessionId: "1111-2222",
+    }
+    // A chat-only tab beside the terminal tab, and a chat beside a terminal in one pane.
+    const withChats = () => {
+      const s = state()
+      const C2 = chatId("d")
+      const t3 = makeTab("t3", "fix tax", makeLeaf("p4", C), C)
+      const t1 = { ...s.tabs[0]!, root: addSurface(s.tabs[0]!.root, "p1", C2) }
+      return {
+        ...s,
+        tabs: [t1, s.tabs[1]!, t3],
+        activeTabId: "t3",
+        objects: {
+          ...s.objects,
+          [C]: chat,
+          [C2]: { kind: "chat" as const, agent: "claude" as const, cwd: "/w" },
+        },
+      }
+    }
+
+    it("round-trip in layout.json; workspace.json never lists them", () => {
+      const s = withChats()
+      const { ws, layout } = save(s)
+      expect(ws).not.toContain(C)
+      const r = restoreLayout(deserializeWorkspace(JSON.parse(ws)), ws, layout).state!
+      expect(r.objects![C]).toEqual(chat)
+      expect(r.tabs.map((t) => t.id)).toEqual(["t1", "t2", "t3"])
+      expect(r.tabs[2]).toMatchObject({ title: "fix tax", activeEntryId: C, activeSessionId: "" })
+      expect(r.activeTabId).toBe("t3")
+      expect(allPanes(r.tabs[0]!.root)[0]!.entryIds).toContain(chatId("d"))
+    })
+
+    it("an odd saved chat is dropped; a chat under a folder's id (or the other way) too", () => {
+      const s = withChats()
+      const { ws, layout } = save(s)
+      const file = JSON.parse(layout)
+      file.objects[chatId("d")] = { kind: "chat", agent: "nope", cwd: "/w" }
+      file.objects[F] = { ...chat } // a chat under an obj- id
+      const r = restoreLayout(deserializeWorkspace(JSON.parse(ws)), ws, JSON.stringify(file)).state!
+      expect(r.objects![chatId("d")]).toBeUndefined()
+      expect(r.objects![F]).toBeUndefined()
+      expect(r.objects![C]).toEqual(chat)
+    })
+
+    it("an older build drops them: they read as terminals with no session", () => {
+      // (what an older build's restore does with a chat id: not an object id, no session record)
+      const s = withChats()
+      const { ws } = save(s)
+      const w = JSON.parse(ws)
+      expect(JSON.stringify(w)).not.toContain("chat-")
+    })
   })
 })
