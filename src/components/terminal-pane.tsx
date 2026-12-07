@@ -16,6 +16,7 @@ import {
   Folder,
   FolderPlus,
   FileText,
+  DotsThree,
 } from "./icons"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { fitsTab } from "../lib/origin"
@@ -43,6 +44,9 @@ import { newSurfaceKey } from "../lib/platform"
 import { resolveDefaultShell } from "../lib/shells"
 import type { DropZone, PaneLeaf } from "../types"
 import { ResumeBanner } from "./resume-banner"
+import { agentSessionTitle, sessionProjectRoot } from "../lib/projects"
+import { useNewSession } from "../lib/new-session-store"
+import { AGENT_KINDS } from "../lib/agent-kinds"
 import { IntegrationHint } from "./integration-hint"
 import { AgentHint } from "./agent-hint"
 import { agentIcon } from "./agent-icon"
@@ -107,6 +111,29 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   const session = surfaces[pane.entryIds.indexOf(activeId)]
   // An agent in the shown terminal: it reads as a chat unless switched to its terminal.
   const activeAgent = (agentFlags[pane.entryIds.indexOf(activeId)] || "") as AgentKind | ""
+  // The session header (one terminal in the pane): its name, agent, project and branch.
+  const branch = useStore((s) => (isTerm ? s.paneGit[activeId]?.branch : undefined))
+  const gitRoot = useStore((s) => (isTerm ? s.paneGit[activeId]?.root : undefined))
+  const worktrees = useNewSession((s) => s.worktrees)
+  const firstMessage = useSessionView((v) => v.titles[activeId])
+  const projectRoot = isTerm
+    ? sessionProjectRoot(
+        activeId,
+        session ? { [activeId]: session } : {},
+        { [activeId]: gitRoot },
+        worktrees,
+        home,
+      )
+    : null
+  const projectName = projectRoot ? baseName(projectRoot) : ""
+  const headTitle = activeAgent
+    ? agentSessionTitle({
+        name: agentMeta[activeId]?.name,
+        firstMessage,
+        branch,
+        label: AGENT_KINDS[activeAgent].label,
+      })
+    : displaySessionTitle(session, home)
   const shownView = useSessionView((v) => viewOf(v.views, activeId, !!activeAgent))
   // The pane owns the keyboard across Chat ⇄ Terminal: whichever way the view changed (the
   // header's switch, "Answer in the terminal", the composer's chip), the shown one gets it,
@@ -168,6 +195,8 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
     return tab ? tab.root.type === "split" : false
   })
   const multi = pane.entryIds.length > 1
+  const single = !multi && isTerm && !session?.remote && !session?.peer
+  const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null)
   // A terminal is being dragged — from this group or another (whose drag opened this one) —
   // → show drop targets (overlay + strip markers).
   const dragging = useStore((s) => s.dragging)
@@ -416,7 +445,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
       }}
     >
       <div
-        className="pane-header"
+        className={`pane-header${single ? " single" : ""}`}
         // A host with a colour marks the whole header (left rail), not just its chip.
         style={activeColor ? { boxShadow: `inset 3px 0 0 ${activeColor}` } : undefined}
         // The whole header is the strip's drop area: a slot between tabs reorders / joins
@@ -572,7 +601,23 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
             )
           })}
         </div>
-        {!isTerm ? null : session?.remote ? (
+        {single && (
+          <div className="session-head" title={headTitle}>
+            <div className="session-head-title">{headTitle}</div>
+            <div className="session-head-sub">
+              {[activeAgent ? AGENT_KINDS[activeAgent].label : "Terminal", projectName]
+                .filter(Boolean)
+                .join(" · ")}
+              {branch && (
+                <>
+                  {" · "}
+                  <span className="mono">{branch}</span>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+        {!isTerm || single ? null : session?.remote ? (
           // Where this pane runs: user@hostname (else the alias), in the host's colour if set.
           <span
             className={`host-chip${activeColor ? " colored" : ""}`}
@@ -653,69 +698,20 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                   : "Reconnect"}
           </button>
         )}
-        {hasTerminal && !surfaces.some((s) => s?.remote) && (
-          <button
-            className="iconbtn"
-            style={{ width: 22, height: 22 }}
-            title="Open folder in a new tab"
-            aria-label="Open folder in a new tab"
-            onMouseDown={(e) => {
-              e.stopPropagation()
-              e.preventDefault() // keep focus where it is: the new tab takes it
-              if (e.button === 0) openFolder(e)
-            }}
-          >
-            <FolderPlus size={13} />
-          </button>
-        )}
         <button
-          className="iconbtn"
-          style={{ width: 22, height: 22 }}
-          title={`New terminal (${newSurfaceKey})`}
-          aria-label={`New terminal (${newSurfaceKey})`}
+          className={`pane-more${moreMenu ? " on" : ""}`}
+          aria-label="More"
+          aria-haspopup="menu"
+          aria-expanded={!!moreMenu}
           onMouseDown={(e) => {
             e.stopPropagation()
-            if (e.button === 0) addSurface()
-          }}
-        >
-          {/* cmux-style: a boxed ">_" terminal glyph. */}
-          <TerminalWindow size={13} />
-        </button>
-        <button
-          className="iconbtn"
-          style={{ width: 22, height: 22 }}
-          title="Split right"
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            split("row")
-          }}
-        >
-          <Columns size={13} />
-        </button>
-        <button
-          className="iconbtn"
-          style={{ width: 22, height: 22 }}
-          title="Split down"
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            split("column")
-          }}
-        >
-          <Rows size={13} />
-        </button>
-        <button
-          className="iconbtn"
-          style={{ width: 22, height: 22 }}
-          title="Close pane"
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            // preventDefault: the mousedown's default focus-the-button would otherwise run
-            // AFTER the dialog focuses its confirm button, breaking Enter + the Tab trap.
             e.preventDefault()
-            if (e.button === 0) useStore.getState().requestClosePane(tabId, pane.id)
+            if (e.button !== 0) return
+            const r = e.currentTarget.getBoundingClientRect()
+            setMoreMenu(moreMenu ? null : { x: r.right, y: r.bottom + 4 })
           }}
         >
-          <X size={13} />
+          <DotsThree size={16} weight="bold" />
         </button>
       </div>
       {isTerm ? (
@@ -810,6 +806,80 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
         >
           {dropHint && <div className={`drop-hint ${dropHint}`} />}
         </div>
+      )}
+      {moreMenu && (
+        <>
+          <div className="menu-backdrop" onMouseDown={() => setMoreMenu(null)} />
+          <div
+            className="ctx-menu pane-more-menu"
+            role="menu"
+            style={{ right: window.innerWidth - moreMenu.x, top: moreMenu.y }}
+          >
+            {hasTerminal && !surfaces.some((s) => s?.remote) && (
+              <button
+                className="ctx-item"
+                role="menuitem"
+                title="Open folder in a new tab"
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  setMoreMenu(null)
+                  if (e.button === 0) openFolder(e)
+                }}
+              >
+                <FolderPlus size={13} /> Open folder
+              </button>
+            )}
+            <button
+              className="ctx-item"
+              role="menuitem"
+              title={`New terminal (${newSurfaceKey})`}
+              onMouseDown={(e) => {
+                e.preventDefault()
+                setMoreMenu(null)
+                if (e.button === 0) addSurface()
+              }}
+            >
+              <TerminalWindow size={13} /> New terminal here
+            </button>
+            <button
+              className="ctx-item"
+              role="menuitem"
+              title="Split right"
+              onMouseDown={(e) => {
+                e.preventDefault()
+                setMoreMenu(null)
+                split("row")
+              }}
+            >
+              <Columns size={13} /> Split right
+            </button>
+            <button
+              className="ctx-item"
+              role="menuitem"
+              title="Split down"
+              onMouseDown={(e) => {
+                e.preventDefault()
+                setMoreMenu(null)
+                split("column")
+              }}
+            >
+              <Rows size={13} /> Split down
+            </button>
+            <button
+              className="ctx-item danger"
+              role="menuitem"
+              title="Close pane"
+              onMouseDown={(e) => {
+                // (no focus on the item: the close dialog focuses its own button)
+                e.preventDefault()
+                setMoreMenu(null)
+                if (e.button === 0) useStore.getState().requestClosePane(tabId, pane.id)
+              }}
+            >
+              <X size={13} /> Close
+            </button>
+          </div>
+        </>
       )}
       {menu && (
         <>

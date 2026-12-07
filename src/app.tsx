@@ -4,7 +4,6 @@ import { ipc } from "./lib/ipc"
 import { installUnsavedGuard } from "./lib/unsaved-guard"
 import { TopBar } from "./components/top-bar"
 import { Sidebar } from "./components/sidebar"
-import { StatusBar } from "./components/status-bar"
 import { CommandPalette } from "./components/command-palette"
 import { HostPicker } from "./components/host-picker"
 import { SearchBar } from "./components/search-bar"
@@ -799,29 +798,30 @@ function App() {
 
   return (
     <div className="app">
-      <TopBar />
-      <div className="body">
-        {!sidebarCollapsed && <Sidebar />}
-        <div className="content">
-          {activeView === "fleet" ? (
-            <FleetView />
-          ) : activeTab ? (
-            <PaneLayout key={activeTab.id} node={activeTab.root} tabId={activeTab.id} />
-          ) : (
-            <div className="empty">No sessions — open a tab.</div>
-          )}
-          {searchOpen && <SearchBar />}
-        </div>
-        {/* (a view, the Fleet, takes the room: the panel is set aside, kept as it was, back
-            with the panes) */}
-        {rightView && (
-          <div className="rightpanel" hidden={!!activeView}>
-            <RightPanelResizer />
-            {rightView === "agents" && <AgentsPanel />}
+      {!sidebarCollapsed && <Sidebar />}
+      <div className="main-col">
+        <TopBar />
+        <div className="body">
+          <div className="content">
+            {activeView === "fleet" ? (
+              <FleetView />
+            ) : activeTab ? (
+              <PaneLayout key={activeTab.id} node={activeTab.root} tabId={activeTab.id} />
+            ) : (
+              <div className="empty">No sessions — open a tab.</div>
+            )}
+            {searchOpen && <SearchBar />}
           </div>
-        )}
+          {/* (a view, the Fleet, takes the room: the panel is set aside, kept as it was, back
+            with the panes) */}
+          {rightView && (
+            <div className="rightpanel" hidden={!!activeView}>
+              <RightPanelResizer />
+              {rightView === "agents" && <AgentsPanel />}
+            </div>
+          )}
+        </div>
       </div>
-      <StatusBar />
       {paletteOpen && <CommandPalette />}
       {hostPickerOpen && <HostPicker />}
       {settingsOpen && <SettingsPanel />}

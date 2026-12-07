@@ -14,12 +14,18 @@ import {
   branchFromText,
   knownProjects,
   launchLine,
-  pathKey,
+  promptText,
   takesPrompt,
 } from "../lib/new-session"
 import { TerminalManager } from "../terminal/terminal-manager"
-import { closeNewSession, rememberWorktree, useNewSession } from "../lib/new-session-store"
-import { setSessionView, type SessionView } from "../lib/session-view-store"
+import {
+  closeNewSession,
+  hexmapWorktreesDir,
+  mapWorktrees,
+  rememberWorktree,
+  useNewSession,
+} from "../lib/new-session-store"
+import { setSessionTitle, setSessionView, type SessionView } from "../lib/session-view-store"
 import { agentIcon } from "./agent-icon"
 import { refocusActiveTerminal } from "./refocus-terminal"
 import { TerminalWindow, X } from "./icons"
@@ -35,44 +41,23 @@ const ORDER = Object.keys(AGENT_KINDS) as AgentKind[]
 
 export function NewSessionDialog() {
   const { open, project: asked } = useNewSession()
-  // Where hexmap's worktrees are, first: the default project is picked once, and never one of them.
+  // Where hexmap's worktrees are, then a terminal in one of them from an earlier run mapped back
+  // to its project, first: the default project is picked once, and never one of them.
   const [worktreesDir, setWorktreesDir] = useState<string | null>(null)
-  const [mapped, setMapped] = useState(false)
   useEffect(() => {
-    if (!open) return setMapped(false)
-    if (worktreesDir !== null) return
-    void ipc.worktreesDir().then(setWorktreesDir, () => setWorktreesDir(""))
-  }, [open, worktreesDir])
-  // Then a terminal in one of them from an earlier run: back to its project (else the focused
-  // pane's project would be left out of the list and an alphabetical one picked).
-  useEffect(() => {
-    if (!open || worktreesDir === null || mapped) return
+    if (!open) return setWorktreesDir(null)
     let live = true
-    const base = worktreesDir ? `${pathKey(worktreesDir)}/` : null
-    const known = new Set(Object.keys(useNewSession.getState().worktrees).map(pathKey))
-    const roots = new Set(
-      Object.values(useStore.getState().paneGit).flatMap((g) => (g.root ? [g.root] : [])),
+    const roots = Object.values(useStore.getState().paneGit).flatMap((g) =>
+      g.root ? [g.root] : [],
     )
-    const todo = [...roots].filter(
-      (r) => base && pathKey(r).startsWith(base) && !known.has(pathKey(r)),
-    )
-    // (capped: a slow git never holds the dialog back; unmapped, its project is just not first)
-    void Promise.race([
-      Promise.all(
-        todo.map((r) =>
-          ipc.mainRepo(r).then(
-            (p) => p && live && rememberWorktree(r, p),
-            () => {},
-          ),
-        ),
-      ),
-      new Promise((ok) => setTimeout(ok, 800)),
-    ]).then(() => live && setMapped(true))
+    void mapWorktrees(roots)
+      .then(hexmapWorktreesDir)
+      .then((d) => live && setWorktreesDir(d))
     return () => {
       live = false
     }
-  }, [open, worktreesDir, mapped])
-  return open && worktreesDir !== null && mapped ? (
+  }, [open])
+  return open && worktreesDir !== null ? (
     <Dialog asked={asked} worktreesDir={worktreesDir || undefined} />
   ) : null
 }
@@ -104,7 +89,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
   const [project, setProject] = useState(asked ?? projects[0] ?? "")
   const formRef = useRef<HTMLFormElement>(null)
   // "Another folder…" picked (or nothing to pick): the typed folder stays a typed folder
-  const [otherFolder, setOtherFolder] = useState(!asked && projects.length === 0)
+  const [otherFolder, setOtherFolder] = useState(asked === "" || (!asked && projects.length === 0))
   const [installed, setInstalled] = useState<InstalledAgent[] | null>(null)
   const [start, setStartState] = useState<Start>(ORDER[0]!)
   const startPicked = useRef(false)
@@ -217,6 +202,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
     const id = tabs.find((t) => t.id === activeTabId)?.activeSessionId
     if (id && agent) {
       setSessionView(id, view)
+      setSessionTitle(id, promptText(message).slice(0, 80))
       TerminalManager.launchOnStart(id, launchLine(agent, message, isPosixShell(shell.command)))
     }
     close()

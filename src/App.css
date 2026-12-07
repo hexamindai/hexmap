@@ -5930,3 +5930,435 @@ button.chat-tool-line {
   color: var(--amber);
   font-size: 12px;
 }
+
+/* ── hexmap shell (PR 2): sidebar, main column, the project's tab strip ─────────────────── */
+.app {
+  flex-direction: row;
+}
+.main-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar {
+  width: 264px;
+  padding: 14px 10px 10px;
+  gap: 2px;
+  font-size: 13.5px;
+  border-right: 1px solid var(--border);
+}
+.side-drag {
+  height: 22px;
+  margin: -14px -10px 4px;
+  -webkit-app-region: drag;
+}
+.side-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px 12px;
+}
+.side-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.side-title {
+  font-weight: 600;
+  font-size: 15px;
+  flex: 1;
+}
+.side-new {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.side-new:hover {
+  background: var(--elev);
+  color: var(--text);
+}
+.side-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 10px;
+  height: 34px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--faint);
+  background: var(--bg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+.side-search span:nth-child(2) {
+  flex: 1;
+}
+.side-search .kbd {
+  font-size: 11px;
+}
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.side-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.side-row:hover {
+  background: var(--elev);
+}
+.side-row.on {
+  background: color-mix(in srgb, var(--brand) 11%, transparent);
+  color: var(--text);
+  font-weight: 500;
+}
+.side-link.on {
+  color: var(--brand);
+}
+.side-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-name.mono {
+  font-family: var(--mono-font);
+  font-size: 12px;
+}
+.side-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.side-head span {
+  flex: 1;
+}
+.side-icon {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+}
+.side-icon:hover {
+  background: var(--elev);
+  color: var(--text);
+}
+.side-empty {
+  margin: 6px 10px;
+  color: var(--faint);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.side-project-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+}
+.side-project-row:hover {
+  background: var(--elev);
+}
+.side-caret {
+  width: 24px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+.side-project-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+.side-count {
+  font-size: 12px;
+  color: var(--faint);
+  font-weight: 400;
+}
+/* a project's state: a small ring (the map's hexagon, as a dot) */
+.side-ring {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--faint);
+  background: color-mix(in srgb, var(--faint) 14%, transparent);
+}
+.side-ring.needs {
+  border-color: #e0a106;
+  background: #fef3c7;
+}
+.side-ring.working {
+  border-color: #22c55e;
+  background: #dcfce7;
+}
+.side-children {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 4px;
+}
+.side-session {
+  margin-left: 26px;
+  width: calc(100% - 26px);
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 7px;
+}
+.side-add {
+  color: var(--faint);
+}
+.side-agent {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.side-agent.claude {
+  background: #fbeee8;
+}
+.side-agent.opencode {
+  background: #f3efee;
+}
+.side-agent.off {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.side-term {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.side-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--faint);
+}
+.side-dot.needs {
+  background: #d97706;
+}
+.side-dot.working {
+  background: #16a34a;
+}
+.side-remote-tab .side-session {
+  margin-left: 12px;
+  width: calc(100% - 12px);
+}
+.side-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.side-notices:empty {
+  display: none;
+}
+.side-remote-clients,
+.side-update {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--elev);
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.side-foot {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px 0;
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.side-agents {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--dim);
+}
+.side-agents .side-agent {
+  margin-right: -4px;
+  box-shadow:
+    0 0 0 2px var(--panel),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.side-agents-word {
+  margin-left: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the project's tabs, over its panes (the Map has none on macOS: its own header is the drag area) */
+.topbar {
+  height: 42px;
+  gap: 8px;
+  padding: 0 10px 0 8px;
+  background: var(--bg);
+}
+.topbar.on-view {
+  display: none;
+}
+
+/* a session's header (one terminal in the pane): its name and where it works, the design's */
+.pane-header.single {
+  height: 66px;
+  padding: 0 16px 0 24px;
+  background: var(--panel);
+}
+.pane-header.single .surface-tabs {
+  display: none;
+}
+.session-head {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.session-head-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-head-sub {
+  font-size: 12.5px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-head-sub .mono {
+  font-family: var(--mono-font);
+  font-size: 12px;
+}
+.pane-header.single .view-switch {
+  padding: 3px;
+  border-radius: 9px;
+}
+.pane-header.single .view-switch button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.pane-more {
+  width: 32px;
+  height: 32px;
+  margin-left: 8px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+}
+.pane-header:not(.single) .pane-more {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+}
+.pane-more:hover,
+.pane-more.on {
+  background: var(--elev);
+  color: var(--text);
+}
+.pane-more-menu .ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pane-more-menu .ctx-item.danger {
+  color: var(--red);
+}
+.side-brand .brand-profile {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

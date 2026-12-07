@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { RemoteSettings } from "./remote-settings"
-import { StatusBar } from "./status-bar"
+import { RemoteClients } from "./footer-notices"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import type { RemoteView } from "../lib/remote-view"
@@ -109,13 +109,13 @@ describe("RemoteSettings", () => {
   })
 })
 
-describe("status bar: connected devices", () => {
+describe("sidebar footer: connected devices", () => {
   it("names a connected device and opens Settings on click", async () => {
     enable()
     vi.mocked(ipc.remoteView).mockResolvedValue(
       view({ clients: [{ deviceId: "d1", name: "iphone-15" }] }),
     )
-    render(<StatusBar />)
+    render(<RemoteClients />)
     const item = await screen.findByText("iphone-15 connected")
     fireEvent.click(item)
     expect(useStore.getState().settingsOpen).toBe(true)
@@ -131,7 +131,7 @@ describe("status bar: connected devices", () => {
         ],
       }),
     )
-    const { unmount } = render(<StatusBar />)
+    const { unmount } = render(<RemoteClients />)
     await screen.findByText("2 devices connected")
     unmount()
     act(() =>
@@ -139,7 +139,7 @@ describe("status bar: connected devices", () => {
         settings: { ...s.settings, remote: { enabled: false, port: 0 } },
       })),
     )
-    render(<StatusBar />)
+    render(<RemoteClients />)
     await waitFor(() => expect(screen.queryByText(/connected$/)).toBeNull())
   })
 })
