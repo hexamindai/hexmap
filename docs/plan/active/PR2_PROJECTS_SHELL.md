@@ -52,3 +52,10 @@ Policies, Activity and the radial project page stay with their own PRs (3 to 5).
     sidebar marks its panes seen; only a command's output gives a test verdict; the strip
     stays on the Map off macOS (window buttons); the update check runs once per app run; a
     first-message title only names the agent it was typed for; `lib/projects` tests.
+- **Round 2** (no severe; 7 important, 2 nits, 1 pre-existing; all fixed). With no severe
+  finding, the review rounds end here.
+  - The sidebar folds from its header; a tab of folders only is listed under its project (and in
+    the strip); the session header drags its terminal; followed peer panes aren't listed twice;
+    the waiting card names only a tool still running; the chat panel uses the app's git status
+    only for its own repo; a key change can't close the Map's open project; "2 need you"; a
+    right click on Split does nothing; a first-message title follows its own agent session.

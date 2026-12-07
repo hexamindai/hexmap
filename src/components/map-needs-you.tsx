@@ -74,7 +74,7 @@ export function NeedsYou({ waiting }: { waiting: { agent: FleetAgent; repo: Flee
 
 function NeedsCard({ agent: a, repo, ago }: { agent: FleetAgent; repo: FleetRepo; ago: string }) {
   const node = useStore((s) => s.agents.nodes[a.id])
-  const firstMessage = useSessionView((s) => titleFor(s.titles, a.paneId, a.kind))
+  const firstMessage = useSessionView((s) => titleFor(s.titles, a.paneId, a.kind, node?.sessionId))
   const label = agentInfo(a.kind).label
   const title = agentSessionTitle({ name: a.name, firstMessage, branch: a.branch, label })
   const project = repo.label.split("/").pop() ?? repo.label

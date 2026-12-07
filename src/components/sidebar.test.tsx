@@ -53,6 +53,12 @@ describe("Sidebar", () => {
     expect(st()).toMatchObject({ rightView: "agents", activeView: null })
   })
 
+  it("folds itself", () => {
+    render(<Sidebar />)
+    fireEvent.click(screen.getByRole("button", { name: "Hide sidebar" }))
+    expect(st().sidebarCollapsed).toBe(true)
+  })
+
   it("one project per repo, whatever tab its terminals are in; the focused one opens", () => {
     terminalIn("/w/shop/src", "/w/shop")
     terminalIn("/w/api", "/w/api")

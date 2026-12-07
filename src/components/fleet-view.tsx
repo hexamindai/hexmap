@@ -68,13 +68,18 @@ const CHIPS: { f: Exclude<MapFilter, "all">; label: string }[] = [
 
 export function FleetView() {
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const openRoots = useRef<string[]>([])
   const allRepos = useFleetModel()
   // The chips' filter: the tiles shown (the graph is laid out from these alone).
   const [filter, setFilter] = useState<MapFilter>("all")
   // (the open project stays while a chip would hide it: a filter never closes it or drops its pins)
   const repos = useMemo(() => {
     const shown = filterRepos(allRepos, filter)
-    const kept = openKey && allRepos.find((r) => r.key === openKey)
+    // (by its roots too: its key can move to owner/name while a chip hides it)
+    const kept =
+      openKey &&
+      (allRepos.find((r) => r.key === openKey) ??
+        allRepos.find((r) => r.roots.some((x) => openRoots.current.includes(x))))
     return kept && !shown.includes(kept) ? [...shown, kept] : shown
   }, [allRepos, filter, openKey])
   const counts = useMemo(() => filterCounts(allRepos), [allRepos])
@@ -91,7 +96,6 @@ export function FleetView() {
   // What's open is also held by its checkout roots: a folder's key becomes owner/name once the
   // repo lookup answers, and the open repo follows it. Worked out here, in render, so the old key
   // never reaches the panel or the highlight.
-  const openRoots = useRef<string[]>([])
   const open = openKey
     ? (repos.find((r) => r.key === openKey) ??
       repos.find((r) => r.roots.some((x) => openRoots.current.includes(x))) ??

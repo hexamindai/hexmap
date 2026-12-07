@@ -6,6 +6,7 @@ import { useStore } from "../store"
 import { paneLeads } from "../lib/agent-graph"
 import { pathKey } from "../lib/new-session"
 import { mapWorktrees, useNewSession } from "../lib/new-session-store"
+import { bindTitles } from "../lib/session-view-store"
 import { projectsOf, sessionProjectRoot, type Project } from "../lib/projects"
 
 export function useProjects(): {
@@ -17,6 +18,7 @@ export function useProjects(): {
   const sessions = useStore((s) => s.sessions)
   const home = useStore((s) => s.home)
   const agents = useStore((s) => s.agents)
+  const objects = useStore((s) => s.objects)
   const worktrees = useNewSession((s) => s.worktrees)
   // each terminal's git root, flat (a new object per call would never compare equal)
   const rootsFlat = useStore(
@@ -31,9 +33,11 @@ export function useProjects(): {
   useEffect(() => {
     void mapWorktrees(Object.values(roots).flatMap((r) => (r ? [r] : [])))
   }, [roots])
+  // (a New session title follows the agent session it started, once that's known)
+  useEffect(() => bindTitles(paneLeads(agents)), [agents])
   const projects = useMemo(
-    () => projectsOf({ tabs, sessions, roots, worktrees, home, leads: paneLeads(agents) }),
-    [tabs, sessions, roots, worktrees, home, agents],
+    () => projectsOf({ tabs, sessions, roots, worktrees, home, leads: paneLeads(agents), objects }),
+    [tabs, sessions, roots, worktrees, home, agents, objects],
   )
   const rootOf = (id: string) => sessionProjectRoot(id, sessions, roots, worktrees, home)
   const keyOf = (id: string) => {

@@ -57,7 +57,11 @@ function useGit(sessionId: string, cwd: string | undefined): GitStatus | null {
       clearTimeout(timer)
     }
   }, [focused, cwd, sessionId])
-  if (focused) return shared
+  // (the app's status follows the focus a poll late: only when it's this session's repo)
+  if (focused)
+    return shared?.root && cwd && (cwd === shared.root || cwd.startsWith(`${shared.root}/`))
+      ? shared
+      : null
   return own && own.cwd === cwd ? own.git : null
 }
 

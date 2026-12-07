@@ -23,7 +23,7 @@ import { fitsTab } from "../lib/origin"
 import { ipc } from "../lib/ipc"
 import { activeTheme, useStore } from "../store"
 import { sessionColor } from "../lib/session-color"
-import { agentByPane, type AgentKind } from "../lib/agent-graph"
+import { agentByPane, paneLeads, type AgentKind } from "../lib/agent-graph"
 import {
   canMove,
   findPaneById,
@@ -115,7 +115,10 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   const branch = useStore((s) => (isTerm ? s.paneGit[activeId]?.branch : undefined))
   const gitRoot = useStore((s) => (isTerm ? s.paneGit[activeId]?.root : undefined))
   const worktrees = useNewSession((s) => s.worktrees)
-  const firstMessage = useSessionView((v) => titleFor(v.titles, activeId, activeAgent || undefined))
+  const leadSession = useStore((s) => paneLeads(s.agents)[activeId]?.sessionId)
+  const firstMessage = useSessionView((v) =>
+    titleFor(v.titles, activeId, activeAgent || undefined, leadSession),
+  )
   const projectRoot = isTerm
     ? sessionProjectRoot(
         activeId,
@@ -602,7 +605,18 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           })}
         </div>
         {single && (
-          <div className="session-head" title={headTitle}>
+          // (the pane's only terminal: its header is the handle to drag it to another pane or tab)
+          <div
+            className="session-head"
+            title={headTitle}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "move"
+              e.dataTransfer.setData(SURFACE_DRAG_TYPE, activeId)
+              useStore.getState().setDragging({ tabId, sessionId: activeId })
+            }}
+            onDragEnd={() => useStore.getState().setDragging(null)}
+          >
             <div className="session-head-title">{headTitle}</div>
             <div className="session-head-sub">
               {[activeAgent ? AGENT_KINDS[activeAgent].label : "Terminal", projectName]
@@ -848,7 +862,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
               onMouseDown={(e) => {
                 e.preventDefault()
                 setMoreMenu(null)
-                split("row")
+                if (e.button === 0) split("row")
               }}
             >
               <Columns size={13} /> Split right
@@ -860,7 +874,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
               onMouseDown={(e) => {
                 e.preventDefault()
                 setMoreMenu(null)
-                split("column")
+                if (e.button === 0) split("column")
               }}
             >
               <Rows size={13} /> Split down

@@ -33,6 +33,7 @@ import {
   MapIcon,
   Moon,
   Plus,
+  SidebarSimple,
   Sun,
   Terminal,
 } from "./icons"
@@ -74,7 +75,12 @@ export function Sidebar() {
     const i = branches.indexOf(id)
     return agentSessionTitle({
       name: agentMeta[id]?.name,
-      firstMessage: titleFor(titles, id, agent),
+      firstMessage: titleFor(
+        titles,
+        id,
+        agent,
+        paneLeads(useStore.getState().agents)[id]?.sessionId,
+      ),
       branch: i >= 0 && i % 2 === 0 ? branches[i + 1] : undefined,
       label: AGENT_KINDS[agent].label,
     })
@@ -105,33 +111,40 @@ export function Sidebar() {
   }
 
   // Remote: a tab's terminals (and folders) as rows, under their machine (RemoteSection).
-  const renderTab = (tab: Tab) => {
+  // A folder (or file) entry: its tab and pane on screen.
+  const folderRow = (id: string, tabId: string, path: string, depth = 0) => (
+    <button
+      key={id}
+      className="side-row side-session"
+      style={depth ? { marginLeft: depth } : undefined}
+      title={path}
+      onClick={() => {
+        const st = useStore.getState()
+        st.setActiveTab(tabId)
+        st.setActivePane(tabId, id)
+        if (st.activeView) st.showTerminals()
+        requestAnimationFrame(() => focusEntry(id))
+      }}
+    >
+      <span className="side-term">
+        <Folder size={14} />
+      </span>
+      <span className="side-name">{baseName(path) || "folder"}</span>
+    </button>
+  )
+
+  const renderTab = (tab: Tab, depth?: number, skip?: (entryId: string) => boolean) => {
     const { agents, objects } = useStore.getState()
     const leads = paneLeads(agents)
     return (
-      <div key={tab.id} className="side-remote-tab">
+      <div
+        key={tab.id}
+        className="side-remote-tab"
+        style={depth ? { paddingLeft: depth } : undefined}
+      >
         {allEntryIds(tab.root).map((id) => {
-          if (!isTerminalEntry(id)) {
-            const path = objects[id]?.path ?? ""
-            return (
-              <button
-                key={id}
-                className="side-row side-session"
-                onClick={() => {
-                  const st = useStore.getState()
-                  st.setActiveTab(tab.id)
-                  st.setActivePane(tab.id, id)
-                  if (st.activeView) st.showTerminals()
-                  requestAnimationFrame(() => focusEntry(id))
-                }}
-              >
-                <span className="side-term">
-                  <Folder size={14} />
-                </span>
-                <span className="side-name">{baseName(path) || "folder"}</span>
-              </button>
-            )
-          }
+          if (skip?.(id)) return null
+          if (!isTerminalEntry(id)) return folderRow(id, tab.id, objects[id]?.path ?? "")
           const lead = leads[id]
           const live = lead && lead.status !== "done"
           return row(id, live ? lead.agent : undefined, live ? rowStatus(lead) : undefined)
@@ -155,6 +168,14 @@ export function Sidebar() {
             {profile}
           </span>
         )}
+        <button
+          className="side-icon"
+          aria-label="Hide sidebar"
+          data-tip="Hide sidebar"
+          onClick={() => useStore.getState().setSidebarCollapsed(true)}
+        >
+          <SidebarSimple size={15} />
+        </button>
         <button
           className="side-new"
           aria-label="New session"
@@ -225,7 +246,9 @@ export function Sidebar() {
               </div>
               {open && (
                 <div className="side-children">
-                  {p.sessions.map((s) => row(s.id, s.agent, s.status))}
+                  {p.sessions.map((s) =>
+                    s.folder ? folderRow(s.id, s.tabId, s.folder) : row(s.id, s.agent, s.status),
+                  )}
                   <button
                     className="side-row side-session side-add"
                     onClick={() => openNewSession(p.root)}
@@ -248,7 +271,10 @@ export function Sidebar() {
         <UpdateBadge />
       </div>
       <footer className="side-foot">
-        <span className="side-agents" title="Agents found on this computer">
+        <span
+          className="side-agents"
+          title={`${available} of ${ORDER.length} agents found on this computer`}
+        >
           {ORDER.map((k) => {
             const Icon = agentIcon(k)
             const has = installed?.some((a) => a.kind === k)
@@ -259,7 +285,7 @@ export function Sidebar() {
             )
           })}
           <span className="side-agents-word">
-            {installed === null ? "Looking for agents…" : `${available} of ${ORDER.length} agents`}
+            {installed === null ? "Looking for agents…" : `${available}/${ORDER.length}`}
           </span>
         </span>
         <button

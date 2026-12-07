@@ -1,3 +1,4 @@
+import { SURFACE_DRAG_TYPE } from "../lib/group-move"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, fireEvent, createEvent } from "@testing-library/react"
 import { TerminalPane } from "./terminal-pane"
@@ -64,6 +65,17 @@ describe("TerminalPane", () => {
     renderPane(tabId)
     expect(document.querySelector(".session-head-title")).toHaveTextContent("proj")
     expect(document.querySelector(".session-head-sub")).toHaveTextContent("Terminal · proj")
+  })
+
+  it("the session header drags its terminal (the pane's only handle)", () => {
+    const { tabId, id } = mountPane()
+    renderPane(tabId)
+    const setData = vi.fn()
+    fireEvent.dragStart(document.querySelector(".session-head")!, {
+      dataTransfer: { setData, effectAllowed: "" },
+    })
+    expect(setData).toHaveBeenCalledWith(SURFACE_DRAG_TYPE, id)
+    expect(st().dragging).toMatchObject({ tabId, sessionId: id })
   })
 
   it("several terminals: their tabs and the shell badge instead", () => {

@@ -183,7 +183,13 @@ export function ChatView({
   // The tool call an approval waits on: the conversation's last item, still running.
   const lastRow = rows[rows.length - 1]
   const pending =
-    approval && lastRow?.kind === "item" && lastRow.item.kind === "tool" && !lastRow.item.agent
+    approval &&
+    lastRow?.kind === "item" &&
+    lastRow.item.kind === "tool" &&
+    !lastRow.item.agent &&
+    !lastRow.item.done &&
+    lastRow.item.result === undefined &&
+    !lastRow.item.stopped
       ? lastRow.item
       : undefined
 

@@ -80,6 +80,31 @@ describe("projectsOf", () => {
   })
 })
 
+describe("projectsOf: a tab of folders only", () => {
+  it("is listed under the project its folder is in, else as its own", () => {
+    const tabs = [tab("t1", ["a"]), tab("t2", ["obj-1"]), tab("t3", ["obj-2"])]
+    const sessions = { a: term("a", "/w/shop") }
+    const objects = {
+      "obj-1": { kind: "folder", path: "/w/shop/docs" },
+      "obj-2": { kind: "folder", path: "/w/notes" },
+    } as never
+    const ps = projectsOf({
+      tabs,
+      sessions,
+      roots: { a: "/w/shop" },
+      worktrees: {},
+      home: "/home",
+      leads: {},
+      objects,
+    })
+    expect(ps.map((p) => [p.name, p.tabIds])).toEqual([
+      ["shop", ["t1", "t2"]],
+      ["notes", ["t3"]],
+    ])
+    expect(ps[0]!.sessions[1]).toMatchObject({ id: "obj-1", folder: "/w/shop/docs" })
+  })
+})
+
 describe("agentSessionTitle", () => {
   it("its name, the first message, a branch that isn't the default, else the agent", () => {
     expect(agentSessionTitle({ name: "n", firstMessage: "m", branch: "b", label: "Claude" })).toBe(
@@ -88,5 +113,19 @@ describe("agentSessionTitle", () => {
     expect(agentSessionTitle({ firstMessage: "m", branch: "b", label: "Claude" })).toBe("m")
     expect(agentSessionTitle({ branch: "hexmap/fix", label: "Claude" })).toBe("hexmap/fix")
     expect(agentSessionTitle({ branch: "main", label: "Claude" })).toBe("Claude")
+  })
+})
+
+describe("titleFor / bindTitles", () => {
+  it("a first message names the agent session it started, not a later one", async () => {
+    const { bindTitles, setSessionTitle, titleFor, useSessionView } =
+      await import("./session-view-store")
+    setSessionTitle("t1", "fix login bug", "claude")
+    const titles = () => useSessionView.getState().titles
+    expect(titleFor(titles(), "t1", "codex")).toBeUndefined() // another agent
+    expect(titleFor(titles(), "t1", "claude", "s1")).toBe("fix login bug") // not bound yet
+    bindTitles({ t1: { agent: "claude", sessionId: "s1" } })
+    expect(titleFor(titles(), "t1", "claude", "s1")).toBe("fix login bug")
+    expect(titleFor(titles(), "t1", "claude", "s2")).toBeUndefined() // a later session
   })
 })

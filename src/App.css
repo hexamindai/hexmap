@@ -6159,3 +6159,6 @@ button.fleet-row:not(:disabled):hover {
   width: 16px;
   height: 16px;
 }
+.session-head[draggable="true"] {
+  cursor: grab;
+}

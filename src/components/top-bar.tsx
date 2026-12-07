@@ -117,19 +117,24 @@ export function TopBar() {
   }, [shellMenu])
 
   // The strip holds the tabs of the project on screen (the sidebar lists every project).
-  const { keyOf, rootOf } = useProjects()
+  const { projects, keyOf, rootOf } = useProjects()
   const current =
     tabs.find((t) => t.id === activeTabId) ??
     tabs.find((t) => t.id === useStore.getState().activeTabId)
   const focusedId = current?.activeSessionId
-  const activeKey = focusedId ? keyOf(focusedId) : null
+  // (a tab of folders only has no terminal: its project is the one listing it)
+  const project = current
+    ? focusedId
+      ? projects.find((p) => p.key === keyOf(focusedId))
+      : projects.find((p) => p.tabIds.includes(current.id))
+    : undefined
   // (a remote tab: the other remote tabs, as each machine's terminals have no project here)
   const stripTabs = !current
     ? []
-    : activeKey === null
-      ? tabs.filter((t) => keyOf(t.activeSessionId) === null)
-      : tabs.filter((t) => allSessionIds(t.root).some((id) => keyOf(id) === activeKey))
-  const projectRoot = focusedId ? rootOf(focusedId) : null
+    : project
+      ? tabs.filter((t) => project.tabIds.includes(t.id))
+      : tabs.filter((t) => !projects.some((p) => p.tabIds.includes(t.id)))
+  const projectRoot = focusedId ? rootOf(focusedId) : (project?.root ?? null)
 
   // Each strip tab's agent and name (flat: a hook event re-renders only when these change)
   const agentsFlat = useStore(
@@ -296,7 +301,12 @@ export function TopBar() {
                     const label = kind
                       ? agentSessionTitle({
                           name: agentMeta[tab.activeSessionId]?.name,
-                          firstMessage: titleFor(titles, tab.activeSessionId, kind),
+                          firstMessage: titleFor(
+                            titles,
+                            tab.activeSessionId,
+                            kind,
+                            paneLeads(useStore.getState().agents)[tab.activeSessionId]?.sessionId,
+                          ),
                           branch: paneBranch(tab.activeSessionId),
                           label: AGENT_KINDS[kind].label,
                         })

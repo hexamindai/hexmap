@@ -3,7 +3,8 @@
 // maps back to its project), else the folder itself. Derived on each render, never saved: the
 // workspace file stays minmux's. Pure.
 import type { AgentKind, AgentNode } from "./agent-graph"
-import { allSessionIds } from "./pane-tree"
+import { allEntryIds, allSessionIds } from "./pane-tree"
+import { placeOf, type ObjectEntry } from "./folder-entries"
 import { sessionOrigin, LOCAL } from "./origin"
 import { pathKey } from "./new-session"
 import type { Session, Tab } from "../types"
@@ -12,7 +13,8 @@ import type { Session, Tab } from "../types"
 export type RowStatus = "needs" | "working" | "idle"
 
 export interface ProjectSession {
-  id: string // the terminal's session id
+  id: string // the terminal's session id (a folder tab's: its folder entry's id)
+  folder?: string // a tab with no terminal: the folder (or file's folder) it shows
   tabId: string
   agent?: AgentKind // the agent leading it, if one runs there
   status?: RowStatus // agents only
@@ -60,26 +62,38 @@ export function projectsOf(o: {
   worktrees: Record<string, string>
   home: string
   leads: Record<string, AgentNode> // each pane's lead agent (paneLeads)
+  objects?: Record<string, ObjectEntry> // folder and file entries (a tab with no terminal)
 }): Project[] {
   const out = new Map<string, Project>()
-  for (const tab of o.tabs)
+  const add = (root: string) => {
+    const key = pathKey(root)
+    let p = out.get(key)
+    if (!p) {
+      p = {
+        key,
+        root,
+        name: name(root),
+        tabIds: [],
+        sessions: [],
+        status: "idle",
+        counts: { needs: 0, working: 0, idle: 0 },
+      }
+      out.set(key, p)
+    }
+    return p
+  }
+  const folderTabs: { tab: Tab; id: string; path: string }[] = []
+  for (const tab of o.tabs) {
+    if (!allSessionIds(tab.root).length) {
+      // (a tab of folders only, as a restore may give: listed under the project it's in)
+      const id = allEntryIds(tab.root).find((e) => o.objects?.[e] && !o.objects[e]!.wsl)
+      if (id) folderTabs.push({ tab, id, path: placeOf(o.objects![id]!).path })
+      continue
+    }
     for (const id of allSessionIds(tab.root)) {
       const root = sessionProjectRoot(id, o.sessions, o.roots, o.worktrees, o.home)
       if (root === null) continue
-      const key = pathKey(root)
-      let p = out.get(key)
-      if (!p) {
-        p = {
-          key,
-          root,
-          name: name(root),
-          tabIds: [],
-          sessions: [],
-          status: "idle",
-          counts: { needs: 0, working: 0, idle: 0 },
-        }
-        out.set(key, p)
-      }
+      const p = add(root)
       if (!p.tabIds.includes(tab.id)) p.tabIds.push(tab.id)
       const lead = o.leads[id]
       const live = lead && lead.status !== "done"
@@ -87,6 +101,14 @@ export function projectsOf(o: {
       p.sessions.push({ id, tabId: tab.id, agent: live ? lead.agent : undefined, status })
       if (status) p.counts[status]++
     }
+  }
+  for (const f of folderTabs) {
+    const k = pathKey(f.path)
+    const home = [...out.values()].find((p) => k === p.key || k.startsWith(`${p.key}/`))
+    const p = home ?? add(f.path)
+    if (!p.tabIds.includes(f.tab.id)) p.tabIds.push(f.tab.id)
+    p.sessions.push({ id: f.id, tabId: f.tab.id, folder: f.path })
+  }
   for (const p of out.values())
     p.status = p.counts.needs ? "needs" : p.counts.working ? "working" : "idle"
   return [...out.values()]

@@ -156,7 +156,9 @@ export function FleetCard(props: {
                 </span>
               )}
               {r.counts.waiting > 0 && (
-                <span className="fleet-root-st warn">{r.counts.waiting} needs you</span>
+                <span className="fleet-root-st warn">
+                  {r.counts.waiting} {r.counts.waiting === 1 ? "needs" : "need"} you
+                </span>
               )}
               {r.counts.working > 0 && (
                 <span className="fleet-root-st ok">{r.counts.working} working</span>
