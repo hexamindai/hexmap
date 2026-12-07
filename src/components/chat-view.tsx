@@ -11,6 +11,7 @@ import type { ChatItem } from "../lib/remote-chat"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
 import { agentInfo, toolKind, type ToolKind } from "../lib/agent-kinds"
 import { setSessionView } from "../lib/session-view-store"
+import { overlayOpen } from "./refocus-terminal"
 import { TerminalManager } from "../terminal/terminal-manager"
 import {
   ArrowRight,
@@ -88,7 +89,8 @@ export function ChatView({
 
   // The keyboard goes to the composer when this pane has it (never to the hidden terminal).
   useEffect(() => {
-    if (focused) requestAnimationFrame(() => inputRef.current?.focus())
+    if (focused && !overlayOpen())
+      requestAnimationFrame(() => !overlayOpen() && inputRef.current?.focus())
   }, [focused])
 
   const rows = useMemo(() => (feed && feed !== "none" ? foldChat(feed.items) : []), [feed])
@@ -317,7 +319,8 @@ function Markdown({ text }: { text: string }) {
         if (!a) return
         e.preventDefault()
         const href = a.getAttribute("href")!
-        if (shownAs(a.textContent ?? "", href)) ipc.openExternal(href)
+        // (a mail link opens the mail app, nothing to hide; the confirm takes web links only)
+        if (shownAs(a.textContent ?? "", href) || /^mailto:/i.test(href)) ipc.openExternal(href)
         else ipc.openExternalConfirm(href)
       }}
     />

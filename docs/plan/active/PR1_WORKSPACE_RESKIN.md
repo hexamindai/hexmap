@@ -82,6 +82,15 @@ tab is the first tab.
     a stopped tool shows as stopped. Worktree paths match git's spelling (realpath, slashes);
     "Another folder…" stays a typed folder; CLAUDE.md no longer names the removed migration.
 
+- **Round 5** (4 important, 6 nits): fixed all.
+  - One overlay guard (`overlayOpen`: palette, settings, PR dialog, preview, close confirm,
+    New session) for every "give this pane the keyboard" path, the chat's mount included.
+  - A first message starting with `-` goes after `--`; two overlapping first reads share one
+    reader; a branch called `hexmap` no longer blocks `hexmap/…` names (`hexmap-…` instead).
+  - Chat menu: Paste in the composer; the Chat / Terminal switch works from the keyboard; mail
+    links open; a release never starts a stopped worker; worktrees are spotted by main's
+    `configDir()` path, not by the app's name; dismissing New session gives the pane the keys.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

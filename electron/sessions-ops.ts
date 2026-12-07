@@ -160,10 +160,16 @@ export class SessionsOps {
       const { chatReaderFor } = await import("./agents/chat")
       // released while loading: no reader for a chat that's gone
       if ((this.released.get(pane) ?? 0) !== gen) return null
-      const reader = chatReaderFor(lead)
-      if (!reader) return null
-      c = { key, reader, reading: null }
-      this.chats.set(pane, c)
+      // another read for this pane made one meanwhile: share it (one reader per pane)
+      const made = this.chats.get(pane)
+      if (made?.key === key) c = made
+      else {
+        made?.reader.close()
+        const reader = chatReaderFor(lead)
+        if (!reader) return null
+        c = { key, reader, reading: null }
+        this.chats.set(pane, c)
+      }
     }
     const entry = c
     // (one read at a time; a request while one runs shares it)

@@ -3,7 +3,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { addWorktree, worktreeDir } from "./worktree"
+import { addWorktree, refClash, worktreeDir } from "./worktree"
 
 describe("worktreeDir", () => {
   it("puts it under the base, a folder per repo (name + path hash), one per branch", () => {
@@ -12,6 +12,14 @@ describe("worktreeDir", () => {
     expect(path.basename(path.dirname(d))).toMatch(/^shop-[0-9a-f]{6}$/)
     // two repos with the same name: two folders
     expect(worktreeDir("/b", "/x/api", "b")).not.toBe(worktreeDir("/b", "/y/api", "b"))
+  })
+})
+
+describe("refClash", () => {
+  it("a branch can't sit beside one that's its folder or inside it", () => {
+    expect(refClash(["hexmap"], "hexmap/fix")).toBe(true)
+    expect(refClash(["a/b"], "a")).toBe(true)
+    expect(refClash(["main", "hexmap-x"], "hexmap/fix")).toBe(false)
   })
 })
 
@@ -47,6 +55,14 @@ describe("addWorktree (real git)", () => {
     expect(await addWorktree(dir, "hexmap/one", b, true)).toMatchObject({
       ok: true,
       branch: "hexmap/one-2",
+    })
+  })
+  it("a branch called hexmap: a suggested hexmap/… name becomes hexmap-…", async () => {
+    const dir = repo()
+    execFileSync("git", ["-C", dir, "branch", "hexmap"])
+    expect(await addWorktree(dir, "hexmap/fix", base(), true)).toMatchObject({
+      ok: true,
+      branch: "hexmap-fix",
     })
   })
   it("refuses a bad branch name", async () => {

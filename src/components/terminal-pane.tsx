@@ -111,7 +111,13 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   // The pane owns the keyboard across Chat ⇄ Terminal: whichever way the view changed (the
   // header's switch, "Answer in the terminal", the composer's chip), the shown one gets it,
   // when this pane has the focus. (TerminalManager.focus picks the composer while it's a chat.)
-  const [chatMenu, setChatMenu] = useState<{ x: number; y: number; text: string } | null>(null)
+  // The chat's menu: Copy for its selection, Paste in its composer.
+  const [chatMenu, setChatMenu] = useState<{
+    x: number
+    y: number
+    text: string
+    box: HTMLTextAreaElement | null
+  } | null>(null)
   const lastView = useRef(shownView)
   useEffect(() => {
     if (lastView.current === shownView) return
@@ -388,7 +394,8 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
         if ((e.target as HTMLElement).closest?.(".chat-view")) {
           e.preventDefault()
           const sel = window.getSelection()?.toString() ?? ""
-          if (sel) setChatMenu({ x: e.clientX, y: e.clientY, text: sel })
+          const box = (e.target as HTMLElement).closest<HTMLTextAreaElement>("[data-chat-input]")
+          if (sel || box) setChatMenu({ x: e.clientX, y: e.clientY, text: sel, box })
           return
         }
         openMenu(e)
@@ -585,11 +592,13 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                 key={v}
                 className={shownView === v ? "on" : ""}
                 aria-pressed={shownView === v}
+                // (mousedown: switch before focus moves; click: the keyboard's Enter / Space)
                 onMouseDown={(e) => {
                   e.stopPropagation()
                   e.preventDefault()
                   setSessionView(activeId, v) // (the pane hands the keyboard over, below)
                 }}
+                onClick={() => setSessionView(activeId, v)}
               >
                 {v === "chat" ? <ChatText size={13} /> : <TerminalWindow size={13} />}
                 {v === "chat" ? "Chat" : "Terminal"}
@@ -720,10 +729,19 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
         <ContextMenu
           x={chatMenu.x}
           y={chatMenu.y}
-          items={[{ id: "copy", label: "Copy" }]}
-          onSelect={() => {
-            void navigator.clipboard.writeText(chatMenu.text)
+          items={[
+            ...(chatMenu.text ? [{ id: "copy", label: "Copy" }] : []),
+            ...(chatMenu.box && !chatMenu.box.disabled ? [{ id: "paste", label: "Paste" }] : []),
+          ]}
+          onSelect={(id) => {
+            const { text, box } = chatMenu
             setChatMenu(null)
+            if (id === "copy") void navigator.clipboard.writeText(text)
+            else if (box)
+              void navigator.clipboard.readText().then((t) => {
+                box.focus()
+                document.execCommand("insertText", false, t) // (an input event React hears)
+              })
           }}
           onClose={() => setChatMenu(null)}
         />

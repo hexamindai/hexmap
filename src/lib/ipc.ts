@@ -191,6 +191,7 @@ export interface Ipc {
   platformInfo: () => Promise<PlatformInfo>
   gitStatus: (cwd: string, wsl?: WslContext) => Promise<GitStatus>
   chatRelease: (pane: string) => void // a chat view closed: the worker drops its reader
+  worktreesDir: () => Promise<string> // where New session's worktrees go (configDir-based)
   // the desktop chat view: a pane's lead conversation (its newest items), or null (no agent)
   chatRead: (
     pane: string,

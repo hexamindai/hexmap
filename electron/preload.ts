@@ -303,6 +303,7 @@ const api = {
   gitStatus: (cwd: string, wsl?: { distro?: string }) => ipcRenderer.invoke("git:status", cwd, wsl),
   chatRead: (pane: string) => ipcRenderer.invoke("chat:read", pane),
   chatRelease: (pane: string) => ipcRenderer.send("chat:release", pane),
+  worktreesDir: () => ipcRenderer.invoke("git:worktrees-dir") as Promise<string>,
   worktreeAdd: (root: string, branch: string, unique?: boolean) =>
     ipcRenderer.invoke("git:worktree-add", root, branch, unique),
   gitDiff: (cwd: string, file: string, wsl?: { distro?: string }) =>

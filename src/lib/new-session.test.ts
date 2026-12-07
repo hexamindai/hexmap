@@ -11,8 +11,12 @@ describe("knownProjects", () => {
     const wt = "/u/.config/hexmap/worktrees/shop-1a2b3c/hexmap-fix"
     const old = "/u/.config/hexmap-dev/worktrees/shop-1a2b3c/hexmap-older"
     const git = { a: { root: "/w/shop" }, b: { root: wt }, c: { root: old } }
-    expect(knownProjects(git, "b", undefined, { [wt]: "/w/shop" })).toEqual(["/w/shop"])
-    expect(knownProjects(git, "c")).toEqual(["/w/shop"]) // from an earlier run: left out
+    const dirs = "/u/.config/hexmap/worktrees"
+    expect(knownProjects(git, "b", undefined, { [wt]: "/w/shop" }, dirs)).toEqual([
+      "/w/shop",
+      "/u/.config/hexmap-dev/worktrees/shop-1a2b3c/hexmap-older", // another profile's: a project
+    ])
+    expect(knownProjects({ a: git.a, b: git.b }, "b", undefined, {}, dirs)).toEqual(["/w/shop"]) // an earlier run's: left out
     // git's spelling (forward slashes, a trailing one) still matches main's
     const win = "C:\\u\\hexmap\\worktrees\\shop-1a2b3c\\hexmap-fix"
     const g2 = { b: { root: "C:/u/hexmap/worktrees/shop-1a2b3c/hexmap-fix/" } }
@@ -51,6 +55,9 @@ describe("launchLine", () => {
   })
   it("a shell that isn't POSIX: the agent alone (the user types the message)", () => {
     expect(launchLine({ kind: "claude" }, "make a > b", false)).toBe("claude")
+  })
+  it("a message starting with a dash is still the prompt", () => {
+    expect(launchLine({ kind: "claude" }, "- fix the lint")).toBe("claude -- '- fix the lint'")
   })
   it("no message: just the agent", () => {
     expect(launchLine({ kind: "claude" }, "  ")).toBe("claude")

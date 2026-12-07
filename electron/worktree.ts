@@ -23,6 +23,10 @@ export const branchCandidates = (name: string, n = 20): string[] => [
   ...Array.from({ length: n - 1 }, (_, i) => `${name}-${i + 2}`),
 ]
 
+/** A branch `name` can't be created beside these: the same, or one is a folder of the other. */
+export const refClash = (heads: string[], name: string): boolean =>
+  heads.some((h) => h === name || h.startsWith(`${name}/`) || name.startsWith(`${h}/`))
+
 export type WorktreeResult =
   { ok: true; path: string; branch: string } | { ok: false; error: string }
 
@@ -46,16 +50,20 @@ export async function addWorktree(
   }
   try {
     const top = await git(root, ["rev-parse", "--show-toplevel"])
+    // Taken: the folder, the branch, or a branch it can't sit beside (git keeps refs as files:
+    // `hexmap` blocks `hexmap/x`, and `a/b` blocks `a`).
+    const heads = (await git(top, ["for-each-ref", "--format=%(refname:short)", "refs/heads/"]))
+      .split("\n")
+      .filter(Boolean)
     const free = async (b: string) =>
-      !fs.existsSync(worktreeDir(base, top, b)) &&
-      (await git(top, ["show-ref", "--verify", "--quiet", `refs/heads/${b}`]).then(
-        () => false,
-        () => true,
-      ))
+      !fs.existsSync(worktreeDir(base, top, b)) && !refClash(heads, b)
     let name = branch
     if (unique) {
+      // (`hexmap/…` blocked by a branch called hexmap: the same names with `hexmap-` instead)
+      const alt = branch.replace(/^([^/]+)\//, "$1-")
       const found = await (async () => {
-        for (const b of branchCandidates(branch)) if (await free(b)) return b
+        for (const b of [...branchCandidates(branch), ...branchCandidates(alt)])
+          if (await free(b)) return b
         return null
       })()
       if (!found) return { ok: false, error: `No free branch name like ${branch}.` }

@@ -20,9 +20,14 @@ import { TerminalManager } from "../terminal/terminal-manager"
 import { closeNewSession, rememberWorktree, useNewSession } from "../lib/new-session-store"
 import { setSessionView, type SessionView } from "../lib/session-view-store"
 import { agentIcon } from "./agent-icon"
+import { refocusActiveTerminal } from "./refocus-terminal"
 import { TerminalWindow, X } from "./icons"
 
-const close = () => closeNewSession()
+// Dismissed (Escape, Cancel, the scrim): the keyboard goes back to the pane it came from.
+const close = () => {
+  closeNewSession()
+  refocusActiveTerminal()
+}
 
 type Start = AgentKind | "terminal"
 const ORDER = Object.keys(AGENT_KINDS) as AgentKind[]
@@ -40,6 +45,10 @@ function Dialog({ asked }: { asked?: string }) {
   const tabCount = useStore((s) => s.tabs.length) // (a branch name's fallback number)
   const sessions = useStore((s) => s.sessions)
   const worktrees = useNewSession((s) => s.worktrees)
+  const [worktreesDir, setWorktreesDir] = useState<string>()
+  useEffect(() => {
+    void ipc.worktreesDir().then(setWorktreesDir, () => {})
+  }, [])
   const home = useStore((s) => s.home)
   // (local terminals only: an ssh or WSL pane's paths mean nothing to this computer's git)
   const projects = useMemo(
@@ -52,8 +61,9 @@ function Dialog({ asked }: { asked?: string }) {
           return !!t && !t.remote && !wslContext(t.command, t.args ?? [])
         },
         worktrees,
+        worktreesDir,
       ),
-    [paneGit, focused, sessions, worktrees],
+    [paneGit, focused, sessions, worktrees, worktreesDir],
   )
   const [project, setProject] = useState(asked ?? projects[0] ?? "")
   // "Another folder…" picked (or nothing to pick): the typed folder stays a typed folder

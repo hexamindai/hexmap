@@ -134,6 +134,7 @@ const hexmapStub = {
   gitRoots: vi.fn(async () => ({})),
   chatRead: vi.fn(async () => null),
   chatRelease: vi.fn(),
+  worktreesDir: vi.fn(async () => "/cfg/worktrees"),
   worktreeAdd: vi.fn(async () => ({ ok: false, error: "failed" })),
   gitStatus: vi.fn(async () => ({
     isRepo: false,

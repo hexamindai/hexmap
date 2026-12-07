@@ -476,7 +476,7 @@ function askRenderer(what: "paste" | "screen", pane: string): Promise<unknown> {
 // Panes whose chat the history worker has read: only those are released (never starts it).
 const chatPanes = new Set<string>()
 const releaseChat = (pane: string) => {
-  if (!chatPanes.delete(pane)) return
+  if (!chatPanes.delete(pane) || !historyWorker.running) return // (a stopped worker kept nothing)
   historyWorker.chat(pane, null).catch(() => {})
 }
 const askPasteMode = async (pane: string) => {
@@ -1800,6 +1800,8 @@ function registerIpc() {
       return { unavailable: "error" as const } // (slow or failed: the view keeps waiting)
     }
   })
+  // Where New session's worktrees go (configDir: the renderer never spells "hexmap" paths).
+  ipcMain.handle("git:worktrees-dir", () => path.join(configDir(), "worktrees"))
   // A chat view closed: the worker lets go of that pane's reader (its log, OpenCode's database).
   ipcMain.on("chat:release", (_e, pane: unknown) => {
     if (typeof pane === "string") releaseChat(pane)

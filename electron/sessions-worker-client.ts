@@ -115,6 +115,11 @@ export class SessionsWorkerClient {
     ) as Promise<Inventory>
   }
 
+  /** Whether the worker runs now (a release for a worker that's gone has nothing to release). */
+  get running(): boolean {
+    return this.proc !== null
+  }
+
   /** A pane's lead conversation for the desktop chat view (null lead: the worker forgets it). */
   chat(pane: string, lead: ChatLead | null): Promise<ChatTail | null> {
     return this.call(

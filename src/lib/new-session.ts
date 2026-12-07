@@ -12,11 +12,13 @@ export function knownProjects(
   focused?: string,
   local: (id: string) => boolean = () => true,
   worktrees: Record<string, string> = {}, // a worktree hexmap made → its project
+  worktreesDir?: string, // where hexmap makes them (main's configDir): one there is never a project
 ): string[] {
   // A session's own worktree is its project's (known: mapped; from an earlier run: left out).
   const known = new Map(Object.entries(worktrees).map(([w, p]) => [pathKey(w), p]))
+  const base = worktreesDir ? `${pathKey(worktreesDir)}/` : null
   const project = (root: string) =>
-    known.get(pathKey(root)) ?? (isHexmapWorktree(root) ? null : root)
+    known.get(pathKey(root)) ?? (base && pathKey(root).startsWith(base) ? null : root)
   const rootOf = (id: string) => {
     const r = paneGit[id]?.root
     return r && local(id) ? project(r) : null
@@ -27,10 +29,6 @@ export function knownProjects(
   const first = focused && rootOf(focused)
   return first ? [first, ...roots.filter((r) => r !== first)] : roots
 }
-
-/** A folder in hexmap's worktrees dir (`…/worktrees/<repo>-<hash6>/<branch>`, electron/worktree). */
-export const isHexmapWorktree = (p: string) =>
-  /[\\/]hexmap[^\\/]*[\\/]worktrees[\\/][^\\/]+-[0-9a-f]{6}[\\/][^\\/]+[\\/]?$/.test(p)
 
 /** A branch name from a session's first words: `hexmap/<slug>`, or `hexmap/session-<n>`. */
 export function branchFromText(text: string, fallback: number): string {
@@ -66,7 +64,9 @@ export const promptText = (message: string): string =>
 export function launchLine(agent: InstalledAgent, message: string, posix = true): string {
   const cmd = launchCommand(agent)
   const msg = promptText(message)
-  return msg && posix && takesPrompt(agent) ? `${cmd} ${posixQuote(msg)}` : cmd
+  if (!msg || !posix || !takesPrompt(agent)) return cmd
+  // (a message starting with "-" is still the prompt, not an option: `--` ends the options)
+  return `${cmd} ${msg.startsWith("-") ? "-- " : ""}${posixQuote(msg)}`
 }
 
 /** A path as a key: forward slashes, no trailing one (git's and Node's spellings meet). */
