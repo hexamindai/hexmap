@@ -3,6 +3,7 @@ import {
   ZOOM_MAX,
   ZOOM_MIN,
   cardInView,
+  fitView,
   clampZoom,
   keyPan,
   keyZoom,
@@ -118,5 +119,17 @@ describe("zoom", () => {
     expect([k("+"), k("-"), k("0"), k("a")]).toEqual([1.2, clampZoom(1 / 1.2), 1, null])
     expect(keyZoom({ key: "+", metaKey: true, ctrlKey: false, altKey: false }, 1)).toBeNull()
     expect(clampZoom(5)).toBe(ZOOM_MAX)
+  })
+})
+
+describe("fitView", () => {
+  it("centres the box and zooms out until it fits, margin included", () => {
+    const f = fitView({ x0: 0, y0: 0, x1: 1000, y1: 400 }, { w: 564, h: 600 }, 32)
+    expect(f.cam).toEqual({ x: 500, y: 200 })
+    expect(f.zoom).toBe(0.5)
+  })
+  it("never zooms in past 100%, nor out past the minimum", () => {
+    expect(fitView({ x0: 0, y0: 0, x1: 100, y1: 100 }, { w: 800, h: 800 }).zoom).toBe(1)
+    expect(fitView({ x0: 0, y0: 0, x1: 1e5, y1: 1e5 }, { w: 800, h: 800 }).zoom).toBe(ZOOM_MIN)
   })
 })

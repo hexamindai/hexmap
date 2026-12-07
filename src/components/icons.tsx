@@ -54,6 +54,7 @@ import {
   Plug,
   Plus as LPlus,
   Rows2,
+  Scan,
   RotateCcw,
   RotateCw,
   Search,
@@ -68,6 +69,8 @@ import {
   Users,
   X as LX,
   Zap,
+  ZoomIn as LZoomIn,
+  ZoomOut as LZoomOut,
   type LucideIcon,
 } from "lucide-react"
 
@@ -175,3 +178,6 @@ export const Warning = wrap(TriangleAlert)
 export const WarningCircle = wrap(CircleAlert)
 export const X = wrap(LX)
 export const XCircle = wrap(CircleX)
+export const ZoomIn = wrap(LZoomIn)
+export const ZoomOut = wrap(LZoomOut)
+export const ZoomFit = wrap(Scan)

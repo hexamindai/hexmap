@@ -72,7 +72,9 @@ describe("FleetView", () => {
     seed()
     render(<FleetView />)
     const root = await screen.findByRole("button", { name: "Open o/r" })
-    await waitFor(() => expect(screen.getAllByText("2 PRs · 1 agent").length).toBeGreaterThan(0))
+    await waitFor(() =>
+      expect(screen.getAllByText("o · 2 pull requests").length).toBeGreaterThan(0),
+    )
     fireEvent.click(root)
     expect((await screen.findAllByText("PR 7")).length).toBe(2) // its card and the panel
     expect(screen.getAllByText("PR 8").length).toBe(2) // mine, nobody on it
@@ -85,7 +87,10 @@ describe("FleetView", () => {
 
   it("says so when no agent works in a repo", async () => {
     render(<FleetView />)
-    expect(await screen.findByText("No agent is working in a repo right now.")).toBeInTheDocument()
+    expect(
+      await screen.findByText("No agent is working in a project right now."),
+    ).toBeInTheDocument()
+    expect(screen.getByText("Nothing needs you right now")).toBeInTheDocument()
   })
 
   it("re-reads the repos when a pane moves to another checkout, and when the window shows", async () => {
