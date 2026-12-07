@@ -132,6 +132,7 @@ const hexmapStub = {
   prCandidates: vi.fn(async () => ({ ok: false, error: "failed" })),
   prReviewers: vi.fn(async () => ({ ok: false, error: "failed" })),
   gitRoots: vi.fn(async () => ({})),
+  chatRead: vi.fn(async () => null),
   worktreeAdd: vi.fn(async () => ({ ok: false, error: "failed" })),
   gitStatus: vi.fn(async () => ({
     isRepo: false,

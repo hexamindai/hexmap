@@ -1,10 +1,15 @@
 import { useStore } from "../store"
 import { isTerminalEntry } from "../lib/entries"
 import { TerminalManager } from "../terminal/terminal-manager"
+import { useSessionView, viewOf } from "../lib/session-view-store"
+import { agentByPane } from "../lib/agent-graph"
 
-/** Give the keyboard to entry `id`: a terminal, or a folder / file view (its element). */
+/** Give the keyboard to entry `id`: a terminal (its chat's composer when shown as a chat), or
+ *  a folder / file view (its element). */
 export function focusEntry(id: string): void {
-  if (isTerminalEntry(id)) TerminalManager.focus(id)
+  if (isTerminalEntry(id) && chatShown(id)) {
+    document.querySelector<HTMLElement>(`[data-chat="${id}"] textarea`)?.focus()
+  } else if (isTerminalEntry(id)) TerminalManager.focus(id)
   else document.querySelector<HTMLElement>(`[data-entry="${id}"]`)?.focus()
 }
 
@@ -37,3 +42,9 @@ export function refocusActiveTerminal(): void {
 
 /** Keys back to the dialog a control is in (the focused button is going away). */
 export const toDialog = (el: HTMLElement) => el.closest<HTMLElement>("[role=dialog]")?.focus()
+
+/** The terminal `id` shows its agent's chat over it (the keyboard goes to the composer). */
+function chatShown(id: string): boolean {
+  const hasAgent = !!agentByPane(useStore.getState().agents)[id]
+  return viewOf(useSessionView.getState().views, id, hasAgent) === "chat"
+}

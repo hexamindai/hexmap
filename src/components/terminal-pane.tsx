@@ -1,3 +1,5 @@
+import { ChatView } from "./chat-view"
+import { setSessionView, useSessionView, viewOf } from "../lib/session-view-store"
 import { useDriven } from "../lib/driven-store"
 import { useEffect, useRef, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
@@ -7,6 +9,7 @@ import {
   Plugs,
   Terminal,
   TerminalWindow,
+  ChatText,
   X,
   Columns,
   Rows,
@@ -102,6 +105,9 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   }).split(",")
   const home = useStore((s) => s.home)
   const session = surfaces[pane.entryIds.indexOf(activeId)]
+  // An agent in the shown terminal: it reads as a chat unless switched to its terminal.
+  const activeAgent = (agentFlags[pane.entryIds.indexOf(activeId)] || "") as AgentKind | ""
+  const shownView = useSessionView((v) => viewOf(v.views, activeId, !!activeAgent))
   const drivenBy = useDriven((s) => (session ? s.by[session.id] : undefined))
   const focused = useStore(
     (s) =>
@@ -547,6 +553,26 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           </span>
         )}
         <div className="pane-header-spacer" />
+        {isTerm && activeAgent && (
+          <div className="view-switch" role="group" aria-label="Show as">
+            {(["chat", "terminal"] as const).map((v) => (
+              <button
+                key={v}
+                className={shownView === v ? "on" : ""}
+                aria-pressed={shownView === v}
+                onMouseDown={(e) => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  setSessionView(activeId, v)
+                  if (v === "terminal") requestAnimationFrame(() => TerminalManager.focus(activeId))
+                }}
+              >
+                {v === "chat" ? <ChatText size={13} /> : <TerminalWindow size={13} />}
+                {v === "chat" ? "Chat" : "Terminal"}
+              </button>
+            ))}
+          </div>
+        )}
         {remoteIdle === "failed" &&
           failure === "host-gone" &&
           session?.remote?.env === "native" && (
@@ -650,6 +676,9 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           <IntegrationHint sessionId={activeId} />
           <AgentHint key={activeId} sessionId={activeId} />
           <div className="terminal-mount" ref={mountRef} />
+          {activeAgent && shownView === "chat" && (
+            <ChatView key={activeId} sessionId={activeId} kind={activeAgent} focused={focused} />
+          )}
         </>
       ) : (
         <div className="folder-mount" ref={folderRef}>

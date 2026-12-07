@@ -3,6 +3,8 @@
 // unanswered for `callMs` means the worker is stuck: it's killed, everything it held fails, and
 // the next request starts a fresh one.
 
+import type { ChatLead } from "./agents/chat"
+import type { ChatTail } from "./sessions-ops"
 import type { AgentKind } from "../src/lib/agent-graph"
 import type { SessionHit } from "../src/lib/past-sessions"
 import type { ListedSession } from "./agents/types"
@@ -111,6 +113,16 @@ export class SessionsWorkerClient {
       INVENTORY_MS,
       true,
     ) as Promise<Inventory>
+  }
+
+  /** A pane's lead conversation for the desktop chat view (null lead: the worker forgets it). */
+  chat(pane: string, lead: ChatLead | null): Promise<ChatTail | null> {
+    return this.call(
+      { op: "chat", pane, lead },
+      undefined,
+      15_000,
+      true,
+    ) as Promise<ChatTail | null>
   }
 
   /** Stop the worker (app quit). */

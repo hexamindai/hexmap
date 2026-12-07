@@ -1,3 +1,4 @@
+import type { ChatItem } from "./remote-chat"
 import type { FileData, FileStamp, SaveResult } from "./file-tab"
 import type { Permission, RemotePanes } from "./remote-protocol"
 import type { MachineView } from "./remote-machines"
@@ -189,6 +190,8 @@ export interface Ipc {
   onFullScreenChange: (cb: (full: boolean) => void) => () => void
   platformInfo: () => Promise<PlatformInfo>
   gitStatus: (cwd: string, wsl?: WslContext) => Promise<GitStatus>
+  // the desktop chat view: a pane's lead conversation (its newest items), or null (no agent)
+  chatRead: (pane: string) => Promise<{ key: string; items: ChatItem[]; more: boolean } | null>
   // a new session's own git worktree of `root` on a new `branch` (New session dialog)
   worktreeAdd: (
     root: string,

@@ -10,6 +10,7 @@ import type { AgentKind } from "../lib/agent-graph"
 import { branchFromText, knownProjects, launchLine, takesPrompt } from "../lib/new-session"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { closeNewSession, useNewSession } from "../lib/new-session-store"
+import { setSessionView, type SessionView } from "../lib/session-view-store"
 import { agentIcon } from "./agent-icon"
 import { TerminalWindow, X } from "./icons"
 
@@ -34,6 +35,7 @@ function Dialog({ asked }: { asked?: string }) {
   const [installed, setInstalled] = useState<InstalledAgent[] | null>(null)
   const [start, setStart] = useState<Start>("claude")
   const [where, setWhere] = useState<"worktree" | "folder">("worktree")
+  const [view, setView] = useState<SessionView>("chat")
   const [message, setMessage] = useState("")
   const [branch, setBranch] = useState("")
   const [branchEdited, setBranchEdited] = useState(false)
@@ -83,7 +85,10 @@ function Dialog({ asked }: { asked?: string }) {
     useStore.getState().newTab(shell, cwd)
     const { tabs, activeTabId } = useStore.getState()
     const id = tabs.find((t) => t.id === activeTabId)?.activeSessionId
-    if (id && agent) TerminalManager.launchOnStart(id, launchLine(agent, message))
+    if (id && agent) {
+      setSessionView(id, view)
+      TerminalManager.launchOnStart(id, launchLine(agent, message))
+    }
     close()
   }
 
@@ -182,6 +187,29 @@ function Dialog({ asked }: { asked?: string }) {
               </label>
             </div>
           </fieldset>
+
+          {start !== "terminal" && (
+            <fieldset className="ns-field">
+              <legend>Open as</legend>
+              <div className="ns-row">
+                <div className="view-switch big" role="radiogroup" aria-label="Open as">
+                  {(["chat", "terminal"] as const).map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={view === v}
+                      className={view === v ? "on" : ""}
+                      onClick={() => setView(v)}
+                    >
+                      {v === "chat" ? "Chat" : "Terminal"}
+                    </button>
+                  ))}
+                </div>
+                <span className="ns-sub">You can switch at any time.</span>
+              </div>
+            </fieldset>
+          )}
 
           {isRepo && (
             <fieldset className="ns-field">

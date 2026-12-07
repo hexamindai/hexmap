@@ -10,6 +10,19 @@ import { PORTS_MS, type AgentProc, type AgentProcsResult } from "../src/lib/agen
 import { attributeAll, type Marker, type PaneRoots, type Snapshot } from "./proc-snapshot"
 import type { Inventory } from "../src/lib/fleet-inventory"
 import { scanInventory, type InventorySource } from "./inventory-scan"
+import type { ChatLead } from "./agents/chat"
+import type { ChatReader } from "./agents/chat-log"
+import type { ChatItem } from "../src/lib/remote-chat"
+
+/** A pane's conversation as the desktop chat view gets it: its newest items. */
+export interface ChatTail {
+  key: string // the lead it's read from (a new session: a new key)
+  items: ChatItem[]
+  more: boolean // older items left out
+}
+
+/** How many items a chat view gets at most (the newest). */
+export const CHAT_TAIL = 300
 
 export type SessionsRequest =
   | { id: number; op: "list"; agent: AgentKind }
@@ -24,6 +37,8 @@ export type SessionsRequest =
   | { id: number; op: "cancel" }
   | { id: number; op: "inventory"; cacheFile: string }
   | { id: number; op: "touched"; agent: AgentKind; sessionId: string }
+  // The desktop chat view: a pane's lead conversation, read incrementally (null lead: forget it)
+  | { id: number; op: "chat"; pane: string; lead: ChatLead | null }
   | {
       id: number
       op: "procs"
@@ -44,7 +59,7 @@ export type SessionsReply =
   | {
       id: number
       ok: true
-      value: ListedSession[] | SearchDone | number | null | AgentProcsResult | Inventory
+      value: ListedSession[] | SearchDone | number | null | AgentProcsResult | Inventory | ChatTail
     }
   | { id: number; ok: false; code: string }
   | { id: number; hit: SessionHit }
@@ -105,6 +120,8 @@ export class SessionsOps {
           return this.search(req)
         case "inventory":
           return this.inventory(req.cacheFile)
+        case "chat":
+          return this.chat(req.pane, req.lead)
       }
     })()
     void run.then(
@@ -112,6 +129,40 @@ export class SessionsOps {
       (e: unknown) =>
         this.post({ id: req.id, ok: false, code: String((e as Error)?.message ?? e) }),
     )
+  }
+
+  // Each pane's chat reader, kept between reads (it reads only what's new); one per lead.
+  private chats = new Map<
+    string,
+    { key: string; reader: ChatReader; reading: Promise<void> | null }
+  >()
+
+  private async chat(pane: string, lead: ChatLead | null): Promise<ChatTail | null> {
+    const key = lead ? `${lead.agent}:${lead.sessionId}:${lead.files.join("|")}` : ""
+    let c = this.chats.get(pane)
+    if (c && c.key !== key) {
+      c.reader.close()
+      this.chats.delete(pane)
+      c = undefined
+    }
+    if (!lead) return null
+    if (!c) {
+      // (loaded on first use: the readers pull in node:sqlite, only ever in this worker)
+      const { chatReaderFor } = await import("./agents/chat")
+      const reader = chatReaderFor(lead)
+      if (!reader) return null
+      c = { key, reader, reading: null }
+      this.chats.set(pane, c)
+    }
+    const entry = c
+    // (one read at a time; a request while one runs shares it)
+    entry.reading ??= entry.reader
+      .read()
+      .then(() => undefined)
+      .finally(() => (entry.reading = null))
+    await entry.reading
+    const items = entry.reader.log.items
+    return { key, items: items.slice(-CHAT_TAIL), more: items.length > CHAT_TAIL }
   }
 
   // A listing is shared while it runs, and a search reuses one this recent: typing doesn't walk

@@ -301,6 +301,7 @@ const api = {
   paneGitInfo: (reqs: PaneGitRequest[]) =>
     ipcRenderer.invoke("pane:git-info", reqs) as Promise<Record<string, PaneGitInfo>>,
   gitStatus: (cwd: string, wsl?: { distro?: string }) => ipcRenderer.invoke("git:status", cwd, wsl),
+  chatRead: (pane: string) => ipcRenderer.invoke("chat:read", pane),
   worktreeAdd: (root: string, branch: string) =>
     ipcRenderer.invoke("git:worktree-add", root, branch),
   gitDiff: (cwd: string, file: string, wsl?: { distro?: string }) =>

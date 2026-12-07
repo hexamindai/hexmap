@@ -36,6 +36,7 @@ import {
 } from "./shell-integration"
 import { gitStatus, gitDiff } from "./git"
 import { addWorktree } from "./worktree"
+import { chatLeadFor } from "./agents/chat-lead"
 import { OutputCoalescer } from "./coalescer"
 import { autoPort, setupRemoteControl } from "./remote-control"
 import { mergeRemoteSettings } from "../src/settings/schema"
@@ -1773,6 +1774,24 @@ function registerIpc() {
   ipcMain.handle("git:diff", async (_e, cwd: string, file: string, wsl?: { distro?: string }) =>
     gitDiff(cwd, file, wsl),
   )
+  // The desktop chat view: a pane's lead conversation, read in the history worker (only while
+  // the view is on screen, polled by it; nothing on the terminal path).
+  ipcMain.handle("chat:read", async (_e, pane: unknown) => {
+    if (typeof pane !== "string") return null
+    const e = sessionLedger().get(pane)
+    const lead =
+      e && !e.carried
+        ? chatLeadFor(e, {
+            wsl: !!sessions.get(pane)?.wslDistro,
+            targets: (t) => transcriptTargets(t, pane),
+          })
+        : null
+    try {
+      return await historyWorker.chat(pane, lead)
+    } catch {
+      return null
+    }
+  })
   // A new session's own copy of its project (the New session dialog; local repos only).
   ipcMain.handle("git:worktree-add", async (_e, root: unknown, branch: unknown) =>
     typeof root === "string" && typeof branch === "string" && path.isAbsolute(root)
