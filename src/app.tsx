@@ -17,6 +17,7 @@ import { FilePreview } from "./components/file-preview"
 import { CloseConfirmDialog } from "./components/close-confirm-dialog"
 import { NewSessionDialog } from "./components/new-session-dialog"
 import { useNewSession } from "./lib/new-session-store"
+import { chatShown } from "./terminal/chat-shown"
 import { ApprovalDialog } from "./components/approval-dialog"
 import { RightPanelResizer } from "./components/right-panel-resizer"
 import { useActiveWorkCwd, getActiveWsl } from "./lib/use-active-cwd"
@@ -31,7 +32,7 @@ import {
 import { anyToResolve, planEditPoll } from "./lib/agent-work"
 import type { PaneGitInfo } from "./lib/pane-git"
 import { TerminalManager } from "./terminal/terminal-manager"
-import { activeTheme, useStore } from "./store"
+import { activeTheme, focusedTerminal, useStore } from "./store"
 import { focusActiveEntry } from "./components/refocus-terminal"
 import { ensureNotificationPermission } from "./lib/notify"
 import { loadSettings } from "./settings/io"
@@ -766,6 +767,9 @@ function App() {
         e.preventDefault()
         const s = useStore.getState()
         if (s.activeView && !s.searchOpen) return // no terminal on screen to search
+        // (a chat covers the focused terminal: nothing on screen to search there)
+        const t = focusedTerminal(s)
+        if (t && chatShown(t) && !s.searchOpen) return
         s.setSearchOpen(!s.searchOpen)
       }
     }

@@ -145,6 +145,21 @@ tab is the first tab.
     (the hook rule still is); the fixtures pin today's formats, so an agent update that changes
     them shows up as a failing real-screen test only once a new capture is added.
 
+- **Round 9** (4 severe, 1 important-not-severe, 3 nits):
+  - Severe, fixed: the hook lock stuck after an Esc on a question or plan, and through an
+    approved command (the hooks say when an agent starts asking, not always when it stops). The
+    screen settles it: the agent's own footer ("? for shortcuts", "esc to interrupt", OpenCode's
+    "ctrl+p commands", `agentReady`) frees a stale lock; a screen that shows neither keeps the
+    hooks' word (formats we don't know stay safe). Real Claude: open while an approved `sleep 8`
+    runs, open after Esc on a question, locked during the prompt and the question.
+  - Severe, fixed: the Enter after a message is checked again when it's sent (a dialog that came
+    up in those 60 ms gets nothing; the text waits in the agent's input with a note).
+  - Severe, fixed: New session takes its project list once, as it opens (a terminal moving into
+    a worktree can't drop "its own copy" under the user's choice).
+  - Fixed: reader versions unique across readers; worktree base tries origin/main and
+    origin/master before HEAD; a GIT_SSH wrapper is left alone; ⌘F doesn't search a terminal
+    under its chat.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

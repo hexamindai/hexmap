@@ -141,3 +141,19 @@ export const dialogAtBottom = (lines: string[]): Dialog | null => {
   }
   return null
 }
+
+// The agent's own footer when it's at its prompt or working: Claude's "? for shortcuts" /
+// "shift+tab to cycle" mode line and "esc to interrupt" spinner, Codex's "? for shortcuts",
+// OpenCode's "esc interrupt … ctrl+p commands". Its last lines only (OpenCode keeps that line
+// above a permission box, so higher up it says nothing).
+const READY = /\?\s*for shortcuts|shift\+tab to cycle|\besc(?: to)? interrupt\b|ctrl\+p commands/i
+
+/** The agent's screen plainly shows it at its prompt or working, with no dialog at the bottom. */
+export function agentReady(lines: string[]): boolean {
+  if (dialogAtBottom(lines)) return false
+  const tail = lines
+    .map((l) => l.replace(BORDER, "").trimEnd())
+    .filter((l) => l.trim())
+    .slice(-2)
+  return tail.some((l) => READY.test(l))
+}

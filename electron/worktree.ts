@@ -27,6 +27,26 @@ export const branchCandidates = (name: string, n = 20): string[] => [
 export const refClash = (heads: string[], name: string): boolean =>
   heads.some((h) => h === name || h.startsWith(`${name}/`) || name.startsWith(`${h}/`))
 
+/** The branch a new worktree starts from: the remote's default, as near as git can tell. */
+async function defaultBase(top: string): Promise<string> {
+  const head = await git(top, [
+    "symbolic-ref",
+    "--quiet",
+    "--short",
+    "refs/remotes/origin/HEAD",
+  ]).catch(() => "")
+  if (head) return head
+  for (const b of ["origin/main", "origin/master"])
+    if (
+      await git(top, ["rev-parse", "--verify", "--quiet", b]).then(
+        () => true,
+        () => false,
+      )
+    )
+      return b
+  return "HEAD"
+}
+
 /** The ssh command git would use in `top`: the env's, the repo's core.sshCommand, else ssh. */
 async function sshCommand(top: string): Promise<string> {
   if (process.env.GIT_SSH_COMMAND?.trim()) return process.env.GIT_SSH_COMMAND.trim()
@@ -83,12 +103,8 @@ export async function addWorktree(
       return { ok: false, error: `A branch or worktree named ${branch} already exists.` }
     }
     const dir = worktreeDir(base, top, name)
-    const from = await git(top, [
-      "symbolic-ref",
-      "--quiet",
-      "--short",
-      "refs/remotes/origin/HEAD",
-    ]).catch(() => "HEAD")
+    // The default branch: origin/HEAD, else origin/main or origin/master, else HEAD (said so).
+    const from = await defaultBase(top)
     // (best-effort: the default branch as it is now, not as last fetched; offline is fine)
     if (from.startsWith("origin/"))
       await run("git", ["-C", top, "fetch", "--quiet", "origin", from.slice(7)], {
@@ -98,7 +114,10 @@ export async function addWorktree(
         env: {
           ...process.env,
           GIT_TERMINAL_PROMPT: "0",
-          GIT_SSH_COMMAND: `${await sshCommand(top)} -oBatchMode=yes`,
+          // (a GIT_SSH wrapper of the user's: left to run as theirs; GIT_SSH_COMMAND would win)
+          ...(process.env.GIT_SSH && !process.env.GIT_SSH_COMMAND
+            ? {}
+            : { GIT_SSH_COMMAND: `${await sshCommand(top)} -oBatchMode=yes` }),
         },
       }).catch(() => {})
     await git(top, ["worktree", "add", "--no-track", "-b", name, dir, from || "HEAD"])

@@ -1,7 +1,7 @@
 // The New session dialog (docs/architecture/DESIGN.md, "New session"): start Claude Code, Codex,
 // OpenCode or a plain terminal in a project, in its own git worktree or the project folder, with
 // a first message. The agent is typed at the new terminal's first prompt (launchOnStart).
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { resolveDefaultShell } from "../lib/shells"
@@ -55,19 +55,19 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
   const worktrees = useNewSession((s) => s.worktrees)
   const home = useStore((s) => s.home)
   // (local terminals only: an ssh or WSL pane's paths mean nothing to this computer's git)
-  const projects = useMemo(
-    () =>
-      knownProjects(
-        paneGit,
-        focused,
-        (id) => {
-          const t = sessions[id]
-          return !!t && !t.remote && !wslContext(t.command, t.args ?? [])
-        },
-        worktrees,
-        worktreesDir,
-      ),
-    [paneGit, focused, sessions, worktrees, worktreesDir],
+  // Taken once, as the dialog opens: a terminal moving meanwhile (an agent going into a worktree)
+  // never changes the project, or drops "its own copy", under the user's choice.
+  const [projects] = useState(() =>
+    knownProjects(
+      paneGit,
+      focused,
+      (id) => {
+        const t = sessions[id]
+        return !!t && !t.remote && !wslContext(t.command, t.args ?? [])
+      },
+      worktrees,
+      worktreesDir,
+    ),
   )
   const [project, setProject] = useState(asked ?? projects[0] ?? "")
   const formRef = useRef<HTMLFormElement>(null)

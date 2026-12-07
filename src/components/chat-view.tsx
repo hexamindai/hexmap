@@ -7,7 +7,7 @@ import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { chatMarkdown } from "../lib/chat-markdown"
 import { foldChat, foldLabel, type ChatRow } from "../lib/chat-fold"
-import { dialogAtBottom } from "../lib/tui-dialog"
+import { agentReady, dialogAtBottom } from "../lib/tui-dialog"
 import type { ChatItem } from "../lib/remote-chat"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
 import { agentInfo, asksSomething, toolKind, type ToolKind } from "../lib/agent-kinds"
@@ -28,10 +28,12 @@ import {
   XCircle,
 } from "./icons"
 
-/** The agent's terminal shows a numbered dialog at its bottom (a question, a prompt, a picker). */
-const dialogShown = (id: string) => {
+/** What the agent's terminal shows at its bottom: a dialog, plainly its prompt / work, or neither. */
+const screenState = (id: string): "dialog" | "ready" | "unknown" => {
   const lines = TerminalManager.screenLines(id)
-  return !!lines && !!dialogAtBottom(lines)
+  if (!lines) return "unknown"
+  if (dialogAtBottom(lines)) return "dialog"
+  return agentReady(lines) ? "ready" : "unknown"
 }
 
 const POLL_MS = 1200 // while on screen: the worker reads only what's new
@@ -60,8 +62,10 @@ export function ChatView({
   })
   // …or a dialog its terminal shows that no hook told of (a trust prompt, a picker, a question
   // a hook came late for): read from the screen on each poll, and again at Send.
-  const [screenAsks, setScreenAsks] = useState(false)
-  const waiting = asking || screenAsks
+  const [screen, setScreen] = useState<"dialog" | "ready" | "unknown">("unknown")
+  // (the hooks say when an agent starts asking, not always when it stops: an Esc, an approval;
+  // its own footer on screen, "? for shortcuts" or "esc to interrupt", settles a stale one)
+  const waiting = screen === "dialog" || (asking && screen !== "ready")
   const [note, setNote] = useState("")
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -73,7 +77,7 @@ export function ChatView({
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
       if (document.visibilityState === "visible") {
-        setScreenAsks(dialogShown(sessionId))
+        setScreen(screenState(sessionId))
         const r = await ipc.chatRead(sessionId, known.current).catch(() => "error" as const)
         if (!live) return
         // (a slow or failed read isn't "no conversation": keep what's shown, or "Reading…")
@@ -138,8 +142,8 @@ export function ChatView({
       .trim()
     if (!msg || waiting) return false
     // (the screen right now: a dialog that came up since the last poll gets nothing typed in)
-    if (dialogShown(sessionId)) {
-      setScreenAsks(true)
+    if (screenState(sessionId) === "dialog") {
+      setScreen("dialog")
       return false
     }
     // The shell is at its own prompt (the agent has exited): the text would run as a command.
@@ -154,8 +158,18 @@ export function ChatView({
       sessionId,
       paste ? `\x1b[200~${msg}\x1b[201~` : msg.replace(/\n+/g, " ").replace(/\t/g, "  "),
     )
-    // Enter on its own, a moment later (a TUI reads a pasted block before its Enter).
-    setTimeout(() => ipc.ptyWrite(sessionId, "\r"), 60)
+    // Enter on its own, a moment later (a TUI reads a pasted block before its Enter); checked
+    // again then: a dialog that came up meanwhile would take that Enter as its answer.
+    setTimeout(() => {
+      if (screenState(sessionId) === "dialog" || TerminalManager.shellAtPrompt(sessionId)) {
+        setScreen("dialog")
+        setNote(
+          `Not sent: ${label} started asking something. Your text is in its input; answer first.`,
+        )
+        return
+      }
+      ipc.ptyWrite(sessionId, "\r")
+    }, 60)
     stick.current = true
     return true
   }

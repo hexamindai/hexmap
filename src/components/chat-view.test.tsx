@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ChatView } from "./chat-view"
 import { ipc } from "../lib/ipc"
+import { useStore } from "../store"
 import { resetStore } from "../test/helpers"
 import { useSessionView } from "../lib/session-view-store"
 import { TerminalManager } from "../terminal/terminal-manager"
@@ -82,6 +83,62 @@ describe("ChatView", () => {
     await waitFor(() => expect(box).toBeDisabled())
     expect(screen.getByText(/is waiting for you/)).toBeInTheDocument()
     vi.mocked(TerminalManager.screenLines).mockReturnValue(undefined)
+  })
+
+  it("the hooks say asking but the screen shows the agent working: not locked (a stale lock)", async () => {
+    const id = "p1"
+    useStore.setState(
+      (s) =>
+        ({
+          agents: {
+            ...s.agents,
+            rootIds: ["root:c1"],
+            nodes: {
+              "root:c1": {
+                id: "root:c1",
+                agent: "claude",
+                sessionId: "c1",
+                paneId: id,
+                agentType: "root",
+                status: "waiting",
+                notified: { type: "permission_prompt" },
+                recentFiles: [],
+              },
+            },
+          },
+        }) as never,
+    )
+    vi.mocked(TerminalManager.screenLines).mockReturnValue([
+      "⏺ Running npm test…",
+      "✻ Baking… (esc to interrupt)",
+    ])
+    vi.mocked(ipc.chatRead).mockResolvedValue(null)
+    render(<ChatView sessionId={id} kind="claude" focused={false} />)
+    const box = await screen.findByLabelText("Message Claude")
+    await waitFor(() => expect(box).toBeEnabled())
+    vi.mocked(TerminalManager.screenLines).mockReturnValue(undefined)
+  })
+
+  it("a dialog that comes up between the text and its Enter: no Enter is sent", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.mocked(ipc.chatRead).mockResolvedValue(null)
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    const box = await screen.findByLabelText("Message Claude")
+    fireEvent.change(box, { target: { value: "also the docs" } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    vi.mocked(TerminalManager.screenLines).mockReturnValue([
+      " Do you want to proceed?",
+      " ❯ 1. Yes",
+      "   2. No",
+      "",
+      " Esc to cancel · Tab to amend",
+    ])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(ipc.ptyWrite).toHaveBeenCalledWith("p1", "\x1b[200~also the docs\x1b[201~")
+    expect(ipc.ptyWrite).not.toHaveBeenCalledWith("p1", "\r")
+    expect(await screen.findByText(/Not sent/)).toBeInTheDocument()
+    vi.mocked(TerminalManager.screenLines).mockReturnValue(undefined)
+    vi.useRealTimers()
   })
 
   it("a link in a reply opens in the system's browser", async () => {

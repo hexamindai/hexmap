@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dialogAtBottom } from "./tui-dialog"
+import { agentReady, dialogAtBottom } from "./tui-dialog"
 
 // Real Claude Code 2.1.337 screens (captured in hexmap's terminal, paths shortened).
 const realQuestion = [
@@ -206,6 +206,23 @@ describe("dialogAtBottom", () => {
         "─────",
       ]),
     ).toBeNull()
+  })
+  it("agentReady: today's real idle and working screens are plainly free", () => {
+    for (const s of [realIdle, realFresh, codexIdle, ocWorking]) expect(agentReady(s)).toBe(true)
+  })
+  it("agentReady: no real dialog counts as free", () => {
+    for (const s of [
+      realPermission,
+      realQuestion,
+      realTrust,
+      codexApproval,
+      codexHooks,
+      ocPermission,
+    ])
+      expect(agentReady(s)).toBe(false)
+  })
+  it("agentReady: a screen that shows neither (a format we don't know) isn't called free", () => {
+    expect(agentReady(["something else entirely", "  (choose wisely)"])).toBe(false)
   })
   it("no options, or no question: not one", () => {
     expect(dialogAtBottom(["hello", "> "])).toBeNull()

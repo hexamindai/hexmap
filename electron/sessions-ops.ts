@@ -33,6 +33,9 @@ export type ChatTail =
 /** How many items a chat view gets at most (the newest). */
 export const CHAT_TAIL = 300
 const CHAT_IDLE_MS = 5 * 60_000 // a reader unread this long is dropped
+// Versions across every reader: a rebuilt reader (swept, released, a new worker) never repeats one
+// a chat view still holds, so it can't be answered "unchanged" with different items.
+let revs = Math.floor(Math.random() * 1e6) * 1e3
 
 export type SessionsRequest =
   | { id: number; op: "list"; agent: AgentKind }
@@ -182,7 +185,7 @@ export class SessionsOps {
         made?.reader.close()
         const reader = chatReaderFor(lead)
         if (!reader) return null
-        c = { key, reader, reading: null, rev: 0, at: Date.now() }
+        c = { key, reader, reading: null, rev: ++revs, at: Date.now() }
         this.chats.set(pane, c)
       }
     }
@@ -193,7 +196,7 @@ export class SessionsOps {
       .read()
       .then((changed) => {
         if (changed.length || entry.reader.restarted) {
-          entry.rev++
+          entry.rev = ++revs
           entry.reader.restarted = false
         }
       })
