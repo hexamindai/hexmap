@@ -165,7 +165,7 @@ describe("peersOf / candidates: where another hexmap may answer", () => {
 
 describe("probePorts / tailnetReader", () => {
   it("ports from the env, else release and dev", () => {
-    expect(probePorts(undefined)).toEqual([7420, 7421])
+    expect(probePorts(undefined)).toEqual([7520, 7521])
     expect(probePorts("7458, 99999,x,7420")).toEqual([7458, 7420])
   })
 

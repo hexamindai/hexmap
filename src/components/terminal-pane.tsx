@@ -605,6 +605,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                 onMouseDown={(e) => {
                   e.stopPropagation()
                   e.preventDefault()
+                  useStore.getState().setActivePane(tabId, activeId) // (the store's focus first)
                   setSessionView(activeId, v) // (the pane hands the keyboard over, below)
                 }}
                 onClick={() => setSessionView(activeId, v)}

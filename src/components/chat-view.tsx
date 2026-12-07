@@ -7,7 +7,7 @@ import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { chatMarkdown } from "../lib/chat-markdown"
 import { foldChat, foldLabel, type ChatRow } from "../lib/chat-fold"
-import { agentReady, dialogAtBottom } from "../lib/tui-dialog"
+import { agentReady, dialogAtBottom, screenShows } from "../lib/tui-dialog"
 import type { ChatItem } from "../lib/remote-chat"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
 import { agentInfo, asksSomething, toolKind, type ToolKind } from "../lib/agent-kinds"
@@ -47,7 +47,8 @@ const POLL_MS = 1200 // while on screen: the worker reads only what's new
 const RELEASE_MS = 30_000 // a chat gone this long: the worker drops its reader
 const releases = new Map<string, ReturnType<typeof setTimeout>>()
 
-type Feed = { key: string; rev: number; items: ChatItem[]; more: boolean } | "none" | null
+type Feed =
+  { key: string; rev: number; kind: AgentKind; items: ChatItem[]; more: boolean } | "none" | null
 
 export function ChatView({
   sessionId,
@@ -92,13 +93,16 @@ export function ChatView({
           // nothing
         } else if (!r) {
           known.current = undefined
-          setFeed((prev) => (prev && prev !== "none" ? prev : "none"))
+          // (the same agent's conversation stays while its lead can't be read; another agent's not)
+          setFeed((prev) => (prev && prev !== "none" && prev.kind === kind ? prev : "none"))
         } else if (!("unchanged" in r)) {
           known.current = { key: r.key, rev: r.rev }
           // A new lead (/clear, another agent) replaces the old conversation, even while empty;
           // the same lead's empty transcript (not written yet) shows the hint.
           setFeed(
-            r.items.length ? { key: r.key, rev: r.rev, items: r.items, more: r.more } : "none",
+            r.items.length
+              ? { key: r.key, rev: r.rev, kind, items: r.items, more: r.more }
+              : "none",
           )
         }
       }
@@ -116,7 +120,7 @@ export function ChatView({
         setTimeout(() => ipc.chatRelease(sessionId), RELEASE_MS),
       )
     }
-  }, [sessionId])
+  }, [sessionId, kind])
 
   // Keep the newest message in view while the user hasn't scrolled up.
   useEffect(() => {
@@ -170,10 +174,13 @@ export function ChatView({
       sessionId,
       paste ? `\x1b[200~${text2}\x1b[201~` : text2.replace(/\n+/g, " ").replace(/\t/g, "  "),
     )
-    // Enter on its own, a moment later (a TUI reads a pasted block before its Enter); checked
-    // again then: a dialog that came up meanwhile would take that Enter as its answer.
+    // Enter on its own, a moment later (a TUI reads a pasted block before its Enter). Checked
+    // again then for one thing: a dialog that replaced the input box meanwhile (every agent draws
+    // its dialogs in place of its input box) would take that Enter as its answer. Our own text
+    // still on screen says the input box is there: what looks like a dialog is the message.
     setTimeout(() => {
-      if (screenState(sessionId) === "dialog" || agentGone(sessionId)) {
+      const lines = TerminalManager.screenLines(sessionId) ?? []
+      if (dialogAtBottom(lines) && !screenShows(lines, text2)) {
         setScreen("dialog")
         setNote(
           `Not sent: ${label} started asking something. Your text is in its input; answer first.`,

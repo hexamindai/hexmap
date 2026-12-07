@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { agentReady, dialogAtBottom } from "./tui-dialog"
+import { agentReady, dialogAtBottom, screenShows } from "./tui-dialog"
 
 // Real Claude Code 2.1.337 screens (captured in hexmap's terminal, paths shortened).
 const realQuestion = [
@@ -223,6 +223,16 @@ describe("dialogAtBottom", () => {
   })
   it("agentReady: a screen that shows neither (a format we don't know) isn't called free", () => {
     expect(agentReady(["something else entirely", "  (choose wisely)"])).toBe(false)
+  })
+  it("screenShows: a message's first words on screen (it sits in the input box)", () => {
+    expect(
+      screenShows(
+        ["❯ Which approach do you prefer?", "  1. Keep"],
+        "Which approach do you prefer?\n1. Keep",
+      ),
+    ).toBe(true)
+    expect(screenShows(realPermission, "Which approach do you prefer?")).toBe(false)
+    expect(screenShows(["❯ ok"], "ok")).toBe(false) // too short to tell
   })
   it("no options, or no question: not one", () => {
     expect(dialogAtBottom(["hello", "> "])).toBeNull()

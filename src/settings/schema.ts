@@ -37,7 +37,7 @@ export interface Settings {
 /** Remote control over Tailscale (docs/architecture/features/REMOTE_CONTROL.md). Off until turned on. */
 export interface RemoteSettings {
   enabled: boolean
-  port: number // 0 = automatic: 7420; a dev build 7421; another profile its own (remote-control.ts)
+  port: number // 0 = automatic: 7520; a dev build 7521; another profile its own (remote-control.ts)
 }
 
 export const defaultRemoteSettings: RemoteSettings = { enabled: false, port: 0 }

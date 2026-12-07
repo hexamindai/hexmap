@@ -157,3 +157,10 @@ export function agentReady(lines: string[]): boolean {
     .slice(-2)
   return tail.some((l) => READY.test(l))
 }
+
+/** The message's first words are on the screen (it sits in the agent's input box). */
+export function screenShows(lines: string[], text: string): boolean {
+  const words = text.trim().split("\n")[0]!.replace(/\s+/g, " ").slice(0, 24)
+  if (words.length < 3) return false
+  return lines.some((l) => l.replace(/\s+/g, " ").includes(words))
+}

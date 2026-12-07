@@ -212,7 +212,7 @@ export function peersOf(raw: string, self: SelfNode): TailnetPeer[] {
 
 /** Where another hexmap may listen: HEXMAP_REMOTE_PORTS (comma-separated), else release + dev. */
 export function probePorts(raw: string | undefined): number[] {
-  return (raw || "7420,7421")
+  return (raw || "7520,7521")
     .split(",")
     .map(Number)
     .filter((n) => Number.isInteger(n) && n > 0 && n < 65536)

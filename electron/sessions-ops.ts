@@ -14,6 +14,11 @@ import type { ChatLead } from "./agents/chat"
 import type { ChatReader } from "./agents/chat-log"
 import type { ChatItem } from "../src/lib/remote-chat"
 
+/** Close a reader once any read running on it is done (a failed read: caught, never unhandled). */
+function closeAfterRead(c: { reader: ChatReader; reading: Promise<void> | null }) {
+  void (c.reading ?? Promise.resolve()).catch(() => {}).finally(() => c.reader.close())
+}
+
 /** What a chat view already has: its lead and that reader's version. */
 export interface ChatKnown {
   key: string
@@ -166,7 +171,7 @@ export class SessionsOps {
       const old = c
       this.chats.delete(pane)
       // (after any read still running on it: a reader closed mid-read throws for every caller)
-      void (old.reading ?? Promise.resolve()).finally(() => old.reader.close())
+      closeAfterRead(old)
       c = undefined
     }
     if (!lead) {
@@ -184,7 +189,10 @@ export class SessionsOps {
       const made = this.chats.get(pane)
       if (made?.key === key) c = made
       else {
-        made?.reader.close()
+        if (made) {
+          this.chats.delete(pane)
+          closeAfterRead(made)
+        }
         const reader = chatReaderFor(lead)
         if (!reader) return null
         c = { key, reader, reading: null, rev: ++revs, at: Date.now() }

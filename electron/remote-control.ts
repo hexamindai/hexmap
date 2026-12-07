@@ -54,13 +54,14 @@ export interface RemoteControlDeps {
 
 const KEYS_MAX = 1024 // one keys message (a key, a short sequence)
 
-/** 7420 for the installed app, 7421 for a dev build, and one of 7430–7489 per other profile. */
+// (minmux, hexmap's origin, keeps 7420/7421/7430–7489: a machine runs both without a clash)
+/** 7520 for the installed app, 7521 for a dev build, and one of 7530–7589 per other profile. */
 export function autoPort(profile: string): number {
-  if (!profile) return 7420
-  if (profile === "dev") return 7421
+  if (!profile) return 7520
+  if (profile === "dev") return 7521
   let h = 0
   for (const ch of profile) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return 7430 + (h % 60)
+  return 7530 + (h % 60)
 }
 
 export function setupRemoteControl(deps: RemoteControlDeps) {

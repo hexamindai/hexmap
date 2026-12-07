@@ -170,6 +170,18 @@ tab is the first tab.
     agents' screen patterns (dialog hints, ready footers) live in `agent-kinds.ts`
     (`AGENT_SCREENS`), `tui-dialog.ts` stays neutral.
 
+- **Round 11** (3 severe, 1 important-not-severe, 3 nits):
+  - Severe, fixed: the re-check before Enter now looks for one thing, a dialog that replaced the
+    input box (every agent draws its dialogs there): the message's own words still on screen
+    mean no dialog took over. So a message that is itself a numbered question gets its Enter
+    (real Claude: sent and answered), and in fish the hidden "? for shortcuts" no longer stalls
+    every message (the "agent gone" check runs before typing only).
+  - Severe (a crash), fixed: a failed read on a replaced reader no longer rejects unhandled in
+    the worker; the overlap branch closes after reads and forgets the old reader.
+  - Fixed: hexmap's remote ports are its own (7520 / 7521 / 7530–7589; minmux keeps 7420s);
+    the Chat/Terminal switch moves the store's focus to its pane; another agent in the pane never
+    shows its predecessor's conversation.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

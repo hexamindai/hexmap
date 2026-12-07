@@ -169,6 +169,51 @@ describe("ChatView", () => {
     expect(ipc.ptyWrite).toHaveBeenCalledWith("p1", "\x1b[200~ !! careful with prod\x1b[201~")
   })
 
+  it("a message that is itself a numbered question still gets its Enter (it's in the input box)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.mocked(ipc.chatRead).mockResolvedValue(null)
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    const box = await screen.findByLabelText("Message Claude")
+    const msg = "Which approach do you prefer?\n1. Keep the cache\n2. Drop it"
+    fireEvent.change(box, { target: { value: msg } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    // what Claude's input box shows once it's pasted: the text, its rules, no footer hint
+    vi.mocked(TerminalManager.screenLines).mockReturnValue([
+      "──────────",
+      "❯ Which approach do you prefer?",
+      "  1. Keep the cache",
+      "  2. Drop it",
+      "──────────",
+    ])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(ipc.ptyWrite).toHaveBeenLastCalledWith("p1", "\r")
+    vi.mocked(TerminalManager.screenLines).mockReturnValue(undefined)
+    vi.useRealTimers()
+  })
+
+  it("no integration (fish): once the text is in, its Enter isn't held back by the hidden footer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.mocked(TerminalManager.shellIntegrated).mockReturnValue(false)
+    vi.mocked(TerminalManager.screenLines).mockReturnValue([
+      "❯ ",
+      "  ⏸ manual mode on · ? for shortcuts",
+    ])
+    vi.mocked(ipc.chatRead).mockResolvedValue(null)
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    const box = await screen.findByLabelText("Message Claude")
+    fireEvent.change(box, { target: { value: "run the tests" } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    vi.mocked(TerminalManager.screenLines).mockReturnValue([
+      "❯ run the tests",
+      "  ⏸ manual mode on",
+    ])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(ipc.ptyWrite).toHaveBeenLastCalledWith("p1", "\r")
+    vi.mocked(TerminalManager.shellIntegrated).mockReturnValue(true)
+    vi.mocked(TerminalManager.screenLines).mockReturnValue(undefined)
+    vi.useRealTimers()
+  })
+
   it("a link in a reply opens in the system's browser", async () => {
     vi.mocked(ipc.chatRead).mockResolvedValue({
       key: "k",
