@@ -120,6 +120,9 @@ import { shortNames } from "../src/lib/file-names"
 import { isBundle, osMayOpen, type Os } from "./open-policy"
 import { browserLaunch, type BrowserLaunch } from "./open-in-browser"
 import { isHtmlPath } from "../src/lib/file-actions"
+import { ChatHosts } from "./chat/chat-host"
+import { startClaudeChat } from "./agents/claude-headless"
+import { parseChatAnswer, parseChatOpen } from "../src/lib/chat-session"
 
 // This process's profile (a dev build is `dev`): picked before anything reads a path. An
 // invalid HEXMAP_PROFILE stops here, synchronously — before any name, path or lock is set —
@@ -1286,6 +1289,21 @@ const installedAgents = agentInstallLookup({
   isFile: isFileAsync,
   now: Date.now,
 })
+// Headless chat sessions (electron/chat): their updates on the chat channel, their agents'
+// events beside the hooks' (the board, Needs you); the agent is the user's own executable.
+const chatHosts = new ChatHosts({
+  drivers: { claude: startClaudeChat },
+  executable: async (agent) => {
+    const a = (await installedAgents()).find((x) => x.kind === agent)
+    return a ? (a.path ?? (await findOnPathAsync(AGENT_KINDS[agent].command))) : null
+  },
+  emit: (updates, events) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    if (updates.length) mainWindow.webContents.send("chat:update", updates)
+    if (events.length) mainWindow.webContents.send("agents:events", events)
+  },
+  newId: () => randomUUID(),
+})
 async function resolveNativeSsh(): Promise<string | null> {
   if (process.platform !== "win32") return findOnPathAsync("ssh")
   const builtIn = path.join(
@@ -1809,6 +1827,24 @@ function registerIpc() {
     } catch {
       return { unavailable: "error" as const } // (slow or failed: the view keeps waiting)
     }
+  })
+  // Headless chat sessions: open (start, resume or attach), send, stop, answer, close.
+  ipcMain.handle("chat:open", async (_e, o: unknown) => {
+    const opts = parseChatOpen(o)
+    return opts ? chatHosts.open(opts) : null
+  })
+  ipcMain.handle("chat:send", (_e, id: unknown, text: unknown) =>
+    typeof id === "string" && typeof text === "string" ? chatHosts.send(id, text) : false,
+  )
+  ipcMain.on("chat:interrupt", (_e, id: unknown) => {
+    if (typeof id === "string") chatHosts.interrupt(id)
+  })
+  ipcMain.on("chat:answer", (_e, id: unknown, askId: unknown, answer: unknown) => {
+    const a = parseChatAnswer(answer)
+    if (typeof id === "string" && typeof askId === "string" && a) chatHosts.answer(id, askId, a)
+  })
+  ipcMain.handle("chat:close", (_e, id: unknown) => {
+    if (typeof id === "string") chatHosts.close(id)
   })
   // Where New session's worktrees go (configDir: the renderer never spells "hexmap" paths).
   ipcMain.handle("git:worktrees-dir", async () => {
@@ -2509,6 +2545,7 @@ app.on("window-all-closed", () => {
 
 app.on("will-quit", () => {
   diag("will-quit", { ptys: sessions.size })
+  chatHosts.closeAll() // their asks denied, their agents ended
   metaTrackers.forEach((t) => t.dispose()) // close transcript / index watchers
   sshService?.dispose() // close the ssh config watchers
   void hookWatcher?.close() // stop the file-drop watcher
@@ -2527,6 +2564,7 @@ app.on("quit", () => diag("quit"))
 /** OS logout/restart: end every PTY without holding the quit (a hold reads as "cancelled"). */
 function killNow(): void {
   sessionLedger().freeze()
+  chatHosts.closeAll()
   userNamesStore?.saveSync() // a name set just before: its async write may never land
   for (const rec of sessions.values()) rec.coalescer?.dispose()
   for (const p of livePtys) {
@@ -2564,6 +2602,7 @@ function shutdownPtys(): Promise<void> {
     // SessionEnd (which would otherwise clear them).
     sessionLedger().freeze()
     userNamesStore?.saveSync()
+    chatHosts.closeAll() // (a chat's claude ends with its query)
     for (const rec of sessions.values()) rec.coalescer?.dispose()
     const count = livePtys.size
     const drained = drainPtys([...livePtys], ptyDrainOptions({}))
@@ -2648,7 +2687,7 @@ app.on("before-quit", (e) => {
     waitingSaves,
     // Spawns still preparing (an ssh probe) are about to be sessions: count them too.
     needsConfirm: quitNeedsConfirm({
-      live: sessions.size + pendingSpawns.live,
+      live: sessions.size + pendingSpawns.live + chatHosts.live, // chat sessions: agents too
       enabled: confirmQuitEnabled(),
       hasWindow: !!mainWindow,
       platform: process.platform,
@@ -2748,7 +2787,7 @@ app.on("before-quit", (e) => {
     })
     return
   }
-  const n = sessions.size + pendingSpawns.live
+  const n = sessions.size + pendingSpawns.live + chatHosts.live
   const ask: Electron.MessageBoxOptions = {
     type: "warning",
     buttons: ["Cancel", "Quit"],
