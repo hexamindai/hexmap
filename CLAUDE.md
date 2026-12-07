@@ -1,3 +1,22 @@
+# hexmap (forked from minmux)
+
+This repo is **hexmap**: a map of coding agents, a policy gate on what they do, and a place to
+run them. It starts as a copy of minmux's code (first commit) and becomes hexmap step by step.
+Read `docs/DESIGN.md` (what we build) and `docs/PLAN.md` (steps, PR order, risks) first.
+Until the rename (PLAN step 0) lands, the code and the notes below still say minmux; they
+describe the codebase as it is.
+
+hexmap-specific rules on top of minmux's:
+
+- UI: Lucide icons, Inter for UI, monospace only for commands/paths, light theme first with a
+  violet-brown tint. Agent icons from LobeHub.
+- Never let hexmap and an installed minmux share state: env vars, config/user-data dirs, hook
+  markers and drop dirs must be hexmap's own.
+- The policy gate never slows the agent: Allow/Block from memory, fail open to the agent's own
+  prompt when hexmap isn't running or an Ask times out.
+
+---
+
 # minmux
 
 Cross-platform terminal app (agent-runner focus). Multiple shell sessions in tabs + split panes;
