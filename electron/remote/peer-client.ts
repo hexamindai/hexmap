@@ -47,7 +47,7 @@ export interface HttpReply {
   cookies: string[]
 }
 
-const DEV_PORT = 7421
+const DEV_PORT = 7521
 const VIEW_ONLY = "view only: that computer's Settings can let this machine type"
 
 function request(

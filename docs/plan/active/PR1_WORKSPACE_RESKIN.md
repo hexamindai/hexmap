@@ -205,6 +205,20 @@ tab is the first tab.
   - Fixed: the default-branch lookup never prompts (same quiet git env as the fetch); Claude's
     prompt wording and the `!` rule live in `AGENT_SCREENS`; CLAUDE.md's stack names Lucide and
     Inter; one-line docstrings; two per-pane maps trimmed.
+- **Round 14** (2 severe, 1 not severe, 1 typing-path case, 3 nits):
+  - Severe, fixed: with the chat over the terminal, right-clicking the pane header or the
+    Chat/Terminal switch opened the terminal's menu, whose Paste typed into the agent unseen.
+    No terminal menu while the chat is shown (test fails without the fix).
+  - Severe, fixed: two starts in one repo at once (cancel, start again during a slow fetch) could
+    have the failed one's cleanup remove the other's worktree and branch. Starts are serialised
+    per repo, so the name check sees the first one's branch and a cleanup only touches what its
+    own attempt made (real-git test: two starts at once get `x` and `x-2`).
+  - Fixed: after a restart, a pane in one of hexmap's worktrees maps back to its main checkout
+    (`git:main-repo`, `--git-common-dir`), so New session puts that project first.
+  - Typing path (issue #1): the delayed Enter is skipped when the agent exited meanwhile.
+  - Nits fixed: the remote "· dev" port (7521), the dialog says the copy starts from the
+    current branch when there's no remote, the dialog's cursor glyphs live in `AGENT_SCREENS`;
+    stale test mocks and minmux ports in tests.
 
 ## Risks seen while building
 

@@ -80,8 +80,31 @@ async function sshCommand(top: string): Promise<string> {
   return cfg || "ssh"
 }
 
+/** The main checkout of a worktree at `dir` (null: not a worktree of a plain repo). */
+export async function mainRepo(dir: string): Promise<string | null> {
+  const common = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).catch(
+    () => "",
+  )
+  if (path.basename(common) !== ".git") return null // (a bare repo's worktree: no checkout)
+  return fs.promises.realpath(path.dirname(common)).catch(() => null)
+}
+
 export type WorktreeResult =
   { ok: true; path: string; branch: string } | { ok: false; error: string }
+
+// One start at a time per repo: a second start's name check sees the first one's branch, and a
+// failed start's cleanup can only touch the folder and branch it made itself.
+const repoLocks = new Map<string, Promise<unknown>>()
+function withRepoLock<T>(top: string, fn: () => Promise<T>): Promise<T> {
+  const prev = repoLocks.get(top) ?? Promise.resolve()
+  const next = prev.then(fn, fn)
+  const tail = next.catch(() => {})
+  repoLocks.set(top, tail)
+  void tail.then(() => {
+    if (repoLocks.get(top) === tail) repoLocks.delete(top)
+  })
+  return next
+}
 
 const git = (cwd: string, args: string[]) =>
   run("git", ["-C", cwd, ...args], { timeout: 30_000, maxBuffer: 1 << 20 }).then((r) =>
@@ -107,6 +130,25 @@ export async function addWorktree(
   if (!fs.existsSync(root)) return { ok: false, error: `${root} isn't there any more.` }
   try {
     const top = await git(root, ["rev-parse", "--show-toplevel"])
+    return await withRepoLock(top, () => addLocked(top, branch, base, unique))
+  } catch (e) {
+    return failure(e)
+  }
+}
+
+const failure = (e: unknown): WorktreeResult => {
+  const msg = (e as { stderr?: string }).stderr?.trim() || String(e)
+  return { ok: false, error: msg.split("\n").pop() ?? msg }
+}
+
+/** addWorktree's git work, under the repo's lock. */
+async function addLocked(
+  top: string,
+  branch: string,
+  base: string,
+  unique: boolean,
+): Promise<WorktreeResult> {
+  try {
     // Taken: the folder, the branch, or a branch it can't sit beside (git keeps refs as files:
     // `hexmap` blocks `hexmap/x`, and `a/b` blocks `a`).
     const heads = (await git(top, ["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/"]))
@@ -150,6 +192,7 @@ export async function addWorktree(
         },
       )
     } catch (e) {
+      // (the folder wasn't there when checked, and no other start runs meanwhile: it's this one's)
       await git(top, ["worktree", "remove", "--force", dir]).catch(() => {})
       // Only a branch this attempt made: never one that was there, in any spelling of its name
       // (deleting `feature` on a case-insensitive disk deletes the user's `Feature`).
@@ -160,7 +203,6 @@ export async function addWorktree(
     // (as git will report it: symlinks resolved, so the renderer's lookups by root match)
     return { ok: true, path: fs.realpathSync(dir), branch: name }
   } catch (e) {
-    const msg = (e as { stderr?: string }).stderr?.trim() || String(e)
-    return { ok: false, error: msg.split("\n").pop() ?? msg }
+    return failure(e)
   }
 }

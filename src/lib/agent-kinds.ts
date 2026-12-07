@@ -161,6 +161,10 @@ export function asksSomething(node: {
 // neutral reader is src/lib/tui-dialog.ts)
 /** How the agents' terminal screens read. */
 export const AGENT_SCREENS = {
+  // a dialog's numbered option, maybe under the cursor: "❯ 1. Yes", "› 3. No, and tell Codex …"
+  option: /^\s*(?:[❯›>▶▸]\s*)?([1-9])\.\s+(.+?)\s*$/,
+  // the selection cursor on an unnumbered choice (Claude's, Codex's, OpenCode's glyphs)
+  cursor: /^\s*[❯›▶▸]\s+\S/,
   // a selection dialog's key hints, its last line: Claude's "Enter to confirm · Esc to cancel",
   // "Enter to select · …", "Esc to cancel · Tab to amend"; Codex's "enter confirm · esc skip",
   // "Press enter to confirm or esc to cancel"; OpenCode's "⇆ select  enter confirm"

@@ -6,7 +6,7 @@ import type { Dialog, DialogOption } from "./remote-protocol"
 import { AGENT_SCREENS as SCREEN } from "./agent-kinds"
 
 // "❯ 1. Yes", "  2. Yes, and don't ask again for …", "› 3. No, and tell Codex …"
-const OPTION = /^\s*(?:[❯›>▶▸]\s*)?([1-9])\.\s+(.+?)\s*$/
+const OPTION = SCREEN.option
 // A box's top or bottom edge.
 const EDGE = /^\s*[╭╰┌└─━]/
 const MAX_GAP = 3 // wrapped / description lines kept with one option
@@ -113,7 +113,7 @@ export const parseDialog = (lines: string[]): Dialog | null => scan(lines)?.dial
 // agent's "esc to interrupt", nor an idle input box's status line ("? for shortcuts").
 const HINTS = SCREEN.dialogHints
 // The cursor on a choice: "❯ No, exit", "❯ 1. Red", "› 2. …"
-const CURSOR = /^\s*[❯›▶▸]\s+\S/
+const CURSOR = SCREEN.cursor
 
 /** A dialog that's the last thing on screen: the agent is waiting on it, not on a message. */
 export const dialogAtBottom = (lines: string[]): Dialog | null => {

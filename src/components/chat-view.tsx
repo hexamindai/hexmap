@@ -190,6 +190,11 @@ export function ChatView({
     // its dialogs in place of its input box) would take that Enter as its answer. Our own text
     // still on screen says the input box is there: what looks like a dialog is the message.
     setTimeout(() => {
+      // (the agent quit meanwhile: an Enter would run the text in the shell; issue #1's case)
+      if (TerminalManager.shellAtPrompt(sessionId)) {
+        setNote(`Not sent: ${label} exited. Your text is at the shell prompt.`)
+        return
+      }
       const d = dialogAtBottom(TerminalManager.screenLines(sessionId) ?? [])
       if (d && !dialogIsText(d, text2)) {
         setScreen("dialog")

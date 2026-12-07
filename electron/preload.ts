@@ -305,6 +305,7 @@ const api = {
     ipcRenderer.invoke("chat:read", pane, known),
   chatRelease: (pane: string) => ipcRenderer.send("chat:release", pane),
   worktreesDir: () => ipcRenderer.invoke("git:worktrees-dir") as Promise<string>,
+  mainRepo: (dir: string) => ipcRenderer.invoke("git:main-repo", dir) as Promise<string | null>,
   worktreeAdd: (root: string, branch: string, unique?: boolean) =>
     ipcRenderer.invoke("git:worktree-add", root, branch, unique),
   gitDiff: (cwd: string, file: string, wsl?: { distro?: string }) =>

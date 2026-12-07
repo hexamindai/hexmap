@@ -9,7 +9,7 @@ import { resetStore, testShell } from "../test/helpers"
 import { TerminalManager } from "../terminal/terminal-manager"
 
 vi.mock("../terminal/terminal-manager", () => ({
-  TerminalManager: { launchOnStart: vi.fn() },
+  TerminalManager: { launchOnStart: vi.fn(), focus: vi.fn() },
 }))
 
 const st = () => useStore.getState()

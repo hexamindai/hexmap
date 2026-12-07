@@ -192,6 +192,7 @@ export interface Ipc {
   gitStatus: (cwd: string, wsl?: WslContext) => Promise<GitStatus>
   chatRelease: (pane: string) => void // a chat view closed: the worker drops its reader
   worktreesDir: () => Promise<string> // where New session's worktrees go (configDir-based)
+  mainRepo: (dir: string) => Promise<string | null> // a hexmap worktree's project (else null)
   // the desktop chat view: a pane's lead conversation (its newest items), or null (no agent)
   // (known: what the view has; the answer is "unchanged" when nothing moved since)
   chatRead: (

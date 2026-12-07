@@ -20,6 +20,10 @@ vi.mock("../terminal/terminal-manager", () => ({
     focus: vi.fn(),
     dispose: vi.fn(),
     connect: vi.fn(),
+    screenLines: vi.fn(() => null),
+    hasSelection: vi.fn(() => false),
+    shellAtPrompt: vi.fn(() => false),
+    shellIntegrated: vi.fn(() => true),
   },
 }))
 
@@ -165,6 +169,34 @@ describe("TerminalPane — hidden surfaces keep running", () => {
     st().newSurface()
     renderPane(tabId)
     fireEvent.contextMenu(screen.getAllByRole("tab")[0]!)
+    expect(screen.queryByText("Paste")).not.toBeInTheDocument()
+  })
+
+  it("an agent's chat on screen: right-clicking the header opens no terminal menu", () => {
+    const { tabId, id } = mountPane()
+    useStore.setState(
+      (s) =>
+        ({
+          agents: {
+            ...s.agents,
+            rootIds: ["root:c1"],
+            nodes: {
+              "root:c1": {
+                id: "root:c1",
+                agent: "claude",
+                sessionId: "c1",
+                paneId: id,
+                agentType: "root",
+                status: "idle",
+                recentFiles: [],
+              },
+            },
+          },
+        }) as never,
+    )
+    const { container } = renderPane(tabId)
+    expect(container.querySelector(".chat-view")).toBeInTheDocument()
+    fireEvent.contextMenu(container.querySelector(".pane-header")!)
     expect(screen.queryByText("Paste")).not.toBeInTheDocument()
   })
 

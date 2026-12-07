@@ -14,6 +14,7 @@ import {
   branchFromText,
   knownProjects,
   launchLine,
+  pathKey,
   takesPrompt,
 } from "../lib/new-session"
 import { TerminalManager } from "../terminal/terminal-manager"
@@ -36,11 +37,38 @@ export function NewSessionDialog() {
   const { open, project: asked } = useNewSession()
   // Where hexmap's worktrees are, first: the default project is picked once, and never one of them.
   const [worktreesDir, setWorktreesDir] = useState<string | null>(null)
+  const [mapped, setMapped] = useState(false)
   useEffect(() => {
-    if (!open || worktreesDir !== null) return
+    if (!open) return setMapped(false)
+    if (worktreesDir !== null) return
     void ipc.worktreesDir().then(setWorktreesDir, () => setWorktreesDir(""))
   }, [open, worktreesDir])
-  return open && worktreesDir !== null ? (
+  // Then a terminal in one of them from an earlier run: back to its project (else the focused
+  // pane's project would be left out of the list and an alphabetical one picked).
+  useEffect(() => {
+    if (!open || worktreesDir === null || mapped) return
+    let live = true
+    const base = worktreesDir ? `${pathKey(worktreesDir)}/` : null
+    const known = new Set(Object.keys(useNewSession.getState().worktrees).map(pathKey))
+    const roots = new Set(
+      Object.values(useStore.getState().paneGit).flatMap((g) => (g.root ? [g.root] : [])),
+    )
+    const todo = [...roots].filter(
+      (r) => base && pathKey(r).startsWith(base) && !known.has(pathKey(r)),
+    )
+    void Promise.all(
+      todo.map((r) =>
+        ipc.mainRepo(r).then(
+          (p) => p && live && rememberWorktree(r, p),
+          () => {},
+        ),
+      ),
+    ).then(() => live && setMapped(true))
+    return () => {
+      live = false
+    }
+  }, [open, worktreesDir, mapped])
+  return open && worktreesDir !== null && mapped ? (
     <Dialog asked={asked} worktreesDir={worktreesDir || undefined} />
   ) : null
 }
@@ -328,8 +356,8 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
                     Its own copy of the project <span className="ns-badge">Recommended</span>
                   </b>
                   <span className="ns-sub">
-                    A git worktree from the default branch, so it never touches your other
-                    sessions&apos; files.
+                    A git worktree from the remote&apos;s default branch (your current branch when
+                    there&apos;s no remote), so it never touches your other sessions&apos; files.
                   </span>
                 </span>
               </label>

@@ -35,7 +35,7 @@ import {
   knownDefaultWslDistro,
 } from "./shell-integration"
 import { gitStatus, gitDiff } from "./git"
-import { addWorktree } from "./worktree"
+import { addWorktree, mainRepo } from "./worktree"
 import { chatLeadFor } from "./agents/chat-lead"
 import { OutputCoalescer } from "./coalescer"
 import { autoPort, setupRemoteControl } from "./remote-control"
@@ -1818,6 +1818,14 @@ function registerIpc() {
   // A chat view closed: the worker lets go of that pane's reader (its log, OpenCode's database).
   ipcMain.on("chat:release", (_e, pane: unknown) => {
     if (typeof pane === "string") releaseChat(pane)
+  })
+  // The project a worktree hexmap made belongs to (New session, after a restart forgot it).
+  ipcMain.handle("git:main-repo", async (_e, dir: unknown) => {
+    if (typeof dir !== "string" || !path.isAbsolute(dir)) return null
+    const base = await fs.promises
+      .realpath(path.join(configDir(), "worktrees"))
+      .catch(() => path.join(configDir(), "worktrees"))
+    return path.resolve(dir).startsWith(base + path.sep) ? mainRepo(dir) : null
   })
   // A new session's own copy of its project (the New session dialog; local repos only).
   ipcMain.handle("git:worktree-add", async (_e, root: unknown, branch: unknown, unique: unknown) =>

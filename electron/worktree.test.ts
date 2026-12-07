@@ -3,7 +3,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { addWorktree, refClash, worktreeDir } from "./worktree"
+import { addWorktree, mainRepo, refClash, worktreeDir } from "./worktree"
 
 describe("worktreeDir", () => {
   it("puts it under the base, a folder per repo (name + path hash), one per branch", () => {
@@ -103,6 +103,25 @@ describe("addWorktree (real git)", () => {
       encoding: "utf8",
     })
     expect(heads.split("\n")).toContain("Feature")
+  })
+  it("two starts at once with one suggested name: both made, under two names", async () => {
+    const dir = repo()
+    const b = base()
+    const [x, y] = await Promise.all([
+      addWorktree(dir, "hexmap/same", b, true),
+      addWorktree(dir, "hexmap/same", b, true),
+    ])
+    expect(x.ok && y.ok).toBe(true)
+    if (x.ok && y.ok) {
+      expect(new Set([x.branch, y.branch])).toEqual(new Set(["hexmap/same", "hexmap/same-2"]))
+      expect(fs.existsSync(x.path) && fs.existsSync(y.path)).toBe(true)
+    }
+  })
+  it("a worktree's main checkout", async () => {
+    const dir = repo()
+    const r = await addWorktree(dir, "hexmap/m", base())
+    expect(r.ok && (await mainRepo(r.path))).toBe(dir)
+    expect(await mainRepo(os.tmpdir())).toBe(null)
   })
   it("refuses a bad branch name", async () => {
     expect(await addWorktree(repo(), "bad..name", base())).toMatchObject({ ok: false })

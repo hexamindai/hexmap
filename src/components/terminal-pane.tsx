@@ -407,6 +407,11 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
             setChatMenu({ x: e.clientX, y: e.clientY, text: sel, box })
           return
         }
+        // (the chat covers the terminal: its Paste would type into the agent unseen)
+        if (activeAgent && shownView === "chat") {
+          e.preventDefault()
+          return
+        }
         openMenu(e)
       }}
     >
