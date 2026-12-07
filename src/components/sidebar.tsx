@@ -38,6 +38,10 @@ import {
   Terminal,
 } from "./icons"
 import brandIcon from "../assets/icon.png"
+import { hexPath } from "../lib/hex-path"
+
+// a project's state, as the map draws it: a rounded hexagon
+const RING = hexPath(8, 9, 14, 16, 2.5)
 
 const ORDER = Object.keys(AGENT_KINDS) as (keyof typeof AGENT_KINDS)[]
 
@@ -239,7 +243,9 @@ export function Sidebar() {
                     if (first) openSession(first.id)
                   }}
                 >
-                  <span className={`side-ring ${p.status}`} aria-hidden="true" />
+                  <svg className={`side-ring ${p.status}`} viewBox="0 0 16 18" aria-hidden="true">
+                    <path d={RING} />
+                  </svg>
                   <span className="side-name">{p.name}</span>
                   <span className="side-count">{p.sessions.length}</span>
                 </button>
