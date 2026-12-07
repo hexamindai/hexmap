@@ -751,7 +751,10 @@ function App() {
         // Not from an overlay or a text field (palette, settings, rename, root path): a
         // new terminal would steal their focus. xterm's own textarea is the exception.
         const t = e.target as HTMLElement | null
-        const typing = t?.closest?.("input, select, textarea:not(.xterm-helper-textarea)")
+        // (the chat's composer stands in for a terminal: ⌘T works from it too)
+        const typing = t?.closest?.(
+          "input, select, textarea:not(.xterm-helper-textarea):not([data-chat-input])",
+        )
         if (s.paletteOpen || s.settingsOpen || s.prDialogOpen || s.preview || typing) return
         s.newSurface(resolveDefaultShell(s.shells, s.settings.defaultShell))
       } else if ((e.metaKey || e.ctrlKey) && k === "k") {

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { resolveDefaultShell } from "../lib/shells"
+import { wslContext } from "../lib/wsl"
 import { AGENT_KINDS, type InstalledAgent } from "../lib/agent-kinds"
 import type { AgentKind } from "../lib/agent-graph"
 import { branchFromText, knownProjects, launchLine, takesPrompt } from "../lib/new-session"
@@ -15,6 +16,10 @@ import { agentIcon } from "./agent-icon"
 import { TerminalWindow, X } from "./icons"
 
 const close = closeNewSession
+
+/** `~` and `~/…` as the home folder (a typed path; the shell would expand it, spawn doesn't). */
+const expandHome = (p: string, home: string) =>
+  p === "~" ? home : p.startsWith("~/") ? `${home.replace(/\/+$/, "")}/${p.slice(2)}` : p
 
 type Start = AgentKind | "terminal"
 const ORDER: AgentKind[] = ["claude", "codex", "opencode"]
@@ -30,7 +35,17 @@ function Dialog({ asked }: { asked?: string }) {
   const shellPref = useStore((s) => s.settings.defaultShell)
   const focused = useStore((s) => focusedTerminal(s))
   const tabCount = useStore((s) => s.tabs.length) // (a branch name's fallback number)
-  const projects = useMemo(() => knownProjects(paneGit, focused), [paneGit, focused])
+  const sessions = useStore((s) => s.sessions)
+  const home = useStore((s) => s.home)
+  // (local terminals only: an ssh or WSL pane's paths mean nothing to this computer's git)
+  const projects = useMemo(
+    () =>
+      knownProjects(paneGit, focused, (id) => {
+        const t = sessions[id]
+        return !!t && !t.remote && !wslContext(t.command, t.args ?? [])
+      }),
+    [paneGit, focused, sessions],
+  )
   const [project, setProject] = useState(asked ?? projects[0] ?? "")
   const [installed, setInstalled] = useState<InstalledAgent[] | null>(null)
   const [start, setStart] = useState<Start>("claude")
@@ -69,10 +84,20 @@ function Dialog({ asked }: { asked?: string }) {
 
   const go = async () => {
     const shell = resolveDefaultShell(shells, shellPref)
-    if (!shell || !project.trim() || busy) return
+    // (not before the agents are known: an agent picked but not yet found would open a bare shell)
+    if (!shell || !project.trim() || busy || installed === null) return
+    if (start !== "terminal" && !agent) {
+      setError(`${AGENT_KINDS[start].label} isn't installed on this computer.`)
+      return
+    }
     setBusy(true)
     setError("")
-    let cwd = project.trim()
+    let cwd = expandHome(project.trim(), home)
+    if (!isRepo && !(await ipc.pathExists(home, cwd).catch(() => false))) {
+      setBusy(false)
+      setError(`There's no folder at ${cwd}.`)
+      return
+    }
     if (worktree) {
       const r = await ipc.worktreeAdd(cwd, shownBranch)
       if (!r.ok) {
@@ -284,12 +309,18 @@ function Dialog({ asked }: { asked?: string }) {
 
         <footer className="ns-foot">
           <span className="ns-sub">
-            {worktree ? `Creates ${shownBranch} in .hexmap/worktrees` : name(project)}
+            {worktree
+              ? `Creates ${shownBranch} in a copy kept in hexmap's worktrees folder`
+              : name(project)}
           </span>
           <button type="button" className="btn" onClick={close}>
             Cancel
           </button>
-          <button type="submit" className="btn primary" disabled={busy || !project.trim()}>
+          <button
+            type="submit"
+            className="btn primary"
+            disabled={busy || !project.trim() || installed === null}
+          >
             {busy ? "Starting…" : "Start session"} <span className="ns-kbd">⌘↵</span>
           </button>
         </footer>

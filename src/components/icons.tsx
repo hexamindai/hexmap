@@ -1,6 +1,7 @@
 // The app's icons: Lucide, behind the names the code used with Phosphor (minmux's set), so a
 // call site keeps `<GitBranch size={14} weight="bold" />`. `weight` maps to Lucide's stroke:
-// regular 1.75, bold 2.25, fill = the shape filled in the current colour (dots, badges).
+// regular 1.75, bold and fill 2.25. Lucide draws its inner marks (✓, ✕, !) with the same
+// stroke, so a solid fill would swallow them: "fill" is a bolder outline, never a filled shape.
 import type { CSSProperties, AriaAttributes } from "react"
 import {
   AppWindow,
@@ -87,7 +88,7 @@ const STROKE: Record<IconWeight, number> = {
   light: 1.5,
   regular: 1.75,
   bold: 2.25,
-  fill: 2,
+  fill: 2.25,
   duotone: 1.75,
 }
 
@@ -98,7 +99,7 @@ function wrap(L: LucideIcon) {
         size={size}
         color={color ?? "currentColor"}
         strokeWidth={STROKE[weight]}
-        fill={weight === "fill" ? "currentColor" : "none"}
+        fill="none"
         aria-hidden={rest["aria-label"] ? undefined : true}
         style={mirrored ? { transform: "scaleX(-1)", ...style } : style}
         {...rest}

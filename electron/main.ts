@@ -1795,7 +1795,7 @@ function registerIpc() {
   // A new session's own copy of its project (the New session dialog; local repos only).
   ipcMain.handle("git:worktree-add", async (_e, root: unknown, branch: unknown) =>
     typeof root === "string" && typeof branch === "string" && path.isAbsolute(root)
-      ? addWorktree(root, branch)
+      ? addWorktree(root, branch, path.join(configDir(), "worktrees"))
       : { ok: false, error: "bad request" },
   )
 

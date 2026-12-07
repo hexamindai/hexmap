@@ -153,11 +153,12 @@ export function ChatView({
   )
 }
 
-/** Same items, same texts (a poll that found nothing new keeps the rendered list). */
+/** Same items, same content: a poll that found nothing new keeps the rendered list. Every item
+ *  counts (an earlier one changes too: a tool's result, a question's answer). At most a few
+ *  hundred items, once a poll: cheap next to a render. */
 function sameTail(a: ChatItem[], b: ChatItem[]): boolean {
   if (a.length !== b.length) return false
-  const last = (x: ChatItem[]) => JSON.stringify(x[x.length - 1] ?? null)
-  return last(a) === last(b) && a[0]?.id === b[0]?.id
+  return JSON.stringify(a) === JSON.stringify(b)
 }
 
 function Row({ row }: { row: ChatRow }) {
@@ -295,6 +296,7 @@ function Composer(props: {
       <div className="chat-box">
         <textarea
           ref={props.inputRef}
+          data-chat-input
           rows={2}
           value={text}
           aria-label={`Message ${props.label}`}

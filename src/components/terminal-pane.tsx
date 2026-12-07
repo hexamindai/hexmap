@@ -365,9 +365,17 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
       onMouseUp={(e) => {
         const a = document.activeElement
         if (a?.closest("[data-keep-focus]") && e.currentTarget.contains(a)) return
+        // In the chat: a click or a drag over the conversation keeps its selection (⌘C copies
+        // it); the composer takes the keys again on the next click outside a selection.
+        const inChat = (e.target as HTMLElement).closest?.(".chat-scroll")
+        if (inChat && !window.getSelection()?.isCollapsed) return
         focusEntry(visibleNow())
       }}
-      onContextMenu={openMenu}
+      onContextMenu={(e) => {
+        // (the chat's text: the system's own menu, with Copy; not the terminal's)
+        if ((e.target as HTMLElement).closest?.(".chat-view")) return
+        openMenu(e)
+      }}
     >
       <div
         className="pane-header"
@@ -675,10 +683,13 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           <ResumeBanner sessionId={activeId} />
           <IntegrationHint sessionId={activeId} />
           <AgentHint key={activeId} sessionId={activeId} />
-          <div className="terminal-mount" ref={mountRef} />
-          {activeAgent && shownView === "chat" && (
-            <ChatView key={activeId} sessionId={activeId} kind={activeAgent} focused={focused} />
-          )}
+          {/* (the chat covers the terminal only: the banners above stay in sight) */}
+          <div className="terminal-area">
+            <div className="terminal-mount" ref={mountRef} />
+            {activeAgent && shownView === "chat" && (
+              <ChatView key={activeId} sessionId={activeId} kind={activeAgent} focused={focused} />
+            )}
+          </div>
         </>
       ) : (
         <div className="folder-mount" ref={folderRef}>

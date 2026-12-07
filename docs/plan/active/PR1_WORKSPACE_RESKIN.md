@@ -5,13 +5,13 @@ Steps 0, 2, 3, 6 and 5 of [PROTOTYPE.md](PROTOTYPE.md), one commit each. Branch
 
 ## What changed
 
-| Step          | Commit                                | What works                                                                                                                                                                                                                                                                   |
-| ------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 rename      | `refactor!: rename minmux to hexmap…` | hexmap's own ids, dirs, `HEXMAP_*` env vars, hook markers, OpenCode plugin; a hexmap started from a minmux pane drops minmux's vars and plugin; smterm migration removed; docs in `architecture/` and `plan/`                                                                |
-| 2 reskin      | `feat(theme): reskin…`                | default theme `hexmap` (light first, violet-brown `--brand`), Inter for the chrome, Lucide icons behind the old names (`components/icons.tsx`), LobeHub agent icons in their own colours, nested-hexagon app icon, remote control hidden (`lib/features`)                    |
-| 3 map         | `feat(map): …` (two commits)          | the Fleet view is the **Map** tab, always first, can't close; honeycomb of hexagon tiles (name, owner, agents, status in words); open project: a hexagon in the centre, curved links (`softCurve`), agent cards with avatar and a status pill, PR status chips, hexagon dock |
-| 6 new session | `feat(new-session): …`                | dialog from the sidebar **+** and the new-tab menu: project, Claude / Codex / OpenCode / Terminal, open as Chat or Terminal, own git worktree (`<repo>/.hexmap/worktrees/`, excluded via `info/exclude`) or the project folder, branch name, first message                   |
-| 5 chat        | `feat(chat): …`                       | an agent pane shows a **Chat / Terminal** switch; Chat reads the transcript in the history worker (`chat:read`, polled only while on screen), folds runs of reads, sends the composer's text into the agent's terminal (bracketed paste, then Enter)                         |
+| Step          | Commit                                | What works                                                                                                                                                                                                                                                                                         |
+| ------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 rename      | `refactor!: rename minmux to hexmap…` | hexmap's own ids, dirs, `HEXMAP_*` env vars, hook markers, OpenCode plugin; a hexmap started from a minmux pane drops minmux's vars and plugin; smterm migration removed; docs in `architecture/` and `plan/`                                                                                      |
+| 2 reskin      | `feat(theme): reskin…`                | default theme `hexmap` (light first, violet-brown `--brand`), Inter for the chrome, Lucide icons behind the old names (`components/icons.tsx`), LobeHub agent icons in their own colours, nested-hexagon app icon, remote control hidden (`lib/features`)                                          |
+| 3 map         | `feat(map): …` (two commits)          | the Fleet view is the **Map** tab, always first, can't close; honeycomb of hexagon tiles (name, owner, agents, status in words); open project: a hexagon in the centre, curved links (`softCurve`), agent cards with avatar and a status pill, PR status chips, hexagon dock                       |
+| 6 new session | `feat(new-session): …`                | dialog from the sidebar **+** and the new-tab menu: project, Claude / Codex / OpenCode / Terminal, open as Chat or Terminal, own git worktree (in hexmap's config dir, `worktrees/<repo>/<branch>`, outside the repo; the branch tracks nothing) or the project folder, branch name, first message |
+| 5 chat        | `feat(chat): …`                       | an agent pane shows a **Chat / Terminal** switch; Chat reads the transcript in the history worker (`chat:read`, polled only while on screen), folds runs of reads, sends the composer's text into the agent's terminal (bracketed paste, then Enter)                                               |
 
 ## How to try it
 
@@ -32,13 +32,22 @@ tab is the first tab.
 | Worktrees              | created only, local repos (no WSL, no ssh)                                              | list, clean up when merged, setup scripts                                                           | M        |
 | Icons                  | Phosphor names mapped onto Lucide (adapter)                                             | Lucide names in the code                                                                            | S        |
 
+## Review rounds
+
+- **Round 1** (10 important, 2 more past the cap): fixed all.
+  - Worktree branch tracked `origin/main` (push/pull to the wrong place): `--no-track`;
+    worktrees moved out of the repo (tests and watchers no longer scan them).
+  - Keys could reach the hidden terminal under the chat: `TerminalManager.focus` hands the
+    keyboard to the composer whenever the chat is shown (every caller covered).
+  - ⌘T blocked from the composer; chat text couldn't be selected; the chat covered the resume
+    and integration banners (it now covers the terminal area only).
+  - Chat missed updates to earlier items (a tool's result): every item is compared.
+  - `weight="fill"` icons lost their ✓ / ✕ / ! under Lucide: fill is a bolder outline.
+  - New session: Start waits for the installed-agents list; a typed folder is checked (and `~`
+    expanded); ssh and WSL repos are not offered; the first-message rule moved to agent-kinds.
+
 ## Risks seen while building
 
-- **Keyboard behind the chat.** The terminal stays mounted under the chat; focus goes to the
-  composer (`focusEntry`), but any other path that focuses the terminal directly would type
-  into the hidden terminal. Watch for it in testing.
-- **Two banners hidden.** The resume banner and agent hints sit between the header and the
-  terminal: the chat covers them while shown.
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux
   invariant), and Terminal is always one click away.
 - **Sidebar still groups by tab**: the projects tree is PR 2.

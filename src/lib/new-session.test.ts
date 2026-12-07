@@ -7,6 +7,10 @@ describe("knownProjects", () => {
     expect(knownProjects(git)).toEqual(["/w/alpha", "/w/zeta"])
     expect(knownProjects(git, "c")).toEqual(["/w/zeta", "/w/alpha"])
   })
+  it("leaves out terminals on other filesystems (ssh, WSL)", () => {
+    const git = { a: { root: "/w/zeta" }, w: { root: "/home/u/linux" } }
+    expect(knownProjects(git, "w", (id) => id !== "w")).toEqual(["/w/zeta"])
+  })
 })
 
 describe("branchFromText", () => {

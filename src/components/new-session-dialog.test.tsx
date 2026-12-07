@@ -17,7 +17,10 @@ describe("NewSessionDialog", () => {
   beforeEach(() => {
     resetStore()
     vi.mocked(TerminalManager.launchOnStart).mockClear()
-    useStore.setState({ shells: [testShell], paneGit: { p1: { root: "/w/shop" } } })
+    useStore.setState({ shells: [testShell] })
+    st().newTab(testShell) // a local terminal in the repo
+    const id = st().tabs[0]!.activeSessionId
+    useStore.setState({ paneGit: { [id]: { root: "/w/shop" } } })
     vi.mocked(ipc.agentsInstalled).mockResolvedValue([{ kind: "claude" }, { kind: "codex" }])
     useNewSession.setState({ open: false })
   })
@@ -26,6 +29,7 @@ describe("NewSessionDialog", () => {
     openNewSession()
     render(<NewSessionDialog />)
     await screen.findByRole("dialog", { name: "New session" })
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
     fireEvent.click(screen.getByLabelText(/The project folder/))
     fireEvent.change(screen.getByLabelText("First message"), { target: { value: "fix tax" } })
     fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
@@ -44,7 +48,8 @@ describe("NewSessionDialog", () => {
     openNewSession()
     render(<NewSessionDialog />)
     await screen.findByRole("dialog")
-    expect(screen.getByLabelText("Branch name")).toHaveValue("hexmap/session-1")
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
+    expect(screen.getByLabelText("Branch name")).toHaveValue("hexmap/session-2")
     fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
     expect(await screen.findByRole("alert")).toHaveTextContent("already exists")
     vi.mocked(ipc.worktreeAdd).mockResolvedValueOnce({
@@ -54,15 +59,30 @@ describe("NewSessionDialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
     await waitFor(() => expect(TerminalManager.launchOnStart).toHaveBeenCalled())
-    expect(ipc.worktreeAdd).toHaveBeenLastCalledWith("/w/shop", "hexmap/session-1")
+    expect(ipc.worktreeAdd).toHaveBeenLastCalledWith("/w/shop", "hexmap/session-2")
     const tab = st().tabs[st().tabs.length - 1]!
     expect(st().sessions[tab.activeSessionId]!.cwd).toBe("/w/shop/.hexmap/worktrees/x")
+  })
+
+  it("a typed folder that doesn't exist: an error, nothing started", async () => {
+    vi.mocked(ipc.pathExists).mockResolvedValueOnce(false)
+    useStore.setState({ paneGit: {} }) // no repo to pick: the folder field
+    openNewSession()
+    render(<NewSessionDialog />)
+    const field = await screen.findByPlaceholderText("/path/to/a/folder")
+    fireEvent.change(field, { target: { value: "~/nope" } })
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
+    const tabs = st().tabs.length
+    fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("There's no folder at")
+    expect(st().tabs).toHaveLength(tabs)
   })
 
   it("a plain terminal: no agent typed, no first message asked", async () => {
     openNewSession()
     render(<NewSessionDialog />)
     await screen.findByRole("dialog")
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
     fireEvent.click(screen.getByLabelText(/^Terminal/))
     fireEvent.click(screen.getByLabelText(/The project folder/))
     expect(screen.queryByLabelText("First message")).toBeNull()

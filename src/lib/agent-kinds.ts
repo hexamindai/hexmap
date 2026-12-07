@@ -13,6 +13,7 @@ export interface AgentKindInfo {
   worktreeMarkers: string[] // path parts of worktrees the agent lays out inside a repo
   windows?: false // not integrated on Windows (nor its WSL panes) yet
   confirmsOnPrompt?: true // its session starts (and so a resume confirms) with the first message
+  promptArg?: true // takes a first message as its command's argument (`claude 'fix it'`)
   hookApproval?: true // hexmap's hooks need the user's approval in the agent (Codex)
   history?: true // the Sessions tab lists its sessions (a reader in electron/agents/history-index)
   color?: { dark: string; light: string } // its icon's colour (none: the text colour)
@@ -27,6 +28,7 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindInfo> = {
   claude: {
     label: "Claude",
     command: "claude",
+    promptArg: true,
     // The old local installer: a shell alias to this file, not a PATH entry.
     installPaths: [".claude/local/claude"],
     resumePicker: "claude --resume",
@@ -40,6 +42,7 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindInfo> = {
   codex: {
     label: "Codex",
     command: "codex",
+    promptArg: true,
     resumePicker: "codex resume",
     worktreeMarkers: [],
     windows: false, // hook quoting there is unverified (MULTI_AGENT.md S1-e)

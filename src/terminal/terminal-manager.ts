@@ -1,3 +1,4 @@
+import { chatShown, focusChat } from "./chat-shown"
 import { useDriven } from "../lib/driven-store"
 import { isFocusReport, isTerminalReply, mouseReport } from "../lib/terminal-replies"
 import { Terminal, type ILinkHandler } from "@xterm/xterm"
@@ -1473,9 +1474,14 @@ export const TerminalManager = {
     // pane, must not pull keystrokes away from the pane the user is driving.
     const st = useStore.getState()
     if (st.tabs.find((t) => t.id === st.activeTabId)?.activeEntryId === session.id) {
-      suppressFocusSignal = true
-      entry.term.focus()
-      suppressFocusSignal = false
+      if (chatShown(session.id)) {
+        // its chat covers it: the composer gets the keys (once it's mounted)
+        requestAnimationFrame(() => focusChat(session.id))
+      } else {
+        suppressFocusSignal = true
+        entry.term.focus()
+        suppressFocusSignal = false
+      }
     }
     // Reparenting the host (e.g. on split) moves the live WebGL canvas, which then
     // shows stale/garbled pixels until the next draw. Repaint on the next frame,
@@ -1567,7 +1573,10 @@ export const TerminalManager = {
     if (entry?.opened) syncSize(id, entry)
   },
 
+  /** Give terminal `id` the keyboard, or its chat's composer while the chat covers it (keys
+   *  must never reach a hidden terminal: they could answer its agent's prompt unseen). */
   focus(id: string) {
+    if (chatShown(id) && focusChat(id)) return
     entries.get(id)?.term.focus()
   },
 

@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest"
 import { addWorktree, worktreeDir } from "./worktree"
 
 describe("worktreeDir", () => {
-  it("puts it under the repo's .hexmap/worktrees, one folder per branch", () => {
-    expect(worktreeDir("/r", "hexmap/fix-tax")).toBe(
-      path.join("/r", ".hexmap", "worktrees", "hexmap-fix-tax"),
+  it("puts it under the base, a folder per repo, one per branch", () => {
+    expect(worktreeDir("/cfg/worktrees", "/w/shop", "hexmap/fix-tax")).toBe(
+      path.join("/cfg/worktrees", "shop", "hexmap-fix-tax"),
     )
   })
 })
@@ -21,18 +21,29 @@ describe("addWorktree (real git)", () => {
     g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "first")
     return dir
   }
-  it("makes the branch in a new worktree and keeps .hexmap out of git status", async () => {
+  const base = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-wtb-")))
+  it("makes the branch in a new worktree outside the repo, tracking nothing", async () => {
     const dir = repo()
-    const r = await addWorktree(dir, "hexmap/one")
+    // a remote whose default branch is main: the new branch starts there but mustn't track it
+    const remote = repo()
+    execFileSync("git", ["-C", dir, "remote", "add", "origin", remote])
+    execFileSync("git", ["-C", dir, "fetch", "-q", "origin"])
+    execFileSync("git", ["-C", dir, "remote", "set-head", "origin", "main"])
+    const b = base()
+    const r = await addWorktree(dir, "hexmap/one", b)
     expect(r).toMatchObject({ ok: true, branch: "hexmap/one" })
     if (!r.ok) return
     expect(fs.existsSync(r.path)).toBe(true)
+    expect(r.path.startsWith(b)).toBe(true)
     const status = execFileSync("git", ["-C", dir, "status", "--porcelain"], { encoding: "utf8" })
     expect(status).toBe("")
+    expect(() =>
+      execFileSync("git", ["-C", r.path, "rev-parse", "--abbrev-ref", "@{u}"], { stdio: "pipe" }),
+    ).toThrow() // no upstream: not origin/main
     // A second time: the folder is there already.
-    expect(await addWorktree(dir, "hexmap/one")).toMatchObject({ ok: false })
+    expect(await addWorktree(dir, "hexmap/one", b)).toMatchObject({ ok: false })
   })
   it("refuses a bad branch name", async () => {
-    expect(await addWorktree(repo(), "bad..name")).toMatchObject({ ok: false })
+    expect(await addWorktree(repo(), "bad..name", base())).toMatchObject({ ok: false })
   })
 })

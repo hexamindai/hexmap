@@ -1,6 +1,6 @@
-// New sessions in their own copy of the project: a git worktree under `<repo>/.hexmap/worktrees/`
-// (kept out of `git status` by the repo's local info/exclude, never by a committed file).
-// The naming is pure; the git calls run off any hot path, on a button press.
+// New sessions in their own copy of the project: a git worktree under hexmap's config dir
+// (`<config>/worktrees/<repo>/<branch>`), outside the repo, so the main checkout's tests, watchers
+// and searches never walk the copies. The naming is pure; git runs on a button press only.
 import { execFile } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
@@ -8,9 +8,10 @@ import { promisify } from "node:util"
 
 const run = promisify(execFile)
 
-/** Where a branch's worktree goes, under the repo (its name flattened to one folder). */
-export function worktreeDir(root: string, branch: string): string {
-  return path.join(root, ".hexmap", "worktrees", branch.replace(/[\\/]+/g, "-"))
+/** Where a branch's worktree goes: under `base`, a folder per repo, one per branch (flattened). */
+export function worktreeDir(base: string, repoTop: string, branch: string): string {
+  const repo = path.basename(repoTop) || "repo"
+  return path.join(base, repo, branch.replace(/[\\/]+/g, "-"))
 }
 
 export type WorktreeResult =
@@ -21,8 +22,13 @@ const git = (cwd: string, args: string[]) =>
     r.stdout.trim(),
   )
 
-/** Make `branch` in a new worktree of `root`, from the remote's default branch (else HEAD). */
-export async function addWorktree(root: string, branch: string): Promise<WorktreeResult> {
+/** Make `branch` in a new worktree of `root` under `base`, from the remote's default branch (else
+ *  HEAD). The branch tracks nothing: its first push sets its own upstream, never the default's. */
+export async function addWorktree(
+  root: string,
+  branch: string,
+  base: string,
+): Promise<WorktreeResult> {
   try {
     await git(root, ["check-ref-format", "--branch", branch])
   } catch {
@@ -30,29 +36,18 @@ export async function addWorktree(root: string, branch: string): Promise<Worktre
   }
   try {
     const top = await git(root, ["rev-parse", "--show-toplevel"])
-    const dir = worktreeDir(top, branch)
+    const dir = worktreeDir(base, top, branch)
     if (fs.existsSync(dir)) return { ok: false, error: `${dir} already exists.` }
-    const base = await git(top, [
+    const from = await git(top, [
       "symbolic-ref",
       "--quiet",
       "--short",
       "refs/remotes/origin/HEAD",
     ]).catch(() => "HEAD")
-    await excludeHexmapDir(top)
-    await git(top, ["worktree", "add", "-b", branch, dir, base || "HEAD"])
+    await git(top, ["worktree", "add", "--no-track", "-b", branch, dir, from || "HEAD"])
     return { ok: true, path: dir, branch }
   } catch (e) {
     const msg = (e as { stderr?: string }).stderr?.trim() || String(e)
     return { ok: false, error: msg.split("\n").pop() ?? msg }
   }
-}
-
-/** `.hexmap/` in the repo's info/exclude (shared by its worktrees), once. */
-async function excludeHexmapDir(top: string): Promise<void> {
-  const common = path.resolve(top, await git(top, ["rev-parse", "--git-common-dir"]))
-  const file = path.join(common, "info", "exclude")
-  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""
-  if (/^\/?\.hexmap\/?$/m.test(text)) return
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.appendFileSync(file, `${text && !text.endsWith("\n") ? "\n" : ""}.hexmap/\n`)
 }
