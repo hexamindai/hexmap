@@ -1,0 +1,5302 @@
+/* ── Theme tokens (mux design) ───────────────────────────
+   Overwritten at runtime by applyThemeVars(); Minimal Dark defaults here so the
+   first paint is styled before JS runs. See src/settings/themes.ts. */
+:root {
+  --bg: #0b0b0d;
+  --panel: #0f0f12;
+  --elev: #17171b;
+  --border: rgba(255, 255, 255, 0.07);
+  --border2: rgba(255, 255, 255, 0.12);
+  --text: #e8e8ea;
+  --dim: #9a9aa2;
+  --faint: #5c5c64;
+  --accent: #4ec97a;
+  --amber: #e0a94a;
+  --red: #f0625f;
+  --blue: #6aa0f0;
+  --scrim: rgba(4, 4, 6, 0.55);
+  --shadow: rgba(0, 0, 0, 0.75);
+  color-scheme: dark;
+
+  --chrome-font: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --code-font: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  font-family: var(--chrome-font);
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Custom scrollbars (9px, translucent thumb). */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.grid-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--faint);
+}
+
+/* ── Top bar (46px) ──────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  flex: 0 0 auto;
+  padding: 0 12px 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.topbar button,
+.topbar select,
+.topbar input,
+.topbar .searchpill,
+.topbar .tab,
+.topbar .tab-list {
+  /* .tab-list too: its gaps between tabs must take a tab drop, not move the window */
+  -webkit-app-region: no-drag;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.brand-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.brand-name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.brand-profile {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--amber);
+  color: var(--amber);
+}
+
+.vdivider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  flex: 0 0 auto;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  /* No overflow clip here — the new-tab shell dropdown drops below this row. */
+}
+.tab-list {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  color: var(--dim);
+  cursor: default;
+  white-space: nowrap;
+}
+.tab:hover {
+  background: var(--elev);
+  color: var(--text);
+}
+.tab.active {
+  background: var(--elev);
+  border-color: var(--border2);
+  color: var(--text);
+}
+.tab-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+.tab-more {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--dim);
+}
+.tab-count {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.tab-rename {
+  width: 110px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.tab-close {
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 4px;
+  display: inline-flex;
+}
+.tab-close:hover {
+  background: var(--border2);
+  color: var(--text);
+}
+
+.iconbtn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  border-radius: 7px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.iconbtn:hover:not(:disabled) {
+  background: var(--elev);
+  color: var(--text);
+}
+.iconbtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.iconbtn.on {
+  color: var(--accent);
+  background: var(--elev);
+}
+.iconbtn.muted,
+.iconbtn.muted:hover:not(:disabled) {
+  color: var(--faint); /* (not opacity: that would dim its tooltip too) */
+}
+/* The top bar's tooltips: native ones don't show in the window's drag region. Shown after a
+   pause, with no fade (no animated compositing over the WebGL panes below). */
+.topbar [data-tip] {
+  position: relative;
+}
+.topbar [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  padding: 3px 8px;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  background: var(--elev);
+  color: var(--text);
+  font-family: var(--chrome-font);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+.topbar [data-tip]:hover::after {
+  visibility: visible;
+  transition: visibility 0s linear 0.4s;
+}
+.topbar [data-tip-end]::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.iconbtn.bell {
+  position: relative;
+}
+.iconbtn.bell.has {
+  color: var(--amber);
+}
+.bell-count {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--amber);
+  color: var(--bg); /* dark on amber in dark themes, light on the deeper amber in light ones */
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* New-tab split button + shell menu */
+.newtab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.newtab-caret {
+  width: 18px;
+}
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.shell-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 41;
+  min-width: 190px;
+  background: var(--elev);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--shadow) 80%, transparent);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  -webkit-app-region: no-drag;
+}
+.shell-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  border-radius: 6px;
+  cursor: default;
+  text-align: left;
+}
+.shell-menu-item:hover {
+  background: var(--panel);
+}
+.shell-menu-def {
+  font-size: 10px;
+  color: var(--faint);
+}
+.shell-menu-group {
+  padding: 6px 10px 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+}
+.shell-menu-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* A long alias ellipsizes on one line (it used to wrap mid-word). */
+.shell-menu-host-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+.shell-menu-more {
+  color: var(--dim);
+}
+
+/* Right-click file/folder menu — same chrome as the shell dropdown, but anchored
+   at viewport coords (fixed) above the backdrop, with disabled items + separators. */
+.ctx-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 41;
+  min-width: 170px;
+}
+.ctx-menu .shell-menu-item {
+  width: 100%;
+}
+.ctx-menu .shell-menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ctx-menu .shell-menu-item:disabled:hover {
+  background: transparent;
+}
+.ctx-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+.searchpill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 7px;
+  color: var(--dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.searchpill:hover {
+  border-color: var(--border2);
+  color: var(--text);
+}
+.kbd {
+  font-size: 10px;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--faint);
+}
+
+/* macOS window buttons (inset at x 16, ~52px wide): the bar starts after them. */
+.topbar.mac-buttons {
+  padding-left: 84px;
+}
+
+/* Frameless window controls (Windows / Linux) */
+.wincontrols {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.winbtn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.winbtn:hover {
+  background: var(--elev);
+  color: var(--text);
+}
+.winbtn.close:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+/* ── Sidebar (266px) ─────────────────────────────────── */
+.sidebar {
+  width: 266px;
+  flex: 0 0 auto;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.sidebar-header {
+  height: 36px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.section-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 600;
+  color: var(--faint);
+}
+.sidebar-header svg {
+  color: var(--dim);
+}
+.tree {
+  /* basis 0: the scrolling list takes all the overflow, so a long one never squeezes the
+     legend below it */
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  cursor: default;
+}
+.tree-row:hover {
+  background: var(--elev);
+}
+.tree-row.active {
+  background: var(--elev);
+}
+.tree-icon {
+  width: 15px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tree-caret {
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+}
+.tree-labels {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.tree-primary-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tree-primary {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.tree-primary-row .pane-badge {
+  flex: 0 0 auto;
+}
+.tree-primary.session {
+  font-weight: 600;
+}
+/* The sidebar's rename field fills the row (the top bar's is a fixed 110px). */
+.tab-rename.tree-rename {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  font-weight: 600;
+}
+.tree-sub {
+  font-size: 10.5px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-sub.tree-dir {
+  display: flex; /* the path ellipsizes; the label + `+N` never do */
+}
+.tree-dir-label {
+  flex: 0 0 6ch; /* aligns the `from` / `in` / `edits` paths */
+  color: var(--dim);
+}
+.tree-dir-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-more {
+  flex: none;
+  margin-left: 6px;
+  color: var(--dim);
+  cursor: default;
+}
+.tree-sub.attn {
+  color: var(--amber);
+}
+/* Hover × on sidebar rows: replaces the meta (pane count / status word) in place — no layout
+   shift, no re-render. Hover-only (the top bar's close is the keyboard-reachable one); not on
+   :focus-within, which would pin it visible after clicking the row's caret. */
+.tree-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+.tree-close:hover {
+  background: var(--border2); /* matches the top bar's tab-close hover */
+  color: var(--text);
+}
+.tree-row:hover .tree-close {
+  display: inline-flex;
+}
+.tree-row:hover .tree-swap-meta {
+  display: none;
+}
+.tree-meta {
+  font-size: 10px;
+  flex: 0 0 auto;
+}
+/* Right column of an agent row: status word + token count stacked, right-aligned. */
+.tree-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex: 0 0 auto;
+}
+.tree-tokens {
+  font-size: 10px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* ── Sidebar: saved ssh hosts ───────────────────────── */
+/* Remote, the sidebar list's last section: its header sticks to the list's bottom edge while
+   the section is below the fold, and sits in place once scrolled to (remote-section.tsx). */
+.remote-sentinel {
+  height: 0;
+}
+.remote-head {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px 8px 7px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+.remote-head.stuck {
+  box-shadow: 0 -12px 18px -8px var(--shadow);
+}
+.remote-head .tree-caret {
+  border: 0;
+  background: none;
+  color: var(--faint);
+  padding: 0;
+  cursor: pointer;
+}
+.remote-head-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.remote-count {
+  font-size: 10.5px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.remote-body {
+  min-height: 1px;
+  padding-bottom: 4px;
+}
+.machine-head .tree-caret {
+  border: 0;
+  background: none;
+  color: var(--faint);
+  padding: 0;
+  cursor: pointer;
+}
+.machine-head .tree-caret:disabled {
+  cursor: default;
+}
+/* How a machine is reached, as on its tab and pane chip. */
+.machine-badge {
+  flex: none;
+  padding: 0 5px;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  color: var(--dim);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+}
+.machine-badge.tailscale {
+  color: var(--blue);
+  border-color: color-mix(in srgb, var(--blue) 40%, transparent);
+}
+.machine-tab {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 12px 2px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.machine-tab-title {
+  flex: none;
+  color: var(--text);
+}
+.machine-tab .tree-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.machine-all {
+  margin-bottom: 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.machine-all:hover {
+  color: var(--text);
+  background: var(--elev);
+}
+.machine-pane.unfollowed {
+  opacity: 0.65;
+}
+.remote-group {
+  padding: 6px 12px 2px;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.remote-row {
+  cursor: pointer;
+}
+.remote-open {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.remote-actions {
+  display: none;
+  gap: 2px;
+  margin-left: auto;
+}
+.remote-actions .iconbtn {
+  width: 22px;
+  height: 22px;
+}
+.remote-row:hover .remote-actions,
+.remote-row:focus-within .remote-actions {
+  display: inline-flex;
+}
+.driven-chip {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.machine-head .machine-ask {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: 11px;
+  padding: 1px 6px;
+}
+.machine-pane {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.machine-pane .remote-open:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.remote-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 14px 8px;
+  font-size: 11px;
+}
+.remote-empty-btn {
+  border: 1px solid var(--border);
+  background: var(--elev);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.legend {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--border);
+  padding: 10px 14px;
+  display: flex;
+  gap: 14px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--dim);
+}
+
+/* ── Status dots ─────────────────────────────────────── */
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.dot.sm {
+  width: 6px;
+  height: 6px;
+}
+.dot.accent {
+  background: var(--accent);
+}
+.dot.amber {
+  background: var(--amber);
+}
+.dot.faint {
+  background: var(--faint);
+}
+.dot.red {
+  background: var(--red);
+}
+.dot.hollow {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--faint);
+}
+.dot.blue {
+  background: var(--blue);
+}
+.dot.pulse {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+
+/* ── Terminal grid + panes ───────────────────────────── */
+.content {
+  flex: 1 1 auto;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  background: var(--border);
+}
+
+.terminal-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+}
+.terminal-pane.focused {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.terminal-pane.waiting {
+  box-shadow: inset 0 2px 0 var(--amber);
+}
+/* Claude session colour (/color or from /rename): a static top border, set per pane via
+   --pane-accent — faded on unfocused panes of a split so focus still reads. */
+.terminal-pane.tinted {
+  box-shadow: inset 0 2px 0 var(--pane-accent);
+}
+.terminal-pane.tinted.dimmed {
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--pane-accent) 45%, transparent);
+}
+.pane-header {
+  container-type: inline-size; /* the host chip hides in a narrow pane (below) */
+  height: 32px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.pane-title {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane-sub {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.pane-badge {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--dim);
+  border: 1px solid var(--border2);
+}
+/* An ssh pane row's host, boxed like the shell badge (truncated; the host's colour if set). */
+.host-box {
+  font-size: 10px;
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--dim);
+  border: 1px solid var(--border2);
+  max-width: 110px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+.host-box.colored {
+  color: var(--host);
+  border-color: color-mix(in srgb, var(--host) 45%, transparent);
+}
+.pane-badge.agent {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.pane-badge.amber {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 40%, transparent);
+}
+/* Where a remote pane runs. Shrinks (and ellipsizes) before the pane title does; hidden
+   in a narrow pane, where the rail and the globe's colour still say which host it is. */
+@container (max-width: 520px) {
+  .host-chip {
+    display: none;
+  }
+}
+.host-chip {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--dim);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.tab-peer {
+  flex: none;
+  color: var(--blue);
+}
+.host-chip.peer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--blue);
+  border-color: color-mix(in srgb, var(--blue) 35%, transparent);
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+}
+.host-chip.colored {
+  color: var(--host);
+  border-color: color-mix(in srgb, var(--host) 45%, transparent);
+  background: color-mix(in srgb, var(--host) 10%, transparent);
+}
+.pane-header-spacer {
+  flex: 1 1 auto;
+}
+/* Surfaces: the pane's terminals as tabs. Shrink before the header buttons do. */
+.surface-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 auto;
+  /* Scroll (wheel/trackpad) instead of clipping tabs past the pane width. */
+  overflow-x: auto;
+  /* A tab scrolled into view (scrollIntoView) stops clear of the edge fades. */
+  scroll-padding-inline: 24px;
+  scrollbar-width: none;
+}
+.surface-tabs::-webkit-scrollbar {
+  display: none;
+}
+/* Edge fades where tabs are scrolled out of view (set by TerminalPane). Static: no transition.
+   None mid-drag: they'd hide the insert marker at the edge the strip auto-scrolls from. */
+.surface-tabs:not(.dragging)[data-fade-left] {
+  mask-image: linear-gradient(to right, transparent, #000 24px);
+}
+.surface-tabs:not(.dragging)[data-fade-right] {
+  mask-image: linear-gradient(to left, transparent, #000 24px);
+}
+.surface-tabs:not(.dragging)[data-fade-left][data-fade-right] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+.surface-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 200px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  cursor: default;
+}
+/* Icons keep their size; the title is what ellipsizes. */
+.surface-tab > svg {
+  flex-shrink: 0;
+}
+.surface-tab.multi {
+  flex: 0 1 auto;
+  /* Shrink only to a readable width (icon + up to 10 title chars + close), past that the
+     strip scrolls: 53px = padding 12 + icon 13 + close 16 + two 6px gaps. The title's own
+     length (--title-ch, set per tab) caps it so a short title isn't padded, and the strip's
+     width (100%) so one tab still fits a narrow pane. ch = the title's font (same size). */
+  font-size: 11.5px;
+  min-width: min(100%, calc(min(var(--title-ch, 10), 10) * 1ch + 53px));
+  color: var(--dim);
+}
+/* A status dot (7px + a 6px gap) needs its own room. */
+.surface-tab.multi:has(> .dot) {
+  min-width: min(100%, calc(min(var(--title-ch, 10), 10) * 1ch + 66px));
+}
+.surface-tab.multi:hover {
+  background: var(--elev);
+}
+.surface-tab.multi.active {
+  background: var(--elev);
+  box-shadow: inset 0 0 0 1px var(--border2);
+}
+.surface-tab.multi:not(.active) .pane-title {
+  color: var(--dim);
+}
+.surface-close {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  visibility: hidden;
+}
+.surface-tab.active .surface-close,
+.surface-tab:hover .surface-close {
+  visibility: visible;
+}
+/* Drag & drop surfaces. Static (no transitions): these sit over a WebGL canvas. */
+.surface-tab.dragging {
+  opacity: 0.45;
+}
+/* .surface-tabs prefix: must beat `.surface-tab.multi.active` (the active tab's border). */
+.surface-tabs .surface-tab.insert-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.surface-tabs .surface-tab.insert-after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+.drop-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 32px; /* below .pane-header */
+  bottom: 0;
+  z-index: 5;
+}
+.drop-hint {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.drop-hint.center {
+  inset: 4px;
+}
+.drop-hint.left,
+.drop-hint.right {
+  top: 4px;
+  bottom: 4px;
+  width: calc(50% - 6px);
+}
+.drop-hint.left {
+  left: 4px;
+}
+.drop-hint.right {
+  right: 4px;
+}
+.drop-hint.top,
+.drop-hint.bottom {
+  left: 4px;
+  right: 4px;
+  height: calc(50% - 6px);
+}
+.drop-hint.top {
+  top: 4px;
+}
+.drop-hint.bottom {
+  bottom: 4px;
+}
+/* Sidebar row extras: Claude's last reply (2 lines) + the branch's PR. */
+.tree-snippet {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  margin: 1px 0;
+}
+.tree-pr {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  margin-top: 1px;
+}
+.tree-pr-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.tree-pr-link:hover {
+  color: var(--accent);
+}
+.tree-row.surface-hidden .tree-labels {
+  opacity: 0.6;
+}
+.surface-close:hover {
+  background: var(--border2);
+  color: var(--text);
+}
+/* Claude-session resume strip (restored panes). Static: it sits above a WebGL canvas. */
+.resume-banner {
+  /* Overlaid, not in the flex flow: showing/hiding it must not resize the terminal (that
+     would SIGWINCH the Claude we just resumed into a full redraw). */
+  position: absolute;
+  top: 33px; /* below .pane-header */
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  color: var(--dim);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  border-bottom: 1px solid var(--border);
+}
+.resume-banner b {
+  color: var(--text);
+  font-weight: 600;
+}
+.resume-banner.ok {
+  color: var(--accent);
+}
+.resume-banner.warn {
+  color: var(--text);
+  background: color-mix(in srgb, var(--amber) 12%, var(--panel));
+}
+.resume-banner.warn svg {
+  color: var(--amber);
+  flex: 0 0 auto;
+}
+.resume-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.resume-btn {
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  background: var(--elev);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.resume-btn:hover {
+  background: var(--bg);
+}
+.resume-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* The shell-integration offer: one line however narrow the pane, and in the flow (not
+   overlaid like the resume strip): a fresh ssh pane can take the resize, and its prompt must
+   not sit under the strip. */
+.integration-hint {
+  position: static;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.integration-hint .hint-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resume-btn.icon {
+  width: 22px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  color: var(--dim);
+}
+.resume-btn.primary {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border2));
+}
+.terminal-mount {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 2px 4px;
+  /* Match the terminal background so the fixed-cell remainder + scrollbar gutter
+     blend in instead of showing a lighter --panel strip on the right/bottom. */
+  background: var(--bg);
+  /* Isolate the WebGL canvas into its own paint/compositing layer so toggling the
+     `.terminal-pane` box-shadow (focus/attention rail, flips on split + on every
+     agent status change) can't recomposite over it and garble glyphs. GOTCHAS #renderer. */
+  contain: paint;
+  isolation: isolate;
+}
+.terminal-host,
+.terminal-host .xterm,
+.terminal-host .xterm-viewport {
+  height: 100%;
+  width: 100%;
+}
+/* A remote surface keeps the remote pane's grid: scroll when this pane is smaller. */
+.terminal-host.pinned {
+  overflow: auto;
+}
+.terminal-host.pinned .xterm,
+.terminal-host.pinned .xterm-viewport {
+  width: auto;
+  height: auto;
+}
+/* xterm paints the viewport pure black; the grid is whole cells, so the sub-cell
+   remainder below the last row showed a black strip. Match the terminal bg. */
+.terminal-host .xterm-viewport {
+  background-color: var(--bg) !important;
+}
+
+/* react-resizable-panels: fill container; 1px hairline seams via bg showing through */
+[data-group] {
+  height: 100%;
+  width: 100%;
+}
+.resize-handle {
+  background: var(--border);
+  transition: background 0.1s;
+}
+.resize-handle:hover,
+[data-separator][data-active],
+[data-separator][data-dragging] {
+  background: var(--accent);
+}
+.resize-handle.row {
+  width: 1px;
+  cursor: col-resize;
+}
+.resize-handle.column {
+  height: 1px;
+  cursor: row-resize;
+}
+
+/* ── Diff panel (388px) ──────────────────────────────── */
+/* Right panel host: fixed-width flex item (width set inline from the store), with a
+   drag handle straddling its left border. The view inside fills it. */
+.rightpanel {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--rpw, 388px); /* set live during a drag, committed to the store on release */
+  display: flex;
+  min-height: 0;
+}
+/* Sits just inside the panel's left border so its hit area never overlaps the terminal. */
+.rightpanel-resizer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  z-index: 6;
+  cursor: col-resize;
+}
+.rightpanel-resizer:hover,
+.rightpanel-resizer:active {
+  background: var(--accent);
+  opacity: 0.35;
+}
+.rightpanel-resizer:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+/* While dragging the divider, suppress text selection across the app. */
+body.resizing-col {
+  user-select: none;
+  cursor: col-resize;
+}
+.diffpanel {
+  width: 100%;
+  flex: 1 1 auto;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.diffpanel-header {
+  height: 36px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.diffpanel .add {
+  color: var(--accent);
+}
+.diffpanel .del {
+  color: var(--red);
+}
+.diff-files {
+  flex: 0 0 auto;
+  max-height: 186px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 0;
+}
+.diff-file {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  cursor: default;
+  border-left: 2px solid transparent;
+  font-size: 12px;
+}
+/* A bare icon never shrinks next to a long name (an inline svg's overflow:hidden drops its flex
+   min-width to 0, so it used to squash + shift left); the name ellipsizes instead. */
+.diff-file > svg {
+  flex: none;
+}
+.diff-file:hover {
+  background: var(--elev);
+}
+.diff-file.selected {
+  background: var(--elev);
+  border-left-color: var(--accent);
+}
+.diff-file .add,
+.diff-file .del {
+  font-size: 11px;
+}
+.diff-empty {
+  padding: 12px;
+  font-size: 11.5px;
+}
+/* Files browser rows: caret + icon + name, clickable, tight. */
+.file-row {
+  cursor: pointer;
+  gap: 6px;
+}
+.file-row .tree-primary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Git status letter badge (M/A/D/U/R) pinned to the right of a file row. */
+.file-row .git-badge {
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+/* A folder's count of changed files inside it, beside its name. */
+.file-row .folder-count {
+  color: var(--dim);
+  font-weight: 500;
+}
+/* A folder tab's repo state in its breadcrumb bar: branch, ahead / behind, and the +/− pill that
+   switches it to Changes only. */
+.folder-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  font-size: 11px;
+  color: var(--dim);
+  min-width: 0;
+}
+.folder-repo-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.folder-repo-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folder-repo-pill {
+  display: inline-flex;
+  gap: 4px;
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 11px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.folder-repo-pill.on {
+  background: var(--elev);
+}
+.folder-repo .add,
+.folder-change-stat .add {
+  color: var(--accent);
+}
+.folder-repo .del,
+.folder-change-stat .del {
+  color: var(--red);
+}
+.folder-change-stat {
+  display: inline-flex;
+  gap: 6px;
+}
+/* The folder part of a changed file's path, after its name (Changes only). */
+.file-row .folder-change-dir {
+  color: var(--faint);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+/* A folder entry in a pane (a tab beside its terminals): a lazy tree on a fixed path. Plain
+   DOM, never over a WebGL canvas (showing it parks the pane's terminals). */
+/* A file entry in a pane: the file, highlighted, one fixed-height line each (file-view.tsx
+   LINE_H): only the lines in view are rendered. Plain DOM, never over a WebGL canvas. */
+.file-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  outline: none;
+}
+.file-view-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+  font-size: 12px;
+}
+.file-view-lines {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  font-family: var(--code-font);
+  font-size: 12px;
+}
+.file-view-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18px;
+  line-height: 18px;
+  display: flex;
+  white-space: pre;
+}
+.file-view-line.target {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.file-view-no {
+  flex: 0 0 auto;
+  box-sizing: content-box;
+  padding: 0 12px 0 10px;
+  text-align: right;
+  color: var(--faint);
+  user-select: none;
+}
+.file-view-code {
+  flex: 1 0 auto;
+  padding-right: 16px;
+}
+.file-view-image {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px;
+}
+.file-view-image img {
+  max-width: 100%;
+}
+.file-view-note {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--dim);
+}
+.file-view-banner {
+  padding: 4px 12px;
+  font-size: 11px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--border);
+}
+/* A file in Edit (file-editor.tsx): CodeMirror in the file tab's font, size and colours. Its
+   token colours come from lib/editor-cm (the same variables as highlight.js above). */
+.file-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.file-editor .rootbar-actions .seg-btn {
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  margin-left: 4px;
+}
+.file-editor .rootbar-actions .seg-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.file-editor-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+.unsaved-mark {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  margin-left: 5px;
+}
+.file-editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.file-editor-bar.warn {
+  color: var(--amber);
+}
+.file-editor-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+.file-editor-host .cm-editor {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+}
+.file-editor-host .cm-editor.cm-focused {
+  outline: none;
+}
+.file-editor-host .cm-scroller {
+  font-family: var(--code-font);
+  line-height: 18px;
+}
+.file-editor-host .cm-content {
+  caret-color: var(--text);
+}
+.file-editor-host .cm-cursor {
+  border-left-color: var(--text);
+}
+.file-editor-host .cm-gutters {
+  background: var(--bg);
+  color: var(--faint);
+  border-right: 0;
+}
+.file-editor-host .cm-lineNumbers .cm-gutterElement {
+  padding: 0 12px 0 10px;
+}
+.file-editor-host .cm-activeLine,
+.file-editor-host .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.file-editor-host .cm-selectionBackground,
+.file-editor-host .cm-editor.cm-focused .cm-selectionBackground {
+  background: color-mix(in srgb, var(--blue) 30%, transparent) !important;
+}
+.file-editor-host .cm-matchingBracket {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: none;
+}
+.file-editor-host .cm-searchMatch {
+  background: color-mix(in srgb, var(--amber) 28%, transparent);
+}
+.file-editor-host .cm-searchMatch-selected {
+  background: color-mix(in srgb, var(--amber) 55%, transparent);
+}
+.file-editor-host .cm-panels {
+  background: var(--panel);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.file-editor-host .cm-panel.cm-search {
+  font-family: var(--chrome-font);
+  font-size: 11px;
+}
+.file-editor-host .cm-panel input,
+.file-editor-host .cm-panel button {
+  font: inherit;
+  color: var(--text);
+  background: var(--elev);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+}
+/* A markdown file's Preview (markdown-view.tsx): lib/markdown's HTML, in the theme's colours.
+   Prose in the system's UI font (easier to read than the chrome's mono), code in the terminal's. */
+.md-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+.md-view {
+  position: relative; /* blocks' offsetTop is from here (lib/markdown-scroll) */
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px 24px 48px;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+.md-view.big > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 40px;
+}
+.md-view > :first-child {
+  margin-top: 0;
+}
+.md-view :is(p, ul, ol, pre, table, blockquote, details) {
+  margin: 0 0 12px;
+}
+.md-view :is(h1, h2, h3, h4, h5, h6) {
+  margin: 24px 0 12px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.md-view h1 {
+  font-size: 1.8em;
+}
+.md-view h2 {
+  font-size: 1.4em;
+}
+.md-view :is(h1, h2) {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border);
+}
+.md-view h3 {
+  font-size: 1.2em;
+}
+.md-view h4 {
+  font-size: 1em;
+}
+.md-view :is(h5, h6) {
+  font-size: 0.9em;
+  color: var(--dim);
+}
+.md-view :is(ul, ol) {
+  padding-left: 2em;
+}
+.md-view li + li {
+  margin-top: 0.25em;
+}
+.md-view li > :is(ul, ol, p) {
+  margin: 0.25em 0 0;
+}
+.md-view .task-list-container {
+  list-style: none;
+  padding-left: 0.4em;
+}
+.md-view .task-list-item input {
+  margin: 0 0.5em 0 0;
+  vertical-align: middle;
+}
+.md-view a {
+  color: var(--blue);
+  text-decoration: none;
+  cursor: pointer;
+}
+.md-view a:hover {
+  text-decoration: underline;
+}
+/* An image (lib/markdown-images): a link to it until it loads, then the image. */
+.md-view .md-img::before {
+  content: "🖼 ";
+}
+.md-view .md-img[data-state="loaded"]::before {
+  content: none;
+}
+.md-view .md-img img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+.md-view .md-img[data-state="click"],
+.md-view .md-img[data-state="failed"] {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px dashed var(--border2);
+  border-radius: 6px;
+  color: var(--dim);
+}
+.md-view .md-img[data-state="click"] {
+  cursor: pointer;
+}
+.md-view .md-img[data-state="click"]::after {
+  content: " · click to load";
+  color: var(--faint);
+}
+.md-view .md-img[data-state="failed"] {
+  text-decoration: line-through;
+}
+.md-view .md-img[data-state="loading"] {
+  opacity: 0.6;
+}
+.md-view :is(code, kbd) {
+  font-family: var(--code-font);
+  font-size: 0.86em;
+}
+.md-view :not(pre) > code {
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.md-view kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--border2);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--elev);
+}
+.md-view pre {
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  line-height: 1.45;
+}
+.md-view pre code {
+  font-size: 12px;
+}
+.md-view blockquote {
+  padding: 0 1em;
+  color: var(--dim);
+  border-left: 3px solid var(--border2);
+}
+.md-view hr {
+  height: 1px;
+  border: 0;
+  background: var(--border2);
+  margin: 20px 0;
+}
+.md-view table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.md-view :is(th, td) {
+  padding: 5px 12px;
+  border: 1px solid var(--border2);
+}
+.md-view th {
+  font-weight: 600;
+}
+.md-view tr:nth-child(2n) td {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+.md-view summary {
+  cursor: pointer;
+}
+.md-view .katex-block {
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+.md-view .katex-error {
+  color: var(--red) !important;
+}
+/* A changed file's Source / Diff switch, in its tab's header. */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-right: 4px;
+}
+.seg-btn {
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.seg-btn.on {
+  background: var(--elev);
+  color: var(--text);
+}
+/* The Source view's change bars (from the file's diff): added, modified, deleted above. */
+.file-view-bar {
+  flex: 0 0 3px;
+  margin-right: 4px;
+}
+.file-view-bar.add {
+  background: var(--accent);
+}
+.file-view-bar.mod {
+  background: var(--amber);
+}
+.file-view-bar.del {
+  background: linear-gradient(var(--red), var(--red)) top / 100% 3px no-repeat;
+}
+.file-view-line .diff-sign {
+  flex: 0 0 14px;
+  text-align: center;
+}
+
+/* A peek: the next file opened as one replaces it (double-click keeps it). */
+.surface-tab.peek .pane-title {
+  font-style: italic;
+}
+
+.folder-mount {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.folder-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  outline: none;
+}
+.folder-view-header {
+  flex: 0 0 auto; /* the breadcrumb bar (.rootbar) draws its own height and border */
+}
+.folder-view-rows {
+  overflow-y: auto;
+  padding: 0; /* rows start at 0: the virtual window's offsets count from here */
+}
+/* One height for every row (folder-view.tsx ROW_H): long trees are virtualized by it. */
+.folder-view-rows > .file-row,
+.folder-view-rows > .more-row {
+  height: 28px;
+  box-sizing: border-box;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  display: flex;
+  align-items: center;
+  white-space: nowrap; /* never taller than 28px, even in a narrow pane */
+  overflow: hidden;
+}
+
+/* Agents board reuses .diff-files, but has no diff body below — so let it fill. */
+.agents-files {
+  flex: 1 1 auto;
+  max-height: none;
+  border-bottom: none;
+}
+/* Agents panel: Live (running) and Sessions (past) tabs in its header. */
+.agents-tabs {
+  display: flex;
+  gap: 2px;
+  margin-right: auto;
+}
+.agents-tabs .pr-tab {
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+/* Live tab: the processes a session's agent runs, at the end of its block. */
+.agent-procs-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 2px 22px;
+  padding: 1px 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 5px;
+}
+.agent-procs-toggle:hover {
+  background: var(--elev);
+}
+.agent-procs-list {
+  margin-bottom: 4px;
+}
+.agent-procs-note {
+  padding: 2px 0 2px 26px;
+  font-size: 11px;
+}
+.agent-proc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 6px;
+  min-height: 20px;
+  font-size: 11px;
+  border-radius: 5px;
+}
+.agent-proc:hover {
+  background: var(--elev);
+}
+.agent-proc-cmd {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-proc-num {
+  flex: none;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  min-width: 38px;
+  text-align: right;
+}
+.agent-proc-port {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  font-size: 10.5px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.agent-proc-port:hover {
+  background: var(--elev);
+}
+/* Live tab: what agents left running after they ended (or their pane closed). */
+.agent-left {
+  margin: 6px 4px 2px;
+  border-top: 1px solid var(--border);
+}
+.agent-left-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 2px 10px;
+  font-size: 11px;
+}
+
+/* Sessions tab: the conversation search. */
+.sessions-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+.sessions-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: none;
+}
+.sessions-search input:focus {
+  border-color: var(--accent);
+}
+/* A hit's words in context, the match marked. */
+.past-session-hit {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-line-marked mark,
+.past-session-hit mark {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--text);
+  border-radius: 2px;
+}
+/* Sessions tab: agent chips and "this folder" (refresh is in the search row). */
+.sessions-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+/* "This folder" sits left with the chips, wrapped onto its own line too. */
+.sessions-filters .pr-closed {
+  margin-left: 4px;
+}
+.sessions-filters .pr-tab {
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+.past-session {
+  cursor: pointer;
+  border-radius: 6px;
+}
+/* A session's box: its line and, when expanded, its details. Every box has the same inset, in a
+   group or in Inactive; the session's colour tints the whole box (fainter when it isn't open). */
+.agent-line-box {
+  margin: 1px 4px;
+  border-radius: 6px;
+}
+.agent-line-box.tinted {
+  background: color-mix(in srgb, var(--row-hue) 9%, transparent);
+}
+.agent-line-box.tinted:not(.open) {
+  background: color-mix(in srgb, var(--row-hue) 5%, transparent);
+}
+/* Hover over a tint: a light overlay, so the colour still shows through. */
+.agent-line-box .diff-file:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.past-session .tree-labels {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.past-session .tree-primary,
+.past-session .tree-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Not open in a pane: the title muted, the icon fainter still (details are faint already). */
+.past-session:not(.open) .tree-primary {
+  color: var(--dim);
+}
+.past-session:not(.open) .past-session-icon {
+  color: var(--faint);
+}
+.past-session-icon {
+  display: inline-flex;
+  vertical-align: -1px;
+}
+/* The session's colour (/color, or its renamed name's), as a very faint tint of the row; fainter
+   when it isn't open. Hover lays the usual highlight over the tint. */
+.past-session-blocked .past-session {
+  cursor: default;
+  opacity: 0.6;
+}
+/* Agents list: the agent icon is the expand button: ▸ on hover, ▾ while expanded. */
+.agent-line-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  vertical-align: -2px;
+  cursor: pointer;
+}
+.agent-line-toggle:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.agent-line-caret {
+  display: none;
+  color: var(--dim);
+}
+.agent-line:hover .agent-line-icon,
+.agent-line.expanded .agent-line-icon,
+.agent-line-toggle:focus-visible .agent-line-icon {
+  display: none;
+}
+.agent-line:hover .agent-line-caret,
+.agent-line.expanded .agent-line-caret,
+.agent-line-toggle:focus-visible .agent-line-caret {
+  display: inline-flex;
+}
+.agent-line-icon {
+  display: inline-flex;
+}
+.agent-line:not(.open) .agent-line-icon {
+  color: var(--faint);
+}
+/* An expanded line's details: the board's tree and the process list, indented under it. */
+.agent-line-details {
+  padding: 0 0 4px 12px;
+}
+/* An expanded line's "what it is": agent · branch · PR · id, then its full folder. */
+.agent-line-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 12px 4px 22px;
+  font-size: 11px;
+}
+.agent-line-info-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-line-info .past-session-id {
+  height: 16px;
+}
+.agent-line-info .folder-link {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.agent-line-path {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-line-prompt {
+  padding: 2px 12px 4px 22px;
+  font-size: 11px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+/* A line's folder: the subline's own look, a link on hover (opens a terminal there). */
+.agent-line .folder-link {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  cursor: pointer;
+}
+.agent-line .folder-link:hover,
+.agent-line .folder-link:focus-visible {
+  text-decoration: underline;
+}
+.agent-line-wait {
+  color: var(--amber);
+}
+/* One group of the agents list (a sidebar group, or Inactive); its header goes to the group. */
+.agents-group + .agents-group {
+  margin-top: 4px;
+}
+.agents-group-label {
+  padding: 10px 12px 4px;
+}
+.agents-group-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.agents-group-count {
+  margin-left: auto;
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+.agents-inactive .agents-group-name {
+  color: var(--dim);
+}
+.agents-group-label[role="button"] {
+  cursor: pointer;
+}
+.agents-group-label[role="button"]:hover {
+  color: var(--text);
+}
+.agents-more {
+  display: block;
+  margin: 4px auto 8px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.agents-more:hover {
+  background: var(--elev);
+  color: var(--text);
+}
+.agents-inactive {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.past-session:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.past-session-id {
+  width: auto;
+  height: 18px;
+  gap: 3px;
+  padding: 0 4px;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+/* Agents board: the pane-name header above each session's agents. */
+.agents-pane-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 2px;
+  font-size: 11px;
+}
+/* One session's block (pane header + root + its children/worktrees). The inner padding
+   lets each row's hover/selected background sit as an inset rounded pill (below) rather
+   than a full-bleed rectangle butting against the box edge. */
+.agent-session {
+  border-radius: 6px;
+}
+/* Agents-board rows float as pills inside the session box — round the hover/selected
+   background so it doesn't clash with the rounded box (and the active ring). */
+.agent-session .diff-file {
+  border-radius: 6px;
+}
+/* The pane the user is currently in: a soft ring so it's easy to find, no layout shift. */
+.agent-session.active > .agent-line-box {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--border2));
+}
+.agent-session.active > .agent-line-box:not(.tinted) {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+/* ── Tree connectors (Reddit-style curved spine) ──────────
+   The line and the curve are shared with the PR dialog's stacks (--tree-line, --tree-radius). */
+:root {
+  --tree-line: 1.5px solid var(--border2);
+  --tree-radius: 9px;
+}
+/* The agents tree's geometry: spine x = root dot centre (paddingLeft 10 + dot 7/2 ≈ 13.5). Children indent to 26,
+   so the elbow reaches ~16px right into their dot. Lines use the row's own box, which
+   is why tree-parent/tree-child are position:relative. */
+.diff-file.tree-parent,
+.diff-file.tree-child {
+  position: relative;
+}
+/* Root with children: drop the spine from its dot (mid) to the first child (bottom). */
+.diff-file.tree-parent::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  bottom: 0;
+  border-left: var(--tree-line);
+}
+/* Each child: vertical drop from the row top to its dot, curving right into it. */
+.diff-file.tree-child::before {
+  content: "";
+  position: absolute;
+  left: var(--tree-x, 13px); /* a nested row's parent dot */
+  top: 0;
+  height: 50%;
+  width: 15px;
+  border-left: var(--tree-line);
+  border-bottom: var(--tree-line);
+  border-bottom-left-radius: var(--tree-radius);
+}
+/* Non-last child: continue the spine past the elbow to the next sibling. */
+.diff-file.tree-child.through::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  bottom: 0;
+  border-left: var(--tree-line);
+}
+.diff-line {
+  display: flex;
+  white-space: pre;
+}
+.diff-sign {
+  width: 16px;
+  flex: 0 0 auto;
+  text-align: center;
+  user-select: none;
+}
+.diff-line.context {
+  color: var(--dim);
+}
+.diff-line.add {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.diff-line.add .diff-sign {
+  color: var(--accent);
+}
+.diff-line.del {
+  background: color-mix(in srgb, var(--red) 13%, transparent);
+}
+.diff-line.del .diff-sign {
+  color: var(--red);
+}
+.diff-line.hunk {
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  color: var(--blue);
+}
+
+/* ── Status bar (28px) ───────────────────────────────── */
+.statusbar {
+  height: 28px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--dim);
+  user-select: none;
+}
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.status-item svg {
+  color: var(--accent);
+}
+.status-spacer {
+  flex: 1 1 auto;
+}
+.status-faint {
+  color: var(--faint);
+}
+/* App version at the far-right of the status bar. Dim + silent by default; when an update
+   is available it becomes an accented, clickable ping (reusing .dot.pulse). */
+.sb-version {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sb-version.update {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+.sb-version.update:hover {
+  text-decoration: underline;
+}
+
+/* ── Command palette (⌘K) ────────────────────────────── */
+.palette-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: center;
+  padding-top: 120px;
+}
+.palette {
+  width: 620px;
+  max-width: 92vw;
+  height: fit-content;
+  background: var(--elev);
+  border: 1px solid var(--border2);
+  border-radius: 13px;
+  box-shadow: 0 30px 70px -20px var(--shadow);
+  overflow: hidden;
+}
+.palette-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.palette-input-row svg {
+  color: var(--dim);
+  flex: 0 0 auto;
+}
+.palette-input {
+  flex: 1 1 auto;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.palette-input::placeholder {
+  color: var(--dim);
+}
+.palette-results {
+  padding: 8px 0;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.palette-group {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  font-weight: 600;
+  padding: 8px 16px 4px;
+}
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: default;
+  border-left: 2px solid transparent;
+}
+.palette-item svg {
+  color: var(--dim);
+  flex: 0 0 auto;
+}
+.palette-item .sub {
+  color: var(--faint);
+}
+.palette-item.selected {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-left-color: var(--accent);
+}
+.palette-item.selected svg {
+  color: var(--accent);
+}
+.palette-enter {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* ── Settings panel ──────────────────────────────────── */
+.settings-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  z-index: 60;
+}
+.settings-panel {
+  width: 540px;
+  max-width: 92vw;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--elev);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 13px;
+  padding: 18px 20px;
+  box-shadow: 0 30px 70px -20px var(--shadow);
+}
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.settings-header h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.settings-section {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin: 6px 0 10px;
+}
+.settings-section:not(:first-of-type) {
+  margin-top: 20px;
+}
+
+/* ── Theme picker: appearance switch + family cards (static — no transitions). ── */
+.theme-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+}
+.segmented-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.segmented-item:hover {
+  color: var(--text);
+}
+.segmented-item.on {
+  background: var(--elev);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border2);
+}
+.segmented-item:focus-visible,
+.theme-card:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.theme-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border2));
+}
+.theme-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.theme-card-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 2px;
+  min-width: 0;
+}
+.theme-card-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+.theme-card-variant {
+  font-size: 11px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.theme-card-check {
+  margin-left: auto;
+  align-self: center;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+/* Miniature window: colours come inline from the previewed theme, not the live vars. */
+.theme-preview {
+  display: flex;
+  flex-direction: column;
+  height: 78px;
+  border: 1px solid;
+  border-radius: 7px;
+  overflow: hidden;
+  font-family: var(--code-font, monospace);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+.tp-bar {
+  display: flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  flex: 0 0 auto;
+}
+.tp-tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 13px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 8.5px;
+}
+.tp-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.tp-body {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tp-swatches {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+.tp-swatch {
+  width: 12px;
+  height: 6px;
+  border-radius: 2px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-row input[type="text"],
+.settings-row input:not([type]),
+.settings-row input[type="number"],
+.settings-row input[type="password"],
+.settings-row select {
+  width: 200px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.settings-row input:focus,
+.settings-row select:focus {
+  border-color: var(--accent);
+}
+.remote-typed {
+  margin-left: 6px;
+  font-size: 10.5px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.status-remote {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+/* ── Settings → Remote control ── */
+.remote-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.remote-note {
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.remote-note.warn {
+  color: var(--amber);
+}
+.remote-dim {
+  color: var(--faint);
+  font-style: normal;
+  font-size: 11.5px;
+}
+.remote-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border);
+}
+.remote-address code {
+  user-select: text;
+  color: var(--text);
+}
+.remote-qr {
+  display: block;
+  flex-basis: 100%;
+  max-width: 164px;
+  background: #fff; /* a QR code needs a light ground in every theme */
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+.remote-pin {
+  display: flex;
+  gap: 6px;
+}
+.settings-row .remote-pin input {
+  width: 120px;
+}
+.remote-devices {
+  display: flex;
+  flex-direction: column;
+  padding: 9px 0;
+  font-size: 12.5px;
+}
+.remote-devices-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 28px;
+}
+.remote-device {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.remote-device-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remote-device select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 12px;
+}
+.settings-footer {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.btn {
+  background: var(--elev);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--bg);
+}
+.btn.primary {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.resume-ask-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text) !important;
+}
+.resume-ask-where {
+  overflow-wrap: anywhere;
+}
+.resume-ask-busy {
+  color: var(--amber) !important;
+  margin-top: 6px;
+}
+.btn.danger {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+}
+.btn:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Confirm dialog (close a multi-terminal pane) — reuses .settings-overlay. */
+.confirm-dialog {
+  width: 380px;
+  max-width: 92vw;
+  background: var(--elev);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 13px;
+  padding: 18px 20px;
+  box-shadow: 0 30px 70px -20px var(--shadow);
+}
+.confirm-dialog h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.confirm-dialog p {
+  font-size: 12.5px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+/* A device asking in (remote control) — reuses .settings-overlay and .confirm-actions. */
+.approval-dialog {
+  width: 420px;
+  max-width: 92vw;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--elev);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 30px 70px -20px var(--shadow);
+}
+.approval-dialog:focus {
+  outline: none;
+}
+.approval-dialog .confirm-actions {
+  margin-top: 0;
+}
+.approval-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.approval-icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.approval-names {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.approval-names h2 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.approval-sub,
+.approval-label,
+.approval-what {
+  font-size: 11.5px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.approval-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.approval-code {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.approval-code span {
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 24px;
+  font-weight: 600;
+}
+.approval-perm {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.approval-perm button {
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.approval-perm button.on {
+  background: var(--elev);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border2);
+}
+.approval-perm button:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.settings-path {
+  font-size: 11px;
+  color: var(--faint);
+  word-break: break-all;
+  font-family: var(--code-font);
+}
+
+/* Find-in-scrollback overlay (⌘F), top-right of the terminal area */
+.search-bar {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  background: var(--elev);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--shadow) 60%, transparent);
+}
+.search-input {
+  width: 190px;
+  padding: 4px 8px;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.search-input:focus {
+  border-color: var(--accent);
+}
+.search-count {
+  min-width: 54px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.search-bar .iconbtn.on {
+  color: var(--accent);
+  background: var(--panel);
+}
+
+/* Terminal right-click clipboard menu */
+.ctx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+.ctx-menu {
+  position: fixed;
+  z-index: 51;
+  min-width: 148px;
+  padding: 4px;
+  background: var(--elev);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--shadow) 60%, transparent);
+  display: flex;
+  flex-direction: column;
+}
+.ctx-item {
+  text-align: left;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ctx-item:hover:not(:disabled) {
+  background: var(--panel);
+}
+.ctx-item:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+/* ── File preview popup ──────────────────────────────────
+   Quick-look modal (reuses .palette-overlay backdrop). Line-numbered code view:
+   a sticky gutter column beside a no-wrap <pre>, so numbers align by line-height
+   without splitting highlight.js's multi-line spans. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  width: 900px;
+  max-width: 92vw;
+  height: fit-content;
+  max-height: calc(100vh - 200px);
+  background: var(--elev);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  box-shadow: 0 30px 70px -20px var(--shadow);
+  overflow: hidden;
+}
+.preview-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.preview-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.preview-meta {
+  font-size: 11px;
+}
+.preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.preview-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+.preview-note {
+  padding: 28px 20px;
+  margin: auto;
+  font-size: 12px;
+}
+.lp-scroll {
+  flex: 1 1 auto;
+  overflow: auto;
+  min-height: 0;
+}
+.lp-grid {
+  display: flex;
+  min-width: min-content;
+  font-family: var(--code-font);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.lp-gutter {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 12px 10px 12px 14px;
+  text-align: right;
+  color: var(--faint);
+  background: var(--elev);
+  border-right: 1px solid var(--border);
+  user-select: none;
+}
+.lp-code {
+  flex: 1 1 auto;
+  padding: 12px 16px;
+  white-space: pre;
+  color: var(--text);
+}
+.lp-code code {
+  font: inherit;
+  background: none;
+}
+
+/* highlight.js token colours mapped to theme tokens (theme-aware, no external CSS). */
+.hljs-comment,
+.hljs-quote {
+  color: var(--faint);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag {
+  color: var(--blue);
+}
+.hljs-string,
+.hljs-attr,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--accent);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-meta {
+  color: var(--amber);
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section,
+.hljs-name {
+  color: var(--blue);
+}
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-built_in,
+.hljs-builtin-name {
+  color: var(--amber);
+}
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-deletion {
+  color: var(--red);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 600;
+}
+
+/* ── Folder tabs: root navigation breadcrumb ────────────
+   Collapsible clickable path + "…" ancestor dropdown + browse/edit + amber reset. */
+.rootbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.crumb-seg,
+.crumb-more {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  max-width: 130px;
+  padding: 2px 5px;
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11.5px;
+  border-radius: 5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumb:hover {
+  background: var(--elev);
+  color: var(--text);
+}
+.crumb.current {
+  color: var(--text);
+  font-weight: 600;
+}
+.crumb-sep {
+  color: var(--faint);
+  flex: 0 0 auto;
+}
+.crumb-more {
+  position: relative;
+}
+/* Absolute within .crumb-more (not the fixed .ctx-menu) so it drops under the "…". */
+.crumb-menu {
+  left: 0;
+  min-width: 150px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.rootbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: 0 0 auto;
+}
+.root-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  padding: 0 8px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11.5px;
+  outline: none;
+}
+.root-input:focus {
+  border-color: var(--accent);
+}
+.root-input.invalid {
+  border-color: var(--red);
+}
+
+/* ── Agents board: open-a-terminal-here ──────────────────
+   The folder itself is the affordance — a real button styled as inline text (so it's
+   keyboard-focusable); hover/focus underlines it, click/Enter opens a terminal split
+   rooted there. .tree-sub still owns its font-size/colour; this only resets the button. */
+.folder-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  text-align: left; /* buttons default to center; the folder path reads left, like before */
+  cursor: pointer;
+}
+.folder-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.folder-link:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+/* ── Pane header: Connect / Reconnect for an idle ssh pane ── */
+.pane-connect {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  margin-right: 4px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.pane-connect:hover {
+  background: var(--elev);
+}
+
+/* ── Host picker ─────────────────────────────────────── */
+.host-picker-row .sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.host-picker-name {
+  flex: 0 0 auto;
+  font-weight: 500;
+}
+.host-picker-env {
+  font-size: 10.5px;
+  color: var(--faint);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.host-picker-marks {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+}
+.host-picker-hidden {
+  color: var(--dim);
+}
+.host-picker-hidden .remote-empty-btn {
+  margin-left: auto;
+}
+.host-picker-empty {
+  padding: 14px 18px;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.host-picker-empty code {
+  color: var(--text);
+}
+.host-picker-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--faint);
+}
+.host-picker-footer > span {
+  margin-right: auto;
+}
+.host-picker-link {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--dim);
+  cursor: pointer;
+}
+.host-picker-link:hover {
+  color: var(--text);
+}
+
+/* ── Sidebar Remote: header actions, pin mark, "All hosts" ── */
+.remote-header-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+.remote-pin {
+  flex: 0 0 auto;
+  color: var(--faint);
+}
+.remote-all {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: var(--dim);
+  cursor: pointer;
+}
+.remote-all:hover {
+  color: var(--text);
+  background: var(--elev);
+}
+.remote-empty code {
+  color: var(--dim);
+}
+
+/* ── Connect all (ssh panes waiting after a relaunch) ── */
+.connect-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.connect-all:hover {
+  background: var(--elev);
+}
+
+/* ── Remote header status: ● 2 live · amber needs you · red down ── */
+.remote-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+}
+.remote-status-n {
+  font-size: 10.5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reordering sessions by drag (top bar + sidebar share one order): an insertion line where the
+   dragged session will land; the dragged one dims. Compositing-free (no transforms/animation). */
+.tab-list,
+.sidebar-sessions {
+  position: relative;
+  /* Remote's sticky header sits flush on the list's bottom edge (a padding there would show the
+     rows scrolling under it). */
+  padding-bottom: 0;
+}
+.tab-drop-line {
+  position: absolute;
+  background: var(--accent);
+  border-radius: 1px;
+  pointer-events: none;
+  z-index: 3;
+}
+.tab-drop-line.x {
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+}
+.tab-drop-line.y {
+  left: 8px;
+  right: 8px;
+  height: 2px;
+}
+/* A terminal held over a group: dropping joins it (holding opens it). */
+.tab.drop-join,
+.tree-group.drop-join {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 4px;
+}
+.tab.dragging,
+.tree-group.dragging {
+  opacity: 0.45;
+}
+
+/* A big folder's "N more · Show all · Open in Finder" row (folder tabs). */
+.more-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+}
+.link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+/* ── Pull requests dialog (reuses .settings-overlay) ─────────────────── */
+.pr-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 85vw;
+  height: 85vh;
+  max-width: 1400px;
+  background: var(--elev);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 13px;
+  box-shadow: 0 30px 70px -20px var(--shadow);
+  overflow: hidden;
+  outline: none;
+}
+.pr-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.pr-header h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.pr-age {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--faint);
+}
+.pr-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.pr-tab,
+.pr-pane,
+.pr-open {
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.pr-tab {
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.pr-tab:hover {
+  color: var(--text);
+}
+.pr-tab.on {
+  background: var(--panel);
+  color: var(--text);
+}
+.pr-count {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.pr-closed {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.pr-error {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--red);
+  border-bottom: 1px solid var(--border);
+}
+.pr-error.stale {
+  color: var(--amber);
+}
+.pr-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(280px, 2fr) 3fr;
+  min-height: 0;
+}
+.pr-list {
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+}
+.pr-row {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+.pr-row:hover {
+  background: var(--panel);
+}
+.pr-row.sel {
+  background: var(--panel);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.pr-state {
+  flex: 0 0 auto;
+  padding-top: 2px;
+}
+.pr-row-main {
+  min-width: 0;
+}
+.pr-row-title {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-num {
+  color: var(--faint);
+}
+.pr-row-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 10.5px;
+}
+.pr-repo {
+  color: var(--dim);
+  margin-right: 2px;
+}
+.pr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border2);
+  color: var(--dim);
+  font-size: 10.5px;
+  line-height: 16px;
+}
+.pr-chip.good {
+  color: var(--accent);
+}
+.pr-chip.warn {
+  color: var(--amber);
+}
+.pr-chip.bad {
+  color: var(--red);
+}
+.pr-chip.pane {
+  gap: 4px;
+  color: var(--blue);
+}
+.pr-detail {
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+.pr-summary-title {
+  display: flex;
+  gap: 8px;
+}
+.pr-summary-title h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pr-meta {
+  margin: 6px 0 8px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.pr-meta code {
+  font-family: var(--code-font);
+}
+.pr-add {
+  color: var(--accent);
+}
+.pr-del {
+  color: var(--red);
+}
+.pr-detail h4 {
+  margin: 16px 0 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+.pr-reviewers li {
+  list-style: none;
+  font-size: 12px;
+  padding: 2px 0;
+}
+.pr-faint,
+.pr-empty {
+  font-size: 12px;
+  color: var(--faint);
+}
+.pr-empty {
+  padding: 16px;
+}
+.pr-panes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pr-pane,
+.pr-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--text);
+}
+.pr-pane:hover,
+.pr-open:hover {
+  background: var(--panel);
+}
+.pr-actions {
+  margin-top: 20px;
+}
+.pr-account {
+  color: var(--faint);
+  font-size: 11px;
+}
+.pr-accounts {
+  background: transparent;
+  color: var(--dim);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 11.5px;
+}
+.pr-as {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+/* Stack connectors: the agents tree's (shared line and curve), in a row whose icon sits
+   at the top (its centre: 8 padding + 2 + 7 = 17px down). */
+.pr-row {
+  position: relative;
+  --icon-y: 17px;
+}
+/* A PR checked out in a pane: its agent and status; "here" = the focused pane's branch. */
+.pr-chip.pane.here,
+.pr-pane.here {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border2));
+  color: var(--accent);
+}
+
+/* ── Pull requests: graph view (docs/design/PR_GRAPH.md) ─────────────
+   DOM cards over one SVG edge layer. No transitions or animated effects:
+   the dialog sits over WebGL terminals. */
+.pr-views {
+  display: flex;
+  margin-left: 8px;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.pr-view {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.pr-view + .pr-view {
+  border-left: 1px solid var(--border2);
+}
+.pr-view:hover {
+  color: var(--text);
+}
+.pr-view.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+.pr-graph {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+}
+.pr-graph-canvas {
+  position: relative;
+}
+.pr-gedges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.pr-gedges path {
+  fill: none;
+  stroke: var(--text);
+  stroke-opacity: 0.26;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.pr-gedges path.hot {
+  stroke: var(--accent);
+  stroke-opacity: 0.8;
+  stroke-width: 1.8;
+}
+.pr-gsep {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: var(--border);
+}
+.pr-glabel {
+  position: absolute;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+/* a node: an invisible button over the whole of it (opens it), its ↗ above that */
+.pr-groot,
+.pr-gcard {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 9px;
+  border: 1px solid var(--border2);
+  background: var(--elev);
+}
+.pr-gopen {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.pr-gopen:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.pr-groot {
+  background: color-mix(in srgb, var(--text) 4%, var(--elev));
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+}
+.pr-groot:hover,
+.pr-gcard:hover {
+  border-color: color-mix(in srgb, var(--text) 34%, transparent);
+}
+.pr-groot .pr-gopen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 30px 0 12px;
+}
+.pr-groot-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pr-groot-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--dim);
+}
+.pr-gext {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+}
+.pr-gext:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.pr-gcard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 10px 8px 11px;
+  background: color-mix(in srgb, var(--text) 3%, var(--elev));
+}
+.pr-gcard > :not(.pr-gopen):not(.pr-gext) {
+  pointer-events: none; /* (the card's button takes the click) */
+}
+.pr-gcard.tone-red {
+  background: color-mix(in srgb, var(--red) 13%, var(--elev));
+  border-color: color-mix(in srgb, var(--red) 55%, transparent);
+}
+.pr-gcard.tone-amber {
+  background: color-mix(in srgb, var(--amber) 13%, var(--elev));
+  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+}
+.pr-gcard.draft {
+  border-style: dashed;
+}
+.pr-gcard.draft:not(.tone-red):not(.tone-amber) {
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--text) 26%, transparent);
+}
+.pr-gcard.draft .pr-gtitle,
+.pr-gcard.done .pr-gtitle {
+  color: var(--dim);
+}
+.pr-gcard.done {
+  background: var(--panel);
+  border-color: var(--border);
+}
+.pr-gcard.here {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.pr-gcard.sel {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.pr-gline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 20px;
+}
+.pr-gline + .pr-gline {
+  padding-right: 0;
+}
+.pr-gstate {
+  display: flex;
+  flex: none;
+}
+.pr-gtitle,
+.pr-gbranch,
+.pr-gat-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.pr-gsub,
+.pr-gwhere {
+  font-size: 10.5px;
+  color: var(--dim);
+}
+.pr-gtick {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--bg);
+}
+.pr-gword {
+  flex: none;
+  font-weight: 500;
+}
+.tone-red .pr-gword {
+  color: var(--red);
+}
+.tone-amber .pr-gword {
+  color: var(--amber);
+}
+.pr-gbranch {
+  font-family: inherit;
+  color: var(--faint);
+}
+.pr-gcomments {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--dim);
+}
+.pr-gcomments.none {
+  color: var(--faint);
+}
+.pr-gat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text);
+}
+.pr-gnone {
+  color: var(--faint);
+}
+.pr-gtree {
+  color: var(--dim);
+}
+.pr-gprog {
+  margin-left: auto;
+  flex: none;
+  color: var(--dim);
+}
+.pr-gwhere .pr-chip.here {
+  margin-left: auto;
+  flex: none;
+}
+.pr-gprog + .pr-chip.here {
+  margin-left: 0;
+}
+/* the progress estimate: a thin bar along the card's bottom edge */
+.pr-gbar {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  overflow: hidden;
+  pointer-events: none;
+}
+.pr-gbar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.pr-gstub {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--border2);
+  border-radius: 13px;
+  background: var(--elev);
+  color: var(--dim);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.pr-gstub:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--text) 34%, transparent);
+}
+.pr-title-open {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.pr-check-list,
+.pr-commit-list {
+  margin: 4px 0 0;
+  padding: 0;
+}
+.pr-check-list li,
+.pr-commit-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  list-style: none;
+  font-size: 12px;
+}
+.pr-check-icon {
+  display: inline-flex;
+  color: var(--faint);
+}
+.pr-check-icon.good {
+  color: var(--accent);
+}
+.pr-check-icon.bad {
+  color: var(--red);
+}
+.pr-check-icon.warn {
+  color: var(--amber);
+}
+.pr-commit-list .pr-faint {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.pr-commit-headline,
+.pr-check-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-tree {
+  position: absolute;
+  pointer-events: none;
+}
+.pr-tree.elbow {
+  top: 0;
+  height: var(--icon-y);
+  width: 12px;
+  border-left: var(--tree-line);
+  border-bottom: var(--tree-line);
+  border-bottom-left-radius: var(--tree-radius);
+}
+.pr-tree.through {
+  top: var(--icon-y);
+  bottom: -1px; /* over the row's border, to the next row */
+  border-left: var(--tree-line);
+}
+.pr-tree.guide {
+  top: 0;
+  bottom: -1px;
+  border-left: var(--tree-line);
+}
+.pr-tree.spine {
+  top: calc(var(--icon-y) + 9px); /* from below the icon */
+  bottom: -1px;
+  border-left: var(--tree-line);
+}
+/* A status chip that acts (update branch, ready / draft): asks to confirm first */
+.pr-act {
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+  font-size: 10.5px;
+}
+.pr-act:hover,
+.pr-act:focus-visible {
+  border-color: currentColor;
+}
+.pr-branch {
+  margin: 6px 0 2px;
+}
+.pr-on {
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+  font-size: 10.5px;
+}
+.pr-ref {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.pr-ref + .pr-ref {
+  margin-left: 6px;
+}
+.pr-stack-line {
+  margin-top: 6px;
+}
+.pr-links {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.pr-links ul {
+  margin: 2px 0 0;
+  padding: 0;
+}
+.pr-links li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  list-style: none;
+  padding: 2px 0;
+}
+.pr-reviewers .pr-link {
+  vertical-align: middle;
+}
+.pr-request {
+  margin-top: 6px;
+}
+.pr-reply {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.pr-reply textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pr-reply textarea:focus {
+  border-color: var(--accent);
+}
+.pr-reply-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pr-open.good {
+  color: var(--accent);
+}
+.pr-open.bad {
+  color: var(--red);
+}
+.pr-open:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pr-open:disabled:hover {
+  background: transparent;
+}
+.pr-picker {
+  margin-top: 6px;
+  max-width: 420px;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.pr-picker-head {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+.pr-picker-head input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.pr-picker > .pr-faint,
+.pr-picker > .pr-error {
+  padding: 6px 10px;
+}
+.pr-picker-list {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+.pr-cand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  list-style: none;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pr-picker-list.stale {
+  opacity: 0.6;
+}
+.pr-cand.sel {
+  background: var(--panel);
+}
+.pr-cand.off {
+  cursor: default;
+  color: var(--dim);
+}
+.pr-cand .pr-faint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-loading {
+  margin-top: 16px;
+}
+/* A PR's body or comment (markdown-block.tsx): the markdown view, sized for the dialog. */
+.md-view.md-compact {
+  max-width: none;
+  margin: 0;
+  padding: 2px 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.md-compact :is(p, ul, ol, pre, table, blockquote, details) {
+  margin: 0 0 8px;
+}
+.md-compact > :last-child {
+  margin-bottom: 0;
+}
+.md-compact :is(h1, h2, h3, h4, h5, h6) {
+  margin: 14px 0 8px;
+}
+.md-compact h1 {
+  font-size: 1.4em;
+}
+.md-compact h2 {
+  font-size: 1.25em;
+}
+.md-compact h3 {
+  font-size: 1.1em;
+}
+.md-compact pre code {
+  font-size: 11.5px;
+}
+.md-compact :is(.md-pending, .md-plain) {
+  white-space: pre-wrap;
+}
+.md-compact .md-pending {
+  color: var(--dim);
+}
+.pr-faint a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.pr-hunk {
+  margin: 6px 0;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-family: var(--code-font);
+  font-size: 11.5px;
+  overflow-x: auto;
+}
+.pr-hunk .add {
+  color: var(--accent);
+}
+.pr-hunk .del {
+  color: var(--red);
+}
+.pr-comment {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.pr-comment-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.pr-link {
+  background: transparent;
+  border: 0;
+  color: var(--dim);
+  cursor: pointer;
+  padding: 2px;
+}
+.pr-link:hover {
+  color: var(--text);
+}
+.pr-file {
+  margin: 10px 0;
+}
+.pr-file-path code {
+  font-family: var(--code-font);
+  font-size: 11.5px;
+  color: var(--text);
+}
+.pr-thread {
+  margin: 6px 0 6px 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border2);
+}
+.pr-thread.done {
+  opacity: 0.7;
+}
+.pr-thread summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--dim);
+  cursor: pointer;
+}
+/* The merge box: the repo's ways to merge, then a confirm step */
+.pr-merge {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+  font-size: 12px;
+}
+.pr-merge .pr-error {
+  flex-basis: 100%;
+}
+.pr-merge .pr-warn {
+  color: var(--amber);
+}
+.pr-merged {
+  color: var(--blue);
+}
+/* Your own name (any of gh's accounts) in comments and reviewers */
+.pr-you {
+  color: var(--blue); /* (not green: that's "approved" beside it) */
+}
+/* A repo's name (opens it on GitHub) and branch names (a click copies) in the PR dialog */
+.pr-repo-link,
+.pr-branch {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--dim);
+  cursor: pointer;
+}
+.pr-repo-link:hover,
+.pr-branch:hover code {
+  text-decoration: underline;
+}
+.pr-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+/* (no room kept for the icon: shown on hover, or once copied) */
+.pr-branch svg {
+  display: none;
+  color: var(--dim);
+}
+.pr-branch:hover svg,
+.pr-branch:focus-visible svg,
+.pr-branch.copied svg {
+  display: inline;
+}
+.pr-branch.copied svg {
+  color: var(--accent);
+}
+/* The close / reopen icon at the end of a PR's status line */
+.pr-state-act {
+  padding: 2px;
+  color: var(--dim);
+}
+.pr-state-act.close:hover {
+  color: var(--red);
+}
+.pr-state-act.reopen:hover {
+  color: var(--accent);
+}
+/* PRs closed from the dialog lately: each with a reopen (the lists drop them at once) */
+.pr-closed-banner {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.pr-closed-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.pr-closed-item > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-closed-item .pr-merge {
+  margin: 0;
+}
+.pr-closed-dismiss {
+  margin-left: auto;
+  color: var(--dim);
+}
+/* A PR's labels: chips in their own colours (tinted for the theme); a click opens them on GitHub */
+.pr-label {
+  display: inline-block; /* (the ellipsis needs a block) */
+  font-family: inherit;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-row .pr-label {
+  max-width: 18ch; /* (a row: long names cut; the detail shows them whole) */
+}
+.pr-label:hover {
+  text-decoration: underline;
+}
+.pr-label-more {
+  color: var(--dim);
+}
+
+/* ── Path box completion (path-input.tsx) ── */
+.root-input-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+}
+.path-suggest {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  right: 0;
+  z-index: 41;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--elev);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--shadow) 80%, transparent);
+  padding: 3px;
+  font-size: 11.5px;
+}
+.path-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--dim);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.path-suggest-item b {
+  color: var(--text);
+  font-weight: 600;
+}
+.path-suggest-item:hover {
+  background: var(--panel);
+}
+.path-suggest-item.sel {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+}
+.path-suggest-icon {
+  flex: 0 0 auto;
+  color: var(--blue); /* the folder icon everywhere (tree, sidebar) */
+}
+.path-suggest-more {
+  padding: 4px 8px;
+  color: var(--faint);
+}
+
+/* ── View tabs (docs/design/FLEET_GRAPH.md): after the terminal tabs, not in their drag list ── */
+.view-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.view-tab-icon {
+  flex: none;
+  color: var(--dim);
+}
+.view-tab.active .view-tab-icon {
+  color: var(--text);
+}
+.fleet-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  background: var(--elev);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.fleet-btn:hover {
+  background: var(--bg);
+}
+.fleet-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.fleet-view {
+  height: 100%;
+  display: flex;
+  outline: none;
+  background: var(--bg);
+}
+.fleet-graph {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fleet-edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fleet-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: clip; /* the camera pans the layer: no scrolling at all, not even focus's (fleet-view) */
+  cursor: grab;
+  touch-action: none;
+  user-select: none; /* a drag pans, it never selects the cards' text */
+  outline: none;
+}
+.fleet-viewport:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.fleet-viewport.panning {
+  cursor: grabbing;
+}
+.fleet-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0; /* (the zoom scales about the world's origin) */
+  /* (no will-change: with it, a zoomed layer is a stretched bitmap of its 100%, blurry) */
+}
+/* Zoom out | level | in, at the graph's bottom left. */
+.fleet-zoom {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 2px 8px -3px var(--shadow);
+}
+.fleet-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.fleet-zoom-btn:hover:not(:disabled) {
+  background: var(--border2);
+  color: var(--text);
+}
+.fleet-zoom-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fleet-zoom-level {
+  min-width: 44px;
+}
+.fleet-view .one {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.fleet-view .faint {
+  color: var(--faint);
+}
+.fleet-view .dim {
+  color: var(--dim);
+}
+.fleet-view .warn {
+  color: var(--amber);
+}
+.fleet-view .ok {
+  color: var(--accent);
+}
+.fleet-view .done {
+  color: var(--blue);
+}
+.fleet-root {
+  position: absolute;
+  border: none;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--text) 5%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--text) 14%, transparent);
+}
+.fleet-root.sel,
+.fleet-root:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.fleet-root-label {
+  position: absolute;
+  width: 240px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--dim);
+  pointer-events: none;
+}
+.fleet-card {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: left;
+  /* (a small, still shadow: cheap to paint as cards move) */
+  box-shadow: 0 2px 8px -3px var(--shadow);
+}
+/* A tinted card stays opaque: the edges behind it never show through. */
+.fleet-pr.amber {
+  border-color: color-mix(in srgb, var(--amber) 60%, transparent);
+  background: color-mix(in srgb, var(--amber) 9%, var(--panel));
+}
+.fleet-pr.red {
+  border-color: color-mix(in srgb, var(--red) 60%, transparent);
+  background: color-mix(in srgb, var(--red) 9%, var(--panel));
+}
+.fleet-pr.draft {
+  border-style: dashed;
+}
+/* A status word stays on one line: the title beside it gives way. */
+.fleet-panel-row .fleet-st {
+  flex: none;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.fleet-panel-row .one {
+  min-width: 0;
+}
+.fleet-st.amber {
+  color: var(--amber);
+}
+.fleet-st.red {
+  color: var(--red);
+}
+.fleet-st.ok {
+  color: var(--accent);
+}
+.fleet-link {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px;
+  background: none;
+  border: none;
+  color: var(--faint);
+  cursor: pointer;
+}
+.fleet-link:hover {
+  color: var(--text);
+}
+.fleet-pr .one:first-child {
+  padding-right: 14px;
+}
+.fleet-branch,
+.fleet-sub {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  border-style: dashed;
+  border-radius: 999px;
+  color: var(--dim);
+}
+.fleet-sub {
+  font-size: 11px;
+  padding: 0 10px;
+}
+.fleet-agent {
+  cursor: pointer;
+  border-radius: 10px;
+}
+/* Its session's colour (as its box in the agents panel), mixed in: still opaque. */
+.fleet-agent.tinted {
+  background: color-mix(in srgb, var(--row-hue) 9%, var(--panel));
+}
+.fleet-agent.tinted.idle {
+  background: color-mix(in srgb, var(--row-hue) 5%, var(--panel));
+}
+.fleet-agent.waiting {
+  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+}
+.fleet-agent.idle {
+  /* (dimmed by its colour, not see-through: the edges behind it stay hidden) */
+  color: var(--dim);
+}
+.fleet-agent.sel,
+.fleet-agent:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  outline: none;
+}
+.fleet-kind {
+  vertical-align: -2px;
+  display: inline-flex;
+  flex: none;
+}
+.fleet-pr-icon {
+  display: inline-flex;
+  vertical-align: -2px;
+  color: var(--accent); /* an open PR, as GitHub colours it */
+}
+.fleet-pr-icon.draft {
+  color: var(--faint);
+}
+.fleet-unpin {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fleet-dock {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 24px;
+  padding: 8px 190px 8px 20px; /* (its right end clear of the Graph | Inventory switch) */
+  overflow-x: auto; /* one strip: it scrolls sideways, never grows over the graph */
+  scrollbar-width: thin;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+.fleet-dock-repo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fleet-dock-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+}
+.fleet-counts {
+  display: inline-flex;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--faint);
+}
+.fleet-panel {
+  flex: 0 0 320px;
+  box-sizing: border-box;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 12px;
+}
+.fleet-panel h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.fleet-panel h3 {
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.fleet-panel .btn {
+  align-self: flex-start;
+}
+.fleet-back {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.fleet-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fleet-pick,
+.fleet-repo-row {
+  padding: 6px 8px;
+  margin: 0 -8px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.fleet-repo-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--elev);
+  border: 1px solid var(--border);
+}
+.fleet-pick:hover,
+.fleet-repo-row:hover {
+  background: var(--elev);
+}
+.fleet-facts {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 4px 8px;
+  margin: 4px 0 0;
+}
+.fleet-facts dt {
+  color: var(--faint);
+}
+.fleet-facts dd {
+  margin: 0;
+  min-width: 0;
+}
+/* The agent panel's context: a label row, then a bar of how full the window is. */
+.fleet-context {
+  margin: 12px 0 4px;
+}
+.fleet-context-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.fleet-meter {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--elev);
+  overflow: hidden;
+}
+.fleet-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--dim);
+}
+.fleet-meter > span.warn {
+  background: var(--amber);
+}
+.fleet-meter > span.bad {
+  background: var(--red);
+}
+/* An agent card's third line: folder, context, model. */
+.fleet-facts-line {
+  font-size: 11px;
+}
+.fleet-hint {
+  margin-top: auto;
+  font-size: 11px;
+}
+.fleet-empty {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fleet-empty p {
+  margin: 10px 0 0;
+  max-width: 340px;
+  text-align: center;
+  line-height: 1.5;
+}
+.fleet-empty > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* The open repo's circle glows faintly into the graph. */
+.fleet-root.open {
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--text) 5%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--text) 14%, transparent),
+    0 0 0 16px color-mix(in srgb, var(--text) 3%, transparent),
+    0 0 90px 40px color-mix(in srgb, var(--text) 7%, transparent);
+}
+/* (on a light background a 7% haze doesn't show: stronger) */
+html[data-scheme="light"] .fleet-root.open {
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--text) 8%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--text) 22%, transparent),
+    0 0 0 16px color-mix(in srgb, var(--text) 6%, transparent),
+    0 0 90px 40px color-mix(in srgb, var(--text) 14%, transparent);
+}
+/* A session's MCP servers and skills in the panel. */
+.fleet-tools-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fleet-tools-head .faint {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.fleet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fleet-chip {
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  line-height: 17px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fleet-chip.bad {
+  border-color: color-mix(in srgb, var(--red) 55%, transparent);
+  color: var(--red);
+}
+.fleet-chip.unused {
+  border-style: dashed;
+  color: var(--dim);
+}
+/* The Fleet view's Graph | Inventory switch, the inventory over the graph, a picked row's mark. */
+.fleet-modes {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.fleet-window {
+  border: none;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.fleet-window.on {
+  background: var(--border2);
+  color: var(--text);
+}
+.fleet-inventory {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: auto;
+  background: var(--bg);
+  padding: 14px 20px 24px;
+}
+.fleet-windows {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding-right: 170px; /* (clear of the switch) */
+}
+.fleet-windows .faint {
+  margin-left: 10px;
+  font-size: 12px;
+}
+.fleet-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+}
+.fleet-column h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.fleet-column h3 {
+  margin: 14px 0 6px;
+}
+.fleet-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fleet-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+.fleet-row .one {
+  min-width: 0;
+}
+.fleet-row .faint {
+  flex: none;
+  white-space: nowrap;
+}
+button.fleet-row:not(:disabled) {
+  cursor: pointer;
+}
+button.fleet-row:not(:disabled):hover {
+  background: var(--border2);
+}
+.fleet-row.bad {
+  color: var(--red);
+}
+.fleet-row.unused {
+  color: var(--dim);
+}
+.fleet-more {
+  border: none;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.fleet-marked {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 240px); /* (clear of the Unpin button at the bottom right) */
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 12px;
+}
+.fleet-card.marked {
+  /* (an outline: the selection and focus rings, box shadows, still show) */
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.rightpanel[hidden] {
+  display: none;
+}
+.fleet-panel-host {
+  display: contents; /* (only there to make the panel inert under the inventory) */
+}
+.fleet-inventory-host[hidden] {
+  display: none;
+}
