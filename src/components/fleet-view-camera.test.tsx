@@ -183,8 +183,10 @@ describe("FleetView: camera, edges, panel", () => {
     stubCanvas()
     seed()
     render(<FleetView />)
-    // All repos: a row opens one.
-    fireEvent.click(await screen.findByRole("button", { name: /^o\/b/ }))
+    // Nothing open: who needs you (o/b's agent asks to run Bash). A tile opens its repo.
+    expect(await screen.findByText("Wants to use Bash")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Open session" })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole("button", { name: "Open o/b" }))
     expect(await screen.findByRole("heading", { name: "o/b" })).toBeInTheDocument()
     // The dock: the other repo opens from it.
     fireEvent.click(await screen.findByTitle("Open o/r"))
@@ -205,7 +207,7 @@ describe("FleetView: camera, edges, panel", () => {
     fireEvent.click(screen.getByRole("button", { name: /← o\/r/ }))
     await screen.findByRole("heading", { name: "o/r" })
     fireEvent.click(screen.getByRole("button", { name: "← all repos" }))
-    await waitFor(() => expect(screen.getByText("Repos · 2")).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText("Wants to use Bash")).toBeInTheDocument())
   })
 
   it("dragging a card pins it there (its click doesn't fire); Unpin lets it go", async () => {
@@ -241,18 +243,56 @@ describe("FleetView: camera, edges, panel", () => {
     seed()
     render(<FleetView />)
     await screen.findByRole("button", { name: "Open o/r" })
-    fireEvent.click(screen.getByRole("button", { name: "Inventory" }))
+    fireEvent.click(screen.getByRole("button", { name: "List" }))
     // Live: the open session's MCP server (seeded: notion, 3 calls).
     fireEvent.click(await screen.findByRole("button", { name: /^notion/ }))
     expect(await screen.findByText(/1 session used/)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Graph" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "true")
     await frame()
     expect(document.querySelectorAll(".fleet-card.marked").length).toBe(1)
     fireEvent.click(screen.getByRole("button", { name: "Clear" }))
     expect(screen.queryByText(/1 session used/)).toBeNull()
     // Back to the inventory and to the graph again by its switch.
-    fireEvent.click(screen.getByRole("button", { name: "Inventory" }))
-    fireEvent.click(screen.getByRole("button", { name: "Graph" }))
+    fireEvent.click(screen.getByRole("button", { name: "List" }))
+    fireEvent.click(screen.getByRole("button", { name: "Map" }))
     expect(viewport()).not.toHaveAttribute("inert")
+  })
+
+  it("the Map page: counts, chips that filter the tiles, the bell and Open session", async () => {
+    stubCanvas()
+    seed()
+    render(<FleetView />)
+    await screen.findByRole("button", { name: "Open o/b" })
+    expect(screen.getByText("2 projects with agents · 2 sessions")).toBeInTheDocument()
+    // Needs you: o/b only; working: o/r only.
+    fireEvent.click(screen.getByRole("button", { name: "Needs you 1" }))
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Open o/r" })).toBeNull())
+    expect(screen.getByRole("button", { name: "Open o/b" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Idle 0" }))
+    expect(await screen.findByText("No project matches this filter.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "All" }))
+    await screen.findByRole("button", { name: "Open o/r" })
+    // Open session: that pane, the Map left.
+    const focus = vi.spyOn(useStore.getState(), "focusSession")
+    const show = vi.spyOn(useStore.getState(), "showTerminals")
+    fireEvent.click(screen.getByRole("button", { name: "Open session" }))
+    expect(focus).toHaveBeenCalledWith("p2")
+    expect(show).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: /^Open the next agent that needs you/ }))
+    expect(focus).toHaveBeenCalledTimes(2)
+  })
+
+  it("Fit to screen zooms out to show the whole view", async () => {
+    stubCanvas()
+    seed()
+    render(<FleetView />)
+    fireEvent.click(await screen.findByRole("button", { name: "Open o/r" }))
+    await screen.findAllByText("PR 7")
+    Object.defineProperty(viewport(), "clientWidth", { value: 400, configurable: true })
+    Object.defineProperty(viewport(), "clientHeight", { value: 300, configurable: true })
+    fireEvent.click(screen.getByRole("button", { name: "Fit to screen" }))
+    await frame()
+    const level = screen.getByRole("button", { name: "Zoom to 100%" }).textContent!
+    expect(parseInt(level)).toBeLessThan(100)
   })
 })

@@ -106,3 +106,18 @@ export function keyZoom(
   if (e.key === "0") return 1
   return null
 }
+
+/** The camera and zoom that show a whole box in a view (`margin` px round it), never above 100%. */
+export function fitView(
+  box: { x0: number; y0: number; x1: number; y1: number },
+  view: { w: number; h: number },
+  margin = 32,
+): { cam: { x: number; y: number }; zoom: number } {
+  const bw = Math.max(1, box.x1 - box.x0)
+  const bh = Math.max(1, box.y1 - box.y0)
+  const fit = Math.min((view.w - margin * 2) / bw, (view.h - margin * 2) / bh, 1)
+  return {
+    cam: { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 },
+    zoom: clampZoom(Math.max(ZOOM_MIN, fit)),
+  }
+}
