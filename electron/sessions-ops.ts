@@ -163,8 +163,10 @@ export class SessionsOps {
     const key = lead ? `${lead.agent}:${lead.sessionId}:${lead.files.join("|")}` : ""
     let c = this.chats.get(pane)
     if (c && c.key !== key) {
-      c.reader.close()
+      const old = c
       this.chats.delete(pane)
+      // (after any read still running on it: a reader closed mid-read throws for every caller)
+      void (old.reading ?? Promise.resolve()).finally(() => old.reader.close())
       c = undefined
     }
     if (!lead) {

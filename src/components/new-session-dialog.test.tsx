@@ -132,6 +132,19 @@ describe("NewSessionDialog", () => {
     expect(screen.queryByLabelText("First message")).toBeNull() // still Terminal
   })
 
+  it("a listed project whose folder is gone: an error, nothing started", async () => {
+    vi.mocked(ipc.pathIsDir).mockResolvedValueOnce(false)
+    openNewSession()
+    render(<NewSessionDialog />)
+    await screen.findByRole("dialog")
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
+    fireEvent.click(screen.getByLabelText(/The project folder/))
+    const tabs = st().tabs.length
+    fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("There's no folder at /w/shop")
+    expect(st().tabs).toHaveLength(tabs)
+  })
+
   it("a plain terminal: no agent typed, no first message asked", async () => {
     openNewSession()
     render(<NewSessionDialog />)

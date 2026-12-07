@@ -156,7 +156,9 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
     // (a typed folder: absolute, `~` and relative ones against home, and a folder, not a file —
     // the spawn would otherwise fall back to home without a word)
     let cwd = isRepo ? project.trim() : absoluteFolder(project.trim(), home)
-    const isDir = isRepo || (await ipc.pathIsDir(cwd).catch(() => false))
+    // (a listed project too: the list is taken as the dialog opens, and a spawn in a folder
+    // that's gone falls back to home without a word)
+    const isDir = await ipc.pathIsDir(cwd).catch(() => false)
     if (cancelled.current) return
     if (!isDir) {
       setBusy(false)

@@ -12,6 +12,7 @@ vi.mock("../terminal/terminal-manager", () => ({
     bracketedPaste: () => true,
     focus: vi.fn(),
     shellAtPrompt: vi.fn(() => false),
+    shellIntegrated: vi.fn(() => true),
     screenLines: vi.fn((): string[] | undefined => undefined),
   },
 }))
@@ -139,6 +140,33 @@ describe("ChatView", () => {
     expect(await screen.findByText(/Not sent/)).toBeInTheDocument()
     vi.mocked(TerminalManager.screenLines).mockReturnValue(undefined)
     vi.useRealTimers()
+  })
+
+  it("a shell without integration: sent only when the screen plainly shows the agent", async () => {
+    vi.mocked(TerminalManager.shellIntegrated).mockReturnValue(false)
+    vi.mocked(ipc.chatRead).mockResolvedValue(null)
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    const box = await screen.findByLabelText("Message Claude")
+    fireEvent.change(box, { target: { value: "go on" } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    expect(ipc.ptyWrite).not.toHaveBeenCalled() // a screen it can't read: nothing typed
+    vi.mocked(TerminalManager.screenLines).mockReturnValue([
+      "❯ ",
+      "  ⏸ manual mode on · ? for shortcuts",
+    ])
+    fireEvent.keyDown(box, { key: "Enter" })
+    expect(ipc.ptyWrite).toHaveBeenCalledWith("p1", "\x1b[200~go on\x1b[201~")
+    vi.mocked(TerminalManager.shellIntegrated).mockReturnValue(true)
+    vi.mocked(TerminalManager.screenLines).mockReturnValue(undefined)
+  })
+
+  it("a message starting with ! goes as text (a space before it), not an agent's shell mode", async () => {
+    vi.mocked(ipc.chatRead).mockResolvedValue(null)
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    const box = await screen.findByLabelText("Message Claude")
+    fireEvent.change(box, { target: { value: "!! careful with prod" } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    expect(ipc.ptyWrite).toHaveBeenCalledWith("p1", "\x1b[200~ !! careful with prod\x1b[201~")
   })
 
   it("a link in a reply opens in the system's browser", async () => {

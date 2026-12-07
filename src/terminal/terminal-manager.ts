@@ -1512,6 +1512,11 @@ export const TerminalManager = {
     return !!f && f.integrated === true && !!f.seenPrompt && !f.cmdRunning
   },
 
+  /** The terminal's shell runs hexmap's integration (its prompt and commands are known). */
+  shellIntegrated(id: string): boolean {
+    return entries.get(id)?.flow.integrated === true
+  },
+
   /** Did the terminal's program turn on bracketed paste? (How a remote message is typed.) */
   bracketedPaste(id: string): boolean | undefined {
     return entries.get(id)?.term.modes.bracketedPasteMode

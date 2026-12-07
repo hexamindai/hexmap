@@ -156,3 +156,18 @@ export function asksSomething(node: {
   if (n.type === "idle_prompt" || n.type === "auth_success") return false
   return !(!n.type && IDLE_NOTICE.test(n.message ?? ""))
 }
+
+/** How the agents' terminal screens read (Claude Code 2.1, Codex 0.167, OpenCode: real captures,
+ *  src/lib/tui-dialog.test.ts). The neutral reader is src/lib/tui-dialog.ts. */
+export const AGENT_SCREENS = {
+  // a selection dialog's key hints, its last line: Claude's "Enter to confirm · Esc to cancel",
+  // "Enter to select · …", "Esc to cancel · Tab to amend"; Codex's "enter confirm · esc skip",
+  // "Press enter to confirm or esc to cancel"; OpenCode's "⇆ select  enter confirm"
+  dialogHints:
+    /\b(?:enter(?: to)? (?:confirm|select|submit)|esc(?: to)? (?:cancel|exit|skip|go back))\b/i,
+  // the hints that end only a choice (OpenCode puts its choices on that very line)
+  pickHint: /\benter(?: to)? (?:confirm|select|submit)\b/i,
+  // the agent at its prompt or working: Claude's "? for shortcuts" / "shift+tab to cycle" and
+  // "esc to interrupt", Codex's "? for shortcuts", OpenCode's "esc interrupt … ctrl+p commands"
+  ready: /\?\s*for shortcuts|shift\+tab to cycle|\besc(?: to)? interrupt\b|ctrl\+p commands/i,
+}

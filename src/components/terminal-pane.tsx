@@ -403,7 +403,8 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           e.preventDefault()
           const sel = window.getSelection()?.toString() ?? ""
           const box = (e.target as HTMLElement).closest<HTMLTextAreaElement>("[data-chat-input]")
-          if (sel || box) setChatMenu({ x: e.clientX, y: e.clientY, text: sel, box })
+          if (sel || (box && !box.disabled))
+            setChatMenu({ x: e.clientX, y: e.clientY, text: sel, box })
           return
         }
         openMenu(e)

@@ -28,6 +28,13 @@ import {
   XCircle,
 } from "./icons"
 
+/** The agent may not be the one reading input any more (its shell is, or can't be told apart). */
+const agentGone = (id: string): boolean => {
+  if (TerminalManager.shellAtPrompt(id)) return true
+  if (TerminalManager.shellIntegrated(id)) return false
+  return screenState(id) !== "ready"
+}
+
 /** What the agent's terminal shows at its bottom: a dialog, plainly its prompt / work, or neither. */
 const screenState = (id: string): "dialog" | "ready" | "unknown" => {
   const lines = TerminalManager.screenLines(id)
@@ -147,21 +154,26 @@ export function ChatView({
       return false
     }
     // The shell is at its own prompt (the agent has exited): the text would run as a command.
-    if (TerminalManager.shellAtPrompt(sessionId)) {
+    // Without hexmap's integration (fish, a failed one) that's unknown: the screen must plainly
+    // show the agent then (its own footer), or nothing is typed.
+    if (agentGone(sessionId)) {
       setNote(`${label} isn't running in this terminal any more: nothing was sent.`)
       return false
     }
     setNote("")
+    // (a leading "!" switches Claude, Codex and OpenCode to running a shell command: a space
+    // in front keeps it the message it reads as)
+    const text2 = msg.startsWith("!") ? ` ${msg}` : msg
     const paste = TerminalManager.bracketedPaste(sessionId) ?? false
     // (not pasted: each newline would be an Enter, so the message goes as one line)
     ipc.ptyWrite(
       sessionId,
-      paste ? `\x1b[200~${msg}\x1b[201~` : msg.replace(/\n+/g, " ").replace(/\t/g, "  "),
+      paste ? `\x1b[200~${text2}\x1b[201~` : text2.replace(/\n+/g, " ").replace(/\t/g, "  "),
     )
     // Enter on its own, a moment later (a TUI reads a pasted block before its Enter); checked
     // again then: a dialog that came up meanwhile would take that Enter as its answer.
     setTimeout(() => {
-      if (screenState(sessionId) === "dialog" || TerminalManager.shellAtPrompt(sessionId)) {
+      if (screenState(sessionId) === "dialog" || agentGone(sessionId)) {
         setScreen("dialog")
         setNote(
           `Not sent: ${label} started asking something. Your text is in its input; answer first.`,

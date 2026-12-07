@@ -3,6 +3,7 @@
 // remote control (electron/agents/answers.ts) and the chat view, which never types while one
 // is showing. Pure.
 import type { Dialog, DialogOption } from "./remote-protocol"
+import { AGENT_SCREENS as SCREEN } from "./agent-kinds"
 
 // "❯ 1. Yes", "  2. Yes, and don't ask again for …", "› 3. No, and tell Codex …"
 const OPTION = /^\s*(?:[❯›>▶▸]\s*)?([1-9])\.\s+(.+?)\s*$/
@@ -110,8 +111,7 @@ export const parseDialog = (lines: string[]): Dialog | null => scan(lines)?.dial
 // select · ↑/↓ to navigate · Esc to cancel", "Esc to cancel · Tab to amend", Codex's "enter
 // confirm · esc skip" and "Press enter to confirm or esc to cancel"). Not a working
 // agent's "esc to interrupt", nor an idle input box's status line ("? for shortcuts").
-const HINTS =
-  /\b(?:enter(?: to)? (?:confirm|select|submit)|esc(?: to)? (?:cancel|exit|skip|go back))\b/i
+const HINTS = SCREEN.dialogHints
 // The cursor on a choice: "❯ No, exit", "❯ 1. Red", "› 2. …"
 const CURSOR = /^\s*[❯›▶▸]\s+\S/
 
@@ -127,7 +127,7 @@ export const dialogAtBottom = (lines: string[]): Dialog | null => {
   if (end < 0 || !HINTS.test(clean[end]!)) return null
   // "enter confirm / select" ends only a choice (OpenCode puts its choices on that line, no cursor);
   // "esc cancel" alone needs a cursor on a choice above it.
-  const picks = /\benter(?: to)? (?:confirm|select|submit)\b/i.test(clean[end]!)
+  const picks = SCREEN.pickHint.test(clean[end]!)
   for (let k = picks ? end : end - 1; k >= 0 && k >= end - 30; k--) {
     if (picks || CURSOR.test(clean[k]!)) {
       let question = ""
@@ -146,7 +146,7 @@ export const dialogAtBottom = (lines: string[]): Dialog | null => {
 // "shift+tab to cycle" mode line and "esc to interrupt" spinner, Codex's "? for shortcuts",
 // OpenCode's "esc interrupt … ctrl+p commands". Its last lines only (OpenCode keeps that line
 // above a permission box, so higher up it says nothing).
-const READY = /\?\s*for shortcuts|shift\+tab to cycle|\besc(?: to)? interrupt\b|ctrl\+p commands/i
+const READY = SCREEN.ready
 
 /** The agent's screen plainly shows it at its prompt or working, with no dialog at the bottom. */
 export function agentReady(lines: string[]): boolean {

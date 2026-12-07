@@ -160,6 +160,16 @@ tab is the first tab.
     origin/master before HEAD; a GIT_SSH wrapper is left alone; ⌘F doesn't search a terminal
     under its chat.
 
+- **Round 10** (3 severe by the rule "rare, but its outcome is 1", 1 important, 2 nits):
+  - Severe, fixed: every New session folder is checked before the spawn (a listed project's
+    too: gone, the spawn would fall back to home); without hexmap's shell integration (fish, a
+    failed one) the chat sends only when the screen plainly shows the agent; a message starting
+    with "!" gets a space before it (Claude, Codex and OpenCode run a leading "!" as a shell
+    command; not checked whether pasted text triggers it, the space is harmless either way).
+  - Fixed: a replaced reader closes after its running read; no empty right-click menu; the
+    agents' screen patterns (dialog hints, ready footers) live in `agent-kinds.ts`
+    (`AGENT_SCREENS`), `tui-dialog.ts` stays neutral.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux
