@@ -6161,3 +6161,24 @@ button.fleet-row:not(:disabled):hover {
 .session-head[draggable="true"] {
   cursor: grab;
 }
+
+/* one right-hand column in the sidebar: counts, dots and header icons share its centre */
+.side-project-name,
+.side-session {
+  padding-right: 10px;
+}
+.side-count,
+.side-dot {
+  box-sizing: content-box;
+}
+.side-count {
+  width: 18px;
+  text-align: center;
+}
+.side-dot {
+  margin: 0 5.5px; /* a 7px dot centred in the same 18px slot */
+}
+.side-head,
+.sidebar .remote-head {
+  padding-right: 6px; /* a 26px icon centred on that slot */
+}
