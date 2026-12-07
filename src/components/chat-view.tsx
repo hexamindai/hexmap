@@ -7,6 +7,7 @@ import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { chatMarkdown } from "../lib/chat-markdown"
 import { foldChat, foldLabel, type ChatRow } from "../lib/chat-fold"
+import { dialogAtBottom } from "../lib/tui-dialog"
 import type { ChatItem } from "../lib/remote-chat"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
 import { agentInfo, asksSomething, toolKind, type ToolKind } from "../lib/agent-kinds"
@@ -26,6 +27,12 @@ import {
   Warning,
   XCircle,
 } from "./icons"
+
+/** The agent's terminal shows a numbered dialog at its bottom (a question, a prompt, a picker). */
+const dialogShown = (id: string) => {
+  const lines = TerminalManager.screenLines(id)
+  return !!lines && !!dialogAtBottom(lines)
+}
 
 const POLL_MS = 1200 // while on screen: the worker reads only what's new
 const RELEASE_MS = 30_000 // a chat gone this long: the worker drops its reader
@@ -51,7 +58,10 @@ export function ChatView({
     const lead = paneLeads(s.agents)[sessionId]
     return !!lead && asksSomething(lead)
   })
-  const waiting = asking
+  // …or a dialog its terminal shows that no hook told of (a trust prompt, a picker, a question
+  // a hook came late for): read from the screen on each poll, and again at Send.
+  const [screenAsks, setScreenAsks] = useState(false)
+  const waiting = asking || screenAsks
   const [note, setNote] = useState("")
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -63,6 +73,7 @@ export function ChatView({
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
       if (document.visibilityState === "visible") {
+        setScreenAsks(dialogShown(sessionId))
         const r = await ipc.chatRead(sessionId, known.current).catch(() => "error" as const)
         if (!live) return
         // (a slow or failed read isn't "no conversation": keep what's shown, or "Reading…")
@@ -126,6 +137,11 @@ export function ChatView({
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "") // (no ESC, ^C, paste ends)
       .trim()
     if (!msg || waiting) return false
+    // (the screen right now: a dialog that came up since the last poll gets nothing typed in)
+    if (dialogShown(sessionId)) {
+      setScreenAsks(true)
+      return false
+    }
     // The shell is at its own prompt (the agent has exited): the text would run as a command.
     if (TerminalManager.shellAtPrompt(sessionId)) {
       setNote(`${label} isn't running in this terminal any more: nothing was sent.`)

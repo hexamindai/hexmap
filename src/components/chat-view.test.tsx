@@ -11,6 +11,7 @@ vi.mock("../terminal/terminal-manager", () => ({
     bracketedPaste: () => true,
     focus: vi.fn(),
     shellAtPrompt: vi.fn(() => false),
+    screenLines: vi.fn((): string[] | undefined => undefined),
   },
 }))
 
@@ -65,6 +66,22 @@ describe("ChatView", () => {
     expect(ipc.ptyWrite).not.toHaveBeenCalled()
     expect(screen.getByRole("status")).toHaveTextContent("isn't running in this terminal")
     expect(box).toHaveValue("rm -rf build") // kept, to send once it's back
+  })
+
+  it("a dialog on the agent's screen (no hook told of it): the composer waits, nothing is sent", async () => {
+    vi.mocked(TerminalManager.screenLines).mockReturnValue([
+      " Do you trust the files in this folder?",
+      " ❯ 1. Yes, proceed",
+      "   2. No, exit",
+      "",
+      " Enter to confirm · Esc to exit",
+    ])
+    vi.mocked(ipc.chatRead).mockResolvedValue(null)
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    const box = await screen.findByLabelText("Message Claude")
+    await waitFor(() => expect(box).toBeDisabled())
+    expect(screen.getByText(/is waiting for you/)).toBeInTheDocument()
+    vi.mocked(TerminalManager.screenLines).mockReturnValue(undefined)
   })
 
   it("a link in a reply opens in the system's browser", async () => {

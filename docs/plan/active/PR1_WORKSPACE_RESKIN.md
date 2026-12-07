@@ -127,6 +127,24 @@ tab is the first tab.
     command (BatchMode added to it); a branch-name error says what really failed; readers unread
     for 5 min are dropped in the worker; `SessionsOps.chat` has tests; a stale docstring.
 
+- **Dialog guard** (round 9 stopped to build it): the chat reads its agent's screen (each poll
+  and at Send) and locks while a dialog sits at the bottom, whatever the hooks said. Built
+  against **real** screens captured in hexmap (Claude Code 2.1.337, Codex 0.167.1, OpenCode),
+  now test fixtures in `src/lib/tui-dialog.test.ts`. What the real screens showed:
+  - minmux's numbered-dialog parser (moved to `src/lib/tui-dialog.ts`) caught only Claude's
+    permission prompt and Codex's approval. Claude's trust prompt has no numbers; its
+    AskUserQuestion puts option 4 past a rule; Codex's hooks review asks no "?"; OpenCode puts
+    its choices on one line with no cursor.
+  - So a second rule: a key-hint footer as the last line ("Enter to confirm / select",
+    "Press enter to confirm or esc to cancel", "enter confirm · esc skip", OpenCode's
+    "⇆ select enter confirm"), and for "esc cancel" alone a cursor on a choice above it.
+    Real idle and working screens (Claude, Codex, OpenCode) are fixtures that must not match.
+  - End to end with a real Claude: an idle chat stays open; its permission prompt and an
+    AskUserQuestion lock it, and a forced send is refused. `ExitPlanMode` locks too.
+  - Limits: a dialog drawn some other way (a future agent version) isn't seen by the screen rule
+    (the hook rule still is); the fixtures pin today's formats, so an agent update that changes
+    them shows up as a failing real-screen test only once a new capture is added.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

@@ -20,6 +20,7 @@ describe("asksSomething", () => {
   it("a question tool in flight asks, though the agent reads working", () => {
     expect(asksSomething({ status: "working", currentTool: "AskUserQuestion" })).toBe(true)
     expect(asksSomething({ status: "working", currentTool: "request_user_input" })).toBe(true)
+    expect(asksSomething({ status: "working", currentTool: "ExitPlanMode" })).toBe(true) // plan approval
     expect(asksSomething({ status: "working", currentTool: "Bash" })).toBe(false)
   })
   it("not waiting: nothing to ask", () => {

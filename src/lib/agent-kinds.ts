@@ -136,6 +136,10 @@ const IDLE_NOTICE = /waiting for your input/i
 /** Tools whose call shows a question with options (Claude, Codex, OpenCode). */
 export const QUESTION_TOOLS = new Set(["AskUserQuestion", "request_user_input", "question"])
 
+// (Claude's plan approval is a dialog too, though not a question with typed options)
+/** Tools whose call waits on the user in the agent's terminal. */
+const ASKING_TOOLS = new Set([...QUESTION_TOOLS, "ExitPlanMode"])
+
 // (a question tool's call fires only PreToolUse, so the agent reads "working" while it asks)
 /** An agent asking something (a permission, a question), not just idle at its prompt. */
 export function asksSomething(node: {
@@ -144,7 +148,7 @@ export function asksSomething(node: {
   currentTool?: string
   notified?: { type?: string; message?: string }
 }): boolean {
-  if (node.currentTool && QUESTION_TOOLS.has(node.currentTool)) return true
+  if (node.currentTool && ASKING_TOOLS.has(node.currentTool)) return true
   if (node.status !== "waiting") return false
   if (node.waitingFor) return true // an approval prompt (PermissionRequest)
   const n = node.notified
