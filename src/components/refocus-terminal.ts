@@ -1,7 +1,8 @@
 import { useStore } from "../store"
 import { isTerminalEntry } from "../lib/entries"
 import { TerminalManager } from "../terminal/terminal-manager"
-import { useNewSession } from "../lib/new-session-store"
+import { overlayOpen } from "./overlay-open"
+export { overlayOpen }
 
 /** Give the keyboard to entry `id`: a terminal (its chat's composer when shown as a chat), or
  *  a folder / file view (its element). */
@@ -9,20 +10,6 @@ export function focusEntry(id: string): void {
   if (isTerminalEntry(id))
     TerminalManager.focus(id) // (its chat's composer when that's shown)
   else document.querySelector<HTMLElement>(`[data-entry="${id}"]`)?.focus()
-}
-
-/** An overlay has the keyboard (palette, settings, PR dialog, a preview, the close confirm,
- *  New session): no pane takes it, whatever starts or ends behind. */
-export function overlayOpen(): boolean {
-  const s = useStore.getState()
-  return (
-    s.paletteOpen ||
-    s.settingsOpen ||
-    s.prDialogOpen ||
-    !!s.preview ||
-    !!s.closeConfirm ||
-    useNewSession.getState().open
-  )
 }
 
 /** Entry `id` of tab `tabId` is where the store says the keyboard is. */

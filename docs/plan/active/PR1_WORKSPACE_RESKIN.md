@@ -91,6 +91,20 @@ tab is the first tab.
     links open; a release never starts a stopped worker; worktrees are spotted by main's
     `configDir()` path, not by the app's name; dismissing New session gives the pane the keys.
 
+- **Guardrail** (after round 5): the terminal under a chat is `inert`; no focus path can reach it.
+- **Severity redefined** (CLAUDE.md "PR workflow"): only findings that act unasked and hard to
+  undo, open a security hole, crash or lose state, or break a main macOS flow are severe.
+- **Round 6** (2 severe, 3 important-not-severe, 5 nits):
+  - Severe, fixed: Shift+Tab left the New session dialog for the terminal behind it (a Tab
+    trap now); an old worktree could be the default project (the dialog waits for the worktrees
+    folder before choosing).
+  - Fixed while cheap: worktrees folder resolved like git's roots (symlinks); the keyboard comes
+    back when a wait ends; branch list by `refname:lstrip=2`; a sent message loses its control
+    characters; the overlay check in every chat focus path (`overlay-open.ts`); `git fetch`
+    never prompts; one-line docstrings.
+  - Follow-up: each chat poll sends up to 300 items even when nothing changed (a version check
+    would send nothing then).
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

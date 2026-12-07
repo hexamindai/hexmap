@@ -1801,7 +1801,10 @@ function registerIpc() {
     }
   })
   // Where New session's worktrees go (configDir: the renderer never spells "hexmap" paths).
-  ipcMain.handle("git:worktrees-dir", () => path.join(configDir(), "worktrees"))
+  ipcMain.handle("git:worktrees-dir", async () => {
+    const dir = path.join(configDir(), "worktrees")
+    return fs.promises.realpath(dir).catch(() => dir) // (as git spells roots: symlinks resolved)
+  })
   // A chat view closed: the worker lets go of that pane's reader (its log, OpenCode's database).
   ipcMain.on("chat:release", (_e, pane: unknown) => {
     if (typeof pane === "string") releaseChat(pane)

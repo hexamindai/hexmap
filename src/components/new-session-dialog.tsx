@@ -34,10 +34,18 @@ const ORDER = Object.keys(AGENT_KINDS) as AgentKind[]
 
 export function NewSessionDialog() {
   const { open, project: asked } = useNewSession()
-  return open ? <Dialog asked={asked} /> : null
+  // Where hexmap's worktrees are, first: the default project is picked once, and never one of them.
+  const [worktreesDir, setWorktreesDir] = useState<string | null>(null)
+  useEffect(() => {
+    if (!open || worktreesDir !== null) return
+    void ipc.worktreesDir().then(setWorktreesDir, () => setWorktreesDir(""))
+  }, [open, worktreesDir])
+  return open && worktreesDir !== null ? (
+    <Dialog asked={asked} worktreesDir={worktreesDir || undefined} />
+  ) : null
 }
 
-function Dialog({ asked }: { asked?: string }) {
+function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string }) {
   const paneGit = useStore((s) => s.paneGit)
   const shells = useStore((s) => s.shells)
   const shellPref = useStore((s) => s.settings.defaultShell)
@@ -45,10 +53,6 @@ function Dialog({ asked }: { asked?: string }) {
   const tabCount = useStore((s) => s.tabs.length) // (a branch name's fallback number)
   const sessions = useStore((s) => s.sessions)
   const worktrees = useNewSession((s) => s.worktrees)
-  const [worktreesDir, setWorktreesDir] = useState<string>()
-  useEffect(() => {
-    void ipc.worktreesDir().then(setWorktreesDir, () => {})
-  }, [])
   const home = useStore((s) => s.home)
   // (local terminals only: an ssh or WSL pane's paths mean nothing to this computer's git)
   const projects = useMemo(
@@ -66,6 +70,7 @@ function Dialog({ asked }: { asked?: string }) {
     [paneGit, focused, sessions, worktrees, worktreesDir],
   )
   const [project, setProject] = useState(asked ?? projects[0] ?? "")
+  const formRef = useRef<HTMLFormElement>(null)
   // "Another folder…" picked (or nothing to pick): the typed folder stays a typed folder
   const [otherFolder, setOtherFolder] = useState(!asked && projects.length === 0)
   const [installed, setInstalled] = useState<InstalledAgent[] | null>(null)
@@ -98,7 +103,24 @@ function Dialog({ asked }: { asked?: string }) {
       })
       .catch(() => live && setInstalled([]))
     first.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close()
+      if (e.key !== "Tab") return
+      // Modal: Tab and Shift+Tab cycle inside it, never out to a terminal behind the scrim.
+      const items = [
+        ...(formRef.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), select, input:not(:disabled), textarea",
+        ) ?? []),
+      ].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)) // page order
+      if (!items.length) return
+      const at = items.indexOf(document.activeElement as HTMLElement)
+      const last = items.length - 1
+      const next = at < 0 ? 0 : e.shiftKey ? (at === 0 ? last : at - 1) : at === last ? 0 : at + 1
+      if (at < 0 || (e.shiftKey && at === 0) || (!e.shiftKey && at === last)) {
+        e.preventDefault()
+        items[next]?.focus()
+      }
+    }
     window.addEventListener("keydown", onKey)
     return () => {
       live = false
@@ -161,6 +183,7 @@ function Dialog({ asked }: { asked?: string }) {
     <>
       <div className="ns-scrim" onMouseDown={close} />
       <form
+        ref={formRef}
         className="ns-dialog"
         role="dialog"
         aria-modal="true"

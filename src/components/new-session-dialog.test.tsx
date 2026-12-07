@@ -96,6 +96,30 @@ describe("NewSessionDialog", () => {
     expect(TerminalManager.launchOnStart).not.toHaveBeenCalled()
   })
 
+  it("Tab and Shift+Tab stay inside the dialog", async () => {
+    openNewSession()
+    render(<NewSessionDialog />)
+    await screen.findByRole("dialog")
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
+    const dialog = screen.getByRole("dialog")
+    const first = dialog.querySelector<HTMLElement>("button, select, input, textarea")!
+    const start = screen.getByRole("button", { name: /Start session/ })
+    first.focus()
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true })
+    expect(document.activeElement).toBe(start) // from the first, back round to the last
+    fireEvent.keyDown(window, { key: "Tab" })
+    expect(document.activeElement).toBe(first) // and from the last, on to the first
+  })
+
+  it("an old worktree of hexmap's is never the default project", async () => {
+    useStore.setState({
+      paneGit: { [st().tabs[0]!.activeSessionId]: { root: "/cfg/worktrees/shop-1a2b3c/hexmap-x" } },
+    })
+    openNewSession()
+    render(<NewSessionDialog />)
+    expect(await screen.findByPlaceholderText("/path/to/a/folder")).toHaveValue("")
+  })
+
   it("a plain terminal: no agent typed, no first message asked", async () => {
     openNewSession()
     render(<NewSessionDialog />)

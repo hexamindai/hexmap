@@ -4,9 +4,9 @@ import { AGENT_KINDS, launchCommand, type InstalledAgent } from "./agent-kinds"
 import { posixQuote } from "./shell-quote"
 import type { PaneGitInfo } from "./pane-git"
 
-/** The projects to offer: every repo a local terminal is in (by name), the focused one first.
- *  `local(id)` says a terminal runs on this computer's own filesystem (not ssh, not WSL: their
- *  paths mean nothing to this computer's git and shells). */
+// `local(id)`: the terminal runs on this computer's filesystem (not ssh or WSL: their paths
+// mean nothing to its git and shells).
+/** The projects to offer, by name, the focused terminal's first. */
 export function knownProjects(
   paneGit: Record<string, Pick<PaneGitInfo, "root">>,
   focused?: string,
@@ -49,8 +49,8 @@ export function branchFromText(text: string, fallback: number): string {
 /** Agents that take the first message as an argument (agent-kinds `promptArg`). */
 export const takesPrompt = (a: InstalledAgent) => !!AGENT_KINDS[a.kind].promptArg
 
-/** The first message as one line of plain text: it's typed at a prompt, where a tab would
- *  complete and a newline would submit. */
+// (typed at a prompt: a tab would complete, a newline would submit)
+/** The first message as one line of plain text. */
 export const promptText = (message: string): string =>
   message
     .replace(/\t/g, "  ")
@@ -59,8 +59,8 @@ export const promptText = (message: string): string =>
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
     .trim()
 
-/** What to type in the new terminal: the agent, and its first message quoted, in a POSIX shell
- *  only (cmd, PowerShell and fish quote otherwise: there the user types the message). */
+// (the message in a POSIX shell only: cmd, PowerShell and fish quote otherwise)
+/** What to type in the new terminal to start the agent. */
 export function launchLine(agent: InstalledAgent, message: string, posix = true): string {
   const cmd = launchCommand(agent)
   const msg = promptText(message)

@@ -9,8 +9,8 @@ import { promisify } from "node:util"
 
 const run = promisify(execFile)
 
-/** Where a branch's worktree goes: under `base`, a folder per repo (its name and a hash of its
- *  path: two repos called `api` don't share one), one per branch (flattened). */
+// (a folder per repo, its name plus a hash of its path: two repos called `api` don't share one)
+/** Where a branch's worktree goes under `base`. */
 export function worktreeDir(base: string, repoTop: string, branch: string): string {
   const repo = path.basename(repoTop) || "repo"
   const id = createHash("sha1").update(repoTop).digest("hex").slice(0, 6)
@@ -35,8 +35,9 @@ const git = (cwd: string, args: string[]) =>
     r.stdout.trim(),
   )
 
-/** Make `branch` in a new worktree of `root` under `base`, from the remote's default branch (else
- *  HEAD). The branch tracks nothing: its first push sets its own upstream, never the default's. */
+// From the remote's default branch (else HEAD); the branch tracks nothing, so its first push
+// sets its own upstream, never the default's.
+/** Make `branch` in a new worktree of `root` under `base`. */
 export async function addWorktree(
   root: string,
   branch: string,
@@ -52,7 +53,7 @@ export async function addWorktree(
     const top = await git(root, ["rev-parse", "--show-toplevel"])
     // Taken: the folder, the branch, or a branch it can't sit beside (git keeps refs as files:
     // `hexmap` blocks `hexmap/x`, and `a/b` blocks `a`).
-    const heads = (await git(top, ["for-each-ref", "--format=%(refname:short)", "refs/heads/"]))
+    const heads = (await git(top, ["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/"]))
       .split("\n")
       .filter(Boolean)
     const free = async (b: string) =>
@@ -82,6 +83,8 @@ export async function addWorktree(
     if (from.startsWith("origin/"))
       await run("git", ["-C", top, "fetch", "--quiet", "origin", from.slice(7)], {
         timeout: 15_000,
+        // never a password or passphrase prompt: offline-like instead
+        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: "ssh -oBatchMode=yes" },
       }).catch(() => {})
     await git(top, ["worktree", "add", "--no-track", "-b", name, dir, from || "HEAD"])
     // (as git will report it: symlinks resolved, so the renderer's lookups by root match)

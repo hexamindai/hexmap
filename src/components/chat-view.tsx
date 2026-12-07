@@ -98,7 +98,11 @@ export function ChatView({
   const waiting = status === "waiting"
 
   const send = (text: string) => {
-    const msg = text.replace(/\r\n?/g, "\n").trim()
+    const msg = text
+      .replace(/\r\n?/g, "\n")
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "") // (no ESC, ^C, paste ends)
+      .trim()
     if (!msg || waiting) return false
     // The shell is at its own prompt (the agent has exited): the text would run as a command.
     if (TerminalManager.shellAtPrompt(sessionId)) {
