@@ -14,15 +14,25 @@ import type { ChatLead } from "./agents/chat"
 import type { ChatReader } from "./agents/chat-log"
 import type { ChatItem } from "../src/lib/remote-chat"
 
-/** A pane's conversation as the desktop chat view gets it: its newest items. */
-export interface ChatTail {
-  key: string // the lead it's read from (a new session: a new key)
-  items: ChatItem[]
-  more: boolean // older items left out
+/** What a chat view already has: its lead and that reader's version. */
+export interface ChatKnown {
+  key: string
+  rev: number
 }
+
+/** A pane's conversation as the desktop chat view gets it: its newest items, or "unchanged". */
+export type ChatTail =
+  | {
+      key: string // the lead it's read from (a new session: a new key)
+      rev: number // the reader's version: it moves when an item is added or changed
+      items: ChatItem[]
+      more: boolean // older items left out
+    }
+  | { key: string; rev: number; unchanged: true } // (nothing new since `known`: no items sent)
 
 /** How many items a chat view gets at most (the newest). */
 export const CHAT_TAIL = 300
+const CHAT_IDLE_MS = 5 * 60_000 // a reader unread this long is dropped
 
 export type SessionsRequest =
   | { id: number; op: "list"; agent: AgentKind }
@@ -38,7 +48,7 @@ export type SessionsRequest =
   | { id: number; op: "inventory"; cacheFile: string }
   | { id: number; op: "touched"; agent: AgentKind; sessionId: string }
   // The desktop chat view: a pane's lead conversation, read incrementally (null lead: forget it)
-  | { id: number; op: "chat"; pane: string; lead: ChatLead | null }
+  | { id: number; op: "chat"; pane: string; lead: ChatLead | null; known?: ChatKnown }
   | {
       id: number
       op: "procs"
@@ -121,7 +131,7 @@ export class SessionsOps {
         case "inventory":
           return this.inventory(req.cacheFile)
         case "chat":
-          return this.chat(req.pane, req.lead)
+          return this.chat(req.pane, req.lead, req.known)
       }
     })()
     void run.then(
@@ -134,13 +144,18 @@ export class SessionsOps {
   // Each pane's chat reader, kept between reads (it reads only what's new); one per lead.
   private chats = new Map<
     string,
-    { key: string; reader: ChatReader; reading: Promise<void> | null }
+    { key: string; reader: ChatReader; reading: Promise<void> | null; rev: number; at: number }
   >()
 
   // Releases per pane: a read that began before one doesn't keep the reader it then made.
   private released = new Map<string, number>()
 
-  private async chat(pane: string, lead: ChatLead | null): Promise<ChatTail | null> {
+  private async chat(
+    pane: string,
+    lead: ChatLead | null,
+    known?: ChatKnown,
+  ): Promise<ChatTail | null> {
+    this.sweepChats()
     const gen = this.released.get(pane) ?? 0
     const key = lead ? `${lead.agent}:${lead.sessionId}:${lead.files.join("|")}` : ""
     let c = this.chats.get(pane)
@@ -167,19 +182,38 @@ export class SessionsOps {
         made?.reader.close()
         const reader = chatReaderFor(lead)
         if (!reader) return null
-        c = { key, reader, reading: null }
+        c = { key, reader, reading: null, rev: 0, at: Date.now() }
         this.chats.set(pane, c)
       }
     }
     const entry = c
+    entry.at = Date.now()
     // (one read at a time; a request while one runs shares it)
     entry.reading ??= entry.reader
       .read()
-      .then(() => undefined)
+      .then((changed) => {
+        if (changed.length || entry.reader.restarted) {
+          entry.rev++
+          entry.reader.restarted = false
+        }
+      })
       .finally(() => (entry.reading = null))
     await entry.reading
+    if (known?.key === key && known.rev === entry.rev)
+      return { key, rev: entry.rev, unchanged: true }
     const items = entry.reader.log.items
-    return { key, items: items.slice(-CHAT_TAIL), more: items.length > CHAT_TAIL }
+    return { key, rev: entry.rev, items: items.slice(-CHAT_TAIL), more: items.length > CHAT_TAIL }
+  }
+
+  // A reader nobody read for a while (its chat went without a release: a renderer reload)
+  // goes; a chat still on screen reads every second or so.
+  private sweepChats() {
+    const old = Date.now() - CHAT_IDLE_MS
+    for (const [pane, c] of this.chats)
+      if (c.at < old && !c.reading) {
+        c.reader.close()
+        this.chats.delete(pane)
+      }
   }
 
   // A listing is shared while it runs, and a search reuses one this recent: typing doesn't walk

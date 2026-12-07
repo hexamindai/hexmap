@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ChatView } from "./chat-view"
 import { ipc } from "../lib/ipc"
 import { resetStore } from "../test/helpers"
@@ -24,6 +24,7 @@ describe("ChatView", () => {
   it("shows the conversation: messages, folded reads, a tool line", async () => {
     vi.mocked(ipc.chatRead).mockResolvedValue({
       key: "k",
+      rev: 1,
       more: false,
       items: [
         { id: "u", kind: "user", text: "fix the form" },
@@ -69,6 +70,7 @@ describe("ChatView", () => {
   it("a link in a reply opens in the system's browser", async () => {
     vi.mocked(ipc.chatRead).mockResolvedValue({
       key: "k",
+      rev: 1,
       more: false,
       items: [{ id: "a", kind: "assistant", text: "see https://example.com/pr/12" }],
     })
@@ -80,12 +82,48 @@ describe("ChatView", () => {
   it("a link whose text hides its address asks first", async () => {
     vi.mocked(ipc.chatRead).mockResolvedValue({
       key: "k",
+      rev: 1,
       more: false,
       items: [{ id: "a", kind: "assistant", text: "read [the docs](https://elsewhere.example/x)" }],
     })
     render(<ChatView sessionId="p1" kind="claude" focused={false} />)
     fireEvent.click(await screen.findByRole("link", { name: "the docs" }))
     expect(ipc.openExternalConfirm).toHaveBeenCalledWith("https://elsewhere.example/x")
+  })
+
+  it("a new lead (/clear) replaces the old conversation, even before it has items", async () => {
+    vi.mocked(ipc.chatRead)
+      .mockResolvedValueOnce({
+        key: "old",
+        rev: 3,
+        more: false,
+        items: [{ id: "u", kind: "user", text: "old talk" }],
+      })
+      .mockResolvedValue({ key: "new", rev: 0, more: false, items: [] })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    expect(await screen.findByText("old talk")).toBeInTheDocument()
+    await vi.advanceTimersByTimeAsync(2500)
+    await waitFor(() => expect(screen.queryByText("old talk")).toBeNull())
+    vi.useRealTimers()
+  })
+
+  it("an unchanged answer keeps the list; the next read sends what it has", async () => {
+    vi.mocked(ipc.chatRead)
+      .mockResolvedValueOnce({
+        key: "k",
+        rev: 2,
+        more: false,
+        items: [{ id: "u", kind: "user", text: "hi" }],
+      })
+      .mockResolvedValue({ key: "k", rev: 2, unchanged: true })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    expect(await screen.findByText("hi")).toBeInTheDocument()
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(ipc.chatRead).toHaveBeenLastCalledWith("p1", { key: "k", rev: 2 })
+    expect(screen.getByText("hi")).toBeInTheDocument()
+    vi.useRealTimers()
   })
 
   it("no conversation yet: says so, and the terminal is one click away", async () => {

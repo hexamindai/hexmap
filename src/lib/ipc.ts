@@ -193,9 +193,16 @@ export interface Ipc {
   chatRelease: (pane: string) => void // a chat view closed: the worker drops its reader
   worktreesDir: () => Promise<string> // where New session's worktrees go (configDir-based)
   // the desktop chat view: a pane's lead conversation (its newest items), or null (no agent)
+  // (known: what the view has; the answer is "unchanged" when nothing moved since)
   chatRead: (
     pane: string,
-  ) => Promise<{ key: string; items: ChatItem[]; more: boolean } | { unavailable: "error" } | null>
+    known?: { key: string; rev: number },
+  ) => Promise<
+    | { key: string; rev: number; items: ChatItem[]; more: boolean }
+    | { key: string; rev: number; unchanged: true }
+    | { unavailable: "error" }
+    | null
+  >
   // a new session's own git worktree of `root` on a new `branch` (New session dialog)
   worktreeAdd: (
     root: string,

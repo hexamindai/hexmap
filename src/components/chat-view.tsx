@@ -31,7 +31,7 @@ const POLL_MS = 1200 // while on screen: the worker reads only what's new
 const RELEASE_MS = 30_000 // a chat gone this long: the worker drops its reader
 const releases = new Map<string, ReturnType<typeof setTimeout>>()
 
-type Feed = { items: ChatItem[]; more: boolean } | "none" | null
+type Feed = { key: string; rev: number; items: ChatItem[]; more: boolean } | "none" | null
 
 export function ChatView({
   sessionId,
@@ -43,6 +43,7 @@ export function ChatView({
   focused: boolean
 }) {
   const [feed, setFeed] = useState<Feed>(null)
+  const known = useRef<{ key: string; rev: number } | undefined>(undefined) // what the worker sent last
   // (the pane's lead session, as the sidebar and the pane's icon read it)
   const status = useStore((s) => paneLeads(s.agents)[sessionId]?.status ?? "idle")
   // A question or permission (not Claude's idle reminder): only then the composer waits.
@@ -62,16 +63,22 @@ export function ChatView({
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
       if (document.visibilityState === "visible") {
-        const r = await ipc.chatRead(sessionId).catch(() => "error" as const)
+        const r = await ipc.chatRead(sessionId, known.current).catch(() => "error" as const)
         if (!live) return
-        setFeed((prev) => {
-          // (a slow or failed read isn't "no conversation": keep what's shown, or "Reading…")
-          if (r === "error" || (r && "unavailable" in r)) return prev
-          // (none yet, or a file not written yet: the hint, not an empty pane)
-          if (!r || r.items.length === 0) return prev && prev !== "none" ? prev : "none"
-          if (prev && prev !== "none" && sameTail(prev.items, r.items)) return prev
-          return { items: r.items, more: r.more }
-        })
+        // (a slow or failed read isn't "no conversation": keep what's shown, or "Reading…")
+        if (r === "error" || (r && "unavailable" in r)) {
+          // nothing
+        } else if (!r) {
+          known.current = undefined
+          setFeed((prev) => (prev && prev !== "none" ? prev : "none"))
+        } else if (!("unchanged" in r)) {
+          known.current = { key: r.key, rev: r.rev }
+          // A new lead (/clear, another agent) replaces the old conversation, even while empty;
+          // the same lead's empty transcript (not written yet) shows the hint.
+          setFeed(
+            r.items.length ? { key: r.key, rev: r.rev, items: r.items, more: r.more } : "none",
+          )
+        }
       }
       if (live) timer = setTimeout(tick, POLL_MS)
     }
@@ -197,14 +204,6 @@ export function ChatView({
       />
     </div>
   )
-}
-
-// Every item counts (an earlier one changes too: a tool's result, a question's answer); a few
-// hundred at most, once a poll.
-/** Same items, same content: a poll that found nothing new keeps the rendered list. */
-function sameTail(a: ChatItem[], b: ChatItem[]): boolean {
-  if (a.length !== b.length) return false
-  return JSON.stringify(a) === JSON.stringify(b)
 }
 
 function Row({ row }: { row: ChatRow }) {

@@ -284,7 +284,6 @@ function CheckoutLine({ dirs, agents }: { dirs: string[]; agents: FleetAgent[] }
   )
 }
 
-/** An agent card's third line: its folder, its context and its model. */
 /** The words a status shows on a card (hexmap's: plain, for everyone). */
 const STATUS_WORD: Record<FleetAgent["status"], string> = {
   working: "Working",

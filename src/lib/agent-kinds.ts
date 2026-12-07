@@ -133,12 +133,18 @@ export const defaultAgent = (installed: { kind: AgentKind }[]): AgentKind | unde
 // at its prompt. The same rules as electron/agents/dialogs.ts (isIdleNotification / isQuiet…).
 const IDLE_NOTICE = /waiting for your input/i
 
-/** A waiting agent that's asking something (a permission, a question), not just idle at its prompt. */
+/** Tools whose call shows a question with options (Claude, Codex, OpenCode). */
+export const QUESTION_TOOLS = new Set(["AskUserQuestion", "request_user_input", "question"])
+
+// (a question tool's call fires only PreToolUse, so the agent reads "working" while it asks)
+/** An agent asking something (a permission, a question), not just idle at its prompt. */
 export function asksSomething(node: {
   status: string
   waitingFor?: string
+  currentTool?: string
   notified?: { type?: string; message?: string }
 }): boolean {
+  if (node.currentTool && QUESTION_TOOLS.has(node.currentTool)) return true
   if (node.status !== "waiting") return false
   if (node.waitingFor) return true // an approval prompt (PermissionRequest)
   const n = node.notified

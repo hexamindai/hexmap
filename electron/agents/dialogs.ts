@@ -4,7 +4,7 @@
 import type { AgentEvent } from "../../src/lib/agent-graph"
 
 /** Tools whose call shows a question with options (Claude, Codex, OpenCode). */
-export const QUESTION_TOOLS = new Set(["AskUserQuestion", "request_user_input", "question"])
+export { QUESTION_TOOLS } from "../../src/lib/agent-kinds"
 
 const IDLE = /waiting for your input/i
 

@@ -103,8 +103,7 @@ tab is the first tab.
     characters; the overlay check in every chat focus path (`overlay-open.ts`); `git fetch`
     never prompts; one-line docstrings. (The "keyboard back after a wait" edit didn't apply in
     this round: caught by round 7, done there.)
-  - Follow-up: each chat poll sends up to 300 items even when nothing changed (a version check
-    would send nothing then).
+  - Follow-up (done in round 8): each chat poll sent up to 300 items even when nothing changed.
 
 - **Round 7** (1 severe, 3 important-not-severe, 4 nits):
   - Severe, fixed: Claude's idle reminder (a minute after a reply) locked the chat's composer
@@ -117,6 +116,16 @@ tab is the first tab.
     empty transcript shows the hint; tabs aren't sent as keys; docstrings.
   - Process: edits are now applied with a check that the text was found (a silent miss in round
     6 claimed a fix that wasn't there).
+
+- **Round 8** (1 severe, 3 important-not-severe, 4 nits):
+  - Severe, fixed: a question with choices (AskUserQuestion, request_user_input, question)
+    fires only PreToolUse, so the chat read "working" and a message + Enter would answer it
+    unseen. `asksSomething` counts a question tool in flight; `QUESTION_TOOLS` lives in
+    agent-kinds and the remote code re-exports it.
+  - Fixed: chat polls are versioned (the worker answers "unchanged" with no items, and a new
+    lead, /clear, replaces the old conversation); the pre-worktree fetch keeps the user's ssh
+    command (BatchMode added to it); a branch-name error says what really failed; readers unread
+    for 5 min are dropped in the worker; `SessionsOps.chat` has tests; a stale docstring.
 
 ## Risks seen while building
 

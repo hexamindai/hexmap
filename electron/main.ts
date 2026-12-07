@@ -1783,7 +1783,7 @@ function registerIpc() {
   )
   // The desktop chat view: a pane's lead conversation, read in the history worker (only while
   // the view is on screen, polled by it; nothing on the terminal path).
-  ipcMain.handle("chat:read", async (_e, pane: unknown) => {
+  ipcMain.handle("chat:read", async (_e, pane: unknown, known: unknown) => {
     if (typeof pane !== "string") return null
     const e = sessionLedger().get(pane)
     const lead =
@@ -1800,7 +1800,12 @@ function registerIpc() {
     }
     chatPanes.add(pane)
     try {
-      return await historyWorker.chat(pane, lead)
+      const k = known as { key?: unknown; rev?: unknown } | undefined
+      const have =
+        k && typeof k.key === "string" && typeof k.rev === "number"
+          ? { key: k.key, rev: k.rev }
+          : undefined
+      return await historyWorker.chat(pane, lead, have)
     } catch {
       return { unavailable: "error" as const } // (slow or failed: the view keeps waiting)
     }

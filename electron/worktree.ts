@@ -27,6 +27,13 @@ export const branchCandidates = (name: string, n = 20): string[] => [
 export const refClash = (heads: string[], name: string): boolean =>
   heads.some((h) => h === name || h.startsWith(`${name}/`) || name.startsWith(`${h}/`))
 
+/** The ssh command git would use in `top`: the env's, the repo's core.sshCommand, else ssh. */
+async function sshCommand(top: string): Promise<string> {
+  if (process.env.GIT_SSH_COMMAND?.trim()) return process.env.GIT_SSH_COMMAND.trim()
+  const cfg = await git(top, ["config", "--get", "core.sshCommand"]).catch(() => "")
+  return cfg || "ssh"
+}
+
 export type WorktreeResult =
   { ok: true; path: string; branch: string } | { ok: false; error: string }
 
@@ -44,11 +51,14 @@ export async function addWorktree(
   base: string,
   unique = false, // a suggested name: take the next free one (`-2`, `-3`…) instead of failing
 ): Promise<WorktreeResult> {
-  try {
-    await git(root, ["check-ref-format", "--branch", branch])
-  } catch {
-    return { ok: false, error: `"${branch}" isn't a valid branch name.` }
-  }
+  // (no repo needed: a failure here is the name, never a moved folder or a missing git)
+  const valid = await run("git", ["check-ref-format", "--branch", branch]).then(
+    () => true,
+    (e: { code?: unknown }) => (e.code === "ENOENT" ? null : false),
+  )
+  if (valid === null) return { ok: false, error: "git isn't installed (or not on PATH)." }
+  if (!valid) return { ok: false, error: `"${branch}" isn't a valid branch name.` }
+  if (!fs.existsSync(root)) return { ok: false, error: `${root} isn't there any more.` }
   try {
     const top = await git(root, ["rev-parse", "--show-toplevel"])
     // Taken: the folder, the branch, or a branch it can't sit beside (git keeps refs as files:
@@ -83,8 +93,13 @@ export async function addWorktree(
     if (from.startsWith("origin/"))
       await run("git", ["-C", top, "fetch", "--quiet", "origin", from.slice(7)], {
         timeout: 15_000,
-        // never a password or passphrase prompt: offline-like instead
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: "ssh -oBatchMode=yes" },
+        // never a password or passphrase prompt (offline-like instead), with the user's own ssh
+        // command kept: BatchMode added to theirs (a per-repo key), not put in its place
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: "0",
+          GIT_SSH_COMMAND: `${await sshCommand(top)} -oBatchMode=yes`,
+        },
       }).catch(() => {})
     await git(top, ["worktree", "add", "--no-track", "-b", name, dir, from || "HEAD"])
     // (as git will report it: symlinks resolved, so the renderer's lookups by root match)
