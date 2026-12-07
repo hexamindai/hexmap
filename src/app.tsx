@@ -23,7 +23,6 @@ import { useActiveWorkCwd, getActiveWsl } from "./lib/use-active-cwd"
 import {
   agentWorkDirs,
   paneOfGitKey,
-  keepPrs,
   planGitPoll,
   settleInAnswers,
   tagShellAnswers,
@@ -60,10 +59,6 @@ let layoutBlocked = false
 
 /** How long after mount the host list is first fetched (the first tab spawns before). */
 const SSH_HOSTS_DELAY_MS = 800
-
-/** Branches and PRs aren't on screen: sidebar collapsed, no agents panel, no fleet shown. */
-const gitOffScreen = (s: { sidebarCollapsed: boolean; rightView: unknown; activeView: unknown }) =>
-  s.sidebarCollapsed && s.rightView !== "agents" && s.activeView !== "fleet"
 
 function App() {
   const tabs = useStore((s) => s.tabs)
@@ -482,7 +477,7 @@ function App() {
       const { reqs, polled, inCwd } = planGitPoll(
         Object.values(s.sessions),
         agentWorkDirs(s.agents),
-        gitOffScreen(s),
+        false, // (always on screen in hexmap: the strip, the session header, the chat's panel)
       )
       if (reqs.length === 0) {
         if (polled.length) useStore.getState().setPaneGit({}, polled) // still clear stale `in`s
@@ -496,7 +491,6 @@ function App() {
       const known = useStore.getState().paneGit
       settleInAnswers(res, inCwd, known)
       tagShellAnswers(res, reqs)
-      if (gitOffScreen(s)) keepPrs(res, known) // no-PR lookups: don't blank the PR lines
       useStore.getState().setPaneGit(res, polled)
       if (pending) pollSoon(1500) // a PR is being fetched in main — pick it up shortly
       void pollEdits() // after `from` / `in`: their lookups go first
@@ -514,8 +508,7 @@ function App() {
     const pollEdits = async () => {
       const s = useStore.getState()
       // (not on screen: the sidebar collapsed and no Fleet shown, which places agents by them)
-      if (document.visibilityState === "hidden" || (s.sidebarCollapsed && s.activeView !== "fleet"))
-        return
+      if (document.visibilityState === "hidden") return
       if (editBusy) {
         editAgain = true
         return

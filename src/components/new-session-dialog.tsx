@@ -202,7 +202,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
     const id = tabs.find((t) => t.id === activeTabId)?.activeSessionId
     if (id && agent) {
       setSessionView(id, view)
-      setSessionTitle(id, promptText(message).slice(0, 80))
+      setSessionTitle(id, promptText(message).slice(0, 80), agent.kind)
       TerminalManager.launchOnStart(id, launchLine(agent, message, isPosixShell(shell.command)))
     }
     close()

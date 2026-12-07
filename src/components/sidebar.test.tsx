@@ -42,6 +42,17 @@ describe("Sidebar", () => {
     expect(st().activeView).toBe("fleet")
   })
 
+  it("Agents opens the agents panel (from the Map too: back to the panes with it)", () => {
+    render(<Sidebar />)
+    fireEvent.click(screen.getByRole("button", { name: "Agents" }))
+    expect(st().rightView).toBe("agents")
+    fireEvent.click(screen.getByRole("button", { name: "Agents" }))
+    expect(st().rightView).toBeNull()
+    act(() => st().openView("fleet"))
+    fireEvent.click(screen.getByRole("button", { name: "Agents" }))
+    expect(st()).toMatchObject({ rightView: "agents", activeView: null })
+  })
+
   it("one project per repo, whatever tab its terminals are in; the focused one opens", () => {
     terminalIn("/w/shop/src", "/w/shop")
     terminalIn("/w/api", "/w/api")
@@ -107,7 +118,10 @@ describe("Sidebar", () => {
     expect(within(list() as HTMLElement).getByText("hexmap/fix-tax")).toBeInTheDocument()
     expect(within(list() as HTMLElement).getByText("Claude")).toBeInTheDocument() // on main
     expect(within(list() as HTMLElement).getByLabelText("Working")).toBeInTheDocument()
-    act(() => setSessionTitle(b, "Tighten address validation"))
+    act(() => setSessionTitle(b, "Tighten address validation", "codex")) // another agent's
+    rerender(<Sidebar />)
+    expect(within(list() as HTMLElement).queryByText("Tighten address validation")).toBeNull()
+    act(() => setSessionTitle(b, "Tighten address validation", "claude"))
     rerender(<Sidebar />)
     expect(
       within(list() as HTMLElement).getByText("Tighten address validation"),

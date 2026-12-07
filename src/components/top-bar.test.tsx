@@ -331,3 +331,12 @@ describe("TopBar — Connect all", () => {
     spy.mockRestore()
   })
 })
+
+describe("TopBar — off macOS on the Map", () => {
+  it("stays (it holds the window buttons)", () => {
+    useStore.setState({ activeView: "fleet" })
+    const { container } = render(<TopBar />)
+    expect(container.querySelector(".topbar")).not.toHaveClass("on-view")
+    expect(screen.getByTitle("Close")).toBeInTheDocument()
+  })
+})

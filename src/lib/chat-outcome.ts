@@ -1,6 +1,7 @@
 // What a tool card shows on its right (the chat view's "27 passed", "exit 1", "done"): read from
 // what the transcript gave, never guessed. Pure.
 import type { ChatItem } from "./remote-chat"
+import { toolKind } from "./agent-kinds"
 
 type Tool = Extract<ChatItem, { kind: "tool" }>
 
@@ -22,6 +23,7 @@ function testSummary(result: string): Outcome | undefined {
 
 /** A tool call's outcome; undefined while it runs. */
 export function toolOutcome(t: Tool): Outcome | undefined {
+  const shell = toolKind(t.name) === "shell"
   if (t.stopped) return { tone: "dim", text: "stopped" }
   if (t.agent) {
     if (t.error) return { tone: "bad", text: "failed" }
@@ -30,9 +32,10 @@ export function toolOutcome(t: Tool): Outcome | undefined {
   if (t.error) {
     const exit = t.result?.match(/exit code:? (\d+)/i)
     if (exit) return { tone: "bad", text: `exit ${exit[1]}` }
-    const tests = t.result ? testSummary(t.result) : undefined
+    const tests = t.result && shell ? testSummary(t.result) : undefined
     return tests?.tone === "bad" ? tests : { tone: "bad" }
   }
   if (!t.done && t.result === undefined) return undefined
-  return (t.result && testSummary(t.result)) || { tone: "ok" }
+  // (a test verdict from a command's output only: a file read can say "3 failed" too)
+  return (t.result && shell && testSummary(t.result)) || { tone: "ok" }
 }

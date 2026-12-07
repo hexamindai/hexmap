@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import { UpdateBadge } from "./footer-notices"
+import { resetUpdateCheck } from "../lib/update-check"
 import { ipc } from "../lib/ipc"
 import { resetStore } from "../test/helpers"
 
 beforeEach(() => {
   resetStore()
+  resetUpdateCheck()
   vi.clearAllMocks()
   vi.mocked(ipc.appVersion).mockResolvedValue("0.1.24")
 })
@@ -20,6 +22,16 @@ const hasUpdate = {
 const failed = { current: "0.1.24", latest: null, updateAvailable: false, url: "" }
 
 describe("UpdateBadge", () => {
+  it("asks once per run: shown again, it keeps the answer without asking again", async () => {
+    vi.mocked(ipc.checkUpdate).mockResolvedValue(hasUpdate)
+    const first = render(<UpdateBadge />)
+    await screen.findByRole("button", { name: /0\.1\.25 is out/ })
+    first.unmount()
+    render(<UpdateBadge />)
+    expect(await screen.findByRole("button", { name: /0\.1\.25 is out/ })).toBeInTheDocument()
+    expect(ipc.checkUpdate).toHaveBeenCalledTimes(1)
+  })
+
   it("shows nothing while hexmap is current", async () => {
     vi.mocked(ipc.checkUpdate).mockResolvedValue(upToDate)
     const { container } = render(<UpdateBadge />)

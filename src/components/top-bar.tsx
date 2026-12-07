@@ -3,7 +3,7 @@ import { useProjects } from "./use-projects"
 import { useShallow } from "zustand/react/shallow"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
 import { agentSessionTitle } from "../lib/projects"
-import { useSessionView } from "../lib/session-view-store"
+import { titleFor, useSessionView } from "../lib/session-view-store"
 import { useEffect, useMemo, useState } from "react"
 import { useTabDrag } from "./use-tab-drag"
 import { useTabRename } from "./use-tab-rename"
@@ -220,7 +220,13 @@ export function TopBar() {
     // macOS: room for its own window buttons — none in full screen, where they hide
     // (on the Map the strip hides: its header is the drag area; kept while the sidebar is
     // folded, as its button is the way back)
-    <div className={`topbar${activeView && !sidebarCollapsed ? " on-view" : ""}`}>
+    // (macOS: on the Map the header is the drag area, so the strip goes; elsewhere it holds the
+    // window buttons. Folded sidebar: room for macOS's own buttons, which sit over the strip.)
+    <div
+      className={`topbar${isMac && activeView && !sidebarCollapsed ? " on-view" : ""}${
+        isMac && !fullScreen && sidebarCollapsed ? " mac-buttons" : ""
+      }`}
+    >
       {sidebarCollapsed && (
         <button
           className="iconbtn"
@@ -290,7 +296,7 @@ export function TopBar() {
                     const label = kind
                       ? agentSessionTitle({
                           name: agentMeta[tab.activeSessionId]?.name,
-                          firstMessage: titles[tab.activeSessionId],
+                          firstMessage: titleFor(titles, tab.activeSessionId, kind),
                           branch: paneBranch(tab.activeSessionId),
                           label: AGENT_KINDS[kind].label,
                         })

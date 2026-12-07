@@ -67,13 +67,18 @@ const CHIPS: { f: Exclude<MapFilter, "all">; label: string }[] = [
 ]
 
 export function FleetView() {
+  const [openKey, setOpenKey] = useState<string | null>(null)
   const allRepos = useFleetModel()
   // The chips' filter: the tiles shown (the graph is laid out from these alone).
   const [filter, setFilter] = useState<MapFilter>("all")
-  const repos = useMemo(() => filterRepos(allRepos, filter), [allRepos, filter])
+  // (the open project stays while a chip would hide it: a filter never closes it or drops its pins)
+  const repos = useMemo(() => {
+    const shown = filterRepos(allRepos, filter)
+    const kept = openKey && allRepos.find((r) => r.key === openKey)
+    return kept && !shown.includes(kept) ? [...shown, kept] : shown
+  }, [allRepos, filter, openKey])
   const counts = useMemo(() => filterCounts(allRepos), [allRepos])
   const waiting = useMemo(() => waitingAgents(allRepos), [allRepos])
-  const [openKey, setOpenKey] = useState<string | null>(null)
   const [sel, setSel] = useState<Selection>(null)
   // The graph, or the inventory over it (the graph stays mounted: its camera, open repo and pins
   // keep; its motion pauses). A row picked there marks the open sessions that used it.

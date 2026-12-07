@@ -5,16 +5,26 @@ import { create } from "zustand"
 
 export type SessionView = "chat" | "terminal"
 
-// `titles`: a session's name from its first message (New session), until the agent names it
+// `titles`: a terminal's first message from New session, and the agent it was typed for (a
+// later agent in that terminal isn't named after it)
 export const useSessionView = create<{
   views: Record<string, SessionView>
-  titles: Record<string, string>
+  titles: Record<string, { text: string; agent: string }>
 }>(() => ({ views: {}, titles: {} }))
 
-export const setSessionTitle = (id: string, title: string) =>
+export const setSessionTitle = (id: string, text: string, agent: string) =>
   useSessionView.setState((s) =>
-    !title || s.titles[id] === title ? s : { titles: { ...s.titles, [id]: title } },
+    !text || (s.titles[id]?.text === text && s.titles[id]?.agent === agent)
+      ? s
+      : { titles: { ...s.titles, [id]: { text, agent } } },
   )
+
+/** Terminal `id`'s first message, if `agent` is the one it was typed for. */
+export const titleFor = (
+  titles: Record<string, { text: string; agent: string }>,
+  id: string,
+  agent: string | undefined,
+): string | undefined => (agent && titles[id]?.agent === agent ? titles[id]!.text : undefined)
 
 export const setSessionView = (id: string, view: SessionView) =>
   useSessionView.setState((s) => (s.views[id] === view ? s : { views: { ...s.views, [id]: view } }))

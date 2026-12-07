@@ -41,4 +41,14 @@ Policies, Activity and the radial project page stay with their own PRs (3 to 5).
 
 ## Review rounds
 
-(filled in as rounds run)
+- **Round 1** (2 severe, 5 not severe, 3 nits; all fixed):
+  - Severe: on macOS with the sidebar folded, "Show sidebar" sat under the system's window
+    buttons (the strip had lost their inset). The strip keeps the inset while the sidebar is
+    folded; tests restored.
+  - Severe: the Agents panel (past sessions, resume) had lost its only button. It's in the
+    sidebar footer now (from the Map too).
+  - Fixed: a Map chip no longer closes the open project; git lookups run with the sidebar
+    folded (the strip, header and chat panel show branches); opening another tab from the
+    sidebar marks its panes seen; only a command's output gives a test verdict; the strip
+    stays on the Map off macOS (window buttons); the update check runs once per app run; a
+    first-message title only names the agent it was typed for; `lib/projects` tests.

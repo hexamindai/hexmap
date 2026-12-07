@@ -1,5 +1,5 @@
 import { ChatView } from "./chat-view"
-import { setSessionView, useSessionView, viewOf } from "../lib/session-view-store"
+import { setSessionView, titleFor, useSessionView, viewOf } from "../lib/session-view-store"
 import { useDriven } from "../lib/driven-store"
 import { useEffect, useRef, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
@@ -115,7 +115,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   const branch = useStore((s) => (isTerm ? s.paneGit[activeId]?.branch : undefined))
   const gitRoot = useStore((s) => (isTerm ? s.paneGit[activeId]?.root : undefined))
   const worktrees = useNewSession((s) => s.worktrees)
-  const firstMessage = useSessionView((v) => v.titles[activeId])
+  const firstMessage = useSessionView((v) => titleFor(v.titles, activeId, activeAgent || undefined))
   const projectRoot = isTerm
     ? sessionProjectRoot(
         activeId,

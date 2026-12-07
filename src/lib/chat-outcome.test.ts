@@ -12,6 +12,12 @@ describe("toolOutcome", () => {
     expect(toolOutcome(tool({ done: 1, result: "ok" }))).toEqual({ tone: "ok" })
   })
 
+  it("only a command's output gives a test verdict (a file read can say 3 failed)", () => {
+    expect(toolOutcome(tool({ name: "Read", done: 1, result: "3 failed in CI" }))).toEqual({
+      tone: "ok",
+    })
+  })
+
   it("reads a test run's summary from the result", () => {
     const vitest = " Test Files  2 passed (2)\n      Tests  27 passed (27)"
     expect(toolOutcome(tool({ done: 1, result: vitest }))).toEqual({

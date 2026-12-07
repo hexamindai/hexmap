@@ -15,10 +15,11 @@ import { agentSessionTitle, rowStatus, type Project, type RowStatus } from "../l
 import { useProjects } from "./use-projects"
 import { displaySessionTitle } from "../lib/session-label"
 import { openNewSession } from "../lib/new-session-store"
-import { useSessionView } from "../lib/session-view-store"
+import { titleFor, useSessionView } from "../lib/session-view-store"
 import { RemoteSection } from "./remote-section"
 import { RemoteClients, UpdateBadge } from "./footer-notices"
 import { agentIcon } from "./agent-icon"
+import { AgentsIcon } from "./agent-marks"
 import { focusEntry, openSession } from "./refocus-terminal"
 import type { Tab } from "../types"
 import {
@@ -43,6 +44,7 @@ export function Sidebar() {
   const sessions = useStore((s) => s.sessions)
   const home = useStore((s) => s.home)
   const activeView = useStore((s) => s.activeView)
+  const rightView = useStore((s) => s.rightView)
   const profile = useStore((s) => s.profile)
   const scheme = useStore((s) => activeTheme(s).scheme)
   const focused = useStore((s) => (s.activeView ? undefined : focusedTerminal(s)))
@@ -72,7 +74,7 @@ export function Sidebar() {
     const i = branches.indexOf(id)
     return agentSessionTitle({
       name: agentMeta[id]?.name,
-      firstMessage: titles[id],
+      firstMessage: titleFor(titles, id, agent),
       branch: i >= 0 && i % 2 === 0 ? branches[i + 1] : undefined,
       label: AGENT_KINDS[agent].label,
     })
@@ -260,6 +262,21 @@ export function Sidebar() {
             {installed === null ? "Looking for agents…" : `${available} of ${ORDER.length} agents`}
           </span>
         </span>
+        <button
+          className={`side-icon${rightView === "agents" && !activeView ? " on" : ""}`}
+          aria-label="Agents"
+          data-tip="Agents: past and live sessions"
+          onClick={() => {
+            const s = useStore.getState()
+            // (on the Map the panel is set aside: back to the panes, panel open)
+            if (s.activeView) {
+              s.setRightView("agents")
+              s.showTerminals()
+            } else s.setRightView(s.rightView === "agents" ? null : "agents")
+          }}
+        >
+          <AgentsIcon size={15} />
+        </button>
         <button
           className="side-icon"
           aria-label="Pull requests"

@@ -1,26 +1,29 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 // Notices the sidebar's footer carries (minmux had them in its status bar): who is connected
 // through remote control, and a new version.
 import { DeviceMobile } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { applyUpdateResult, type UpdateStatus } from "../lib/version"
+import { updateCheck } from "../lib/update-check"
 
 /** An update notice (nothing while hexmap is current): checked at start, then every 6 h. */
 export function UpdateBadge() {
   const [version, setVersion] = useState("")
-  const [update, setUpdate] = useState<UpdateStatus | null>(null)
-  const lastCheck = useRef(0)
+  const [update, setUpdate] = useState<UpdateStatus | null>(updateCheck.status)
   useEffect(() => {
     void ipc.appVersion().then(setVersion)
     const check = () => {
-      lastCheck.current = Date.now()
-      void ipc.checkUpdate().then((r) => setUpdate((prev) => applyUpdateResult(prev, r)))
+      updateCheck.at = Date.now()
+      void ipc
+        .checkUpdate()
+        .then((r) => setUpdate((prev) => (updateCheck.status = applyUpdateResult(prev, r))))
     }
-    check()
+    const REFRESH_FIRST = 6 * 60 * 60 * 1000
+    if (Date.now() - updateCheck.at > REFRESH_FIRST) check()
     const REFRESH = 6 * 60 * 60 * 1000
     const onFocus = () => {
-      if (Date.now() - lastCheck.current > REFRESH) check()
+      if (Date.now() - updateCheck.at > REFRESH) check()
     }
     const t = setInterval(check, REFRESH)
     window.addEventListener("focus", onFocus)

@@ -44,7 +44,11 @@ export const toDialog = (el: HTMLElement) => el.closest<HTMLElement>("[role=dial
 /** Show session `id`: its tab and pane, the keyboard in it (leaving the Map if it's on screen). */
 export function openSession(id: string): void {
   const s = useStore.getState()
+  const before = s.activeTabId
   s.focusSession(id)
+  // (another tab: everything now on screen there is seen, as a tab click does)
+  const now = useStore.getState().activeTabId
+  if (now && now !== before) useStore.getState().revealTab(now)
   if (s.activeView) s.showTerminals()
   requestAnimationFrame(() => focusEntry(id))
 }

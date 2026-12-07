@@ -3,7 +3,7 @@
 // the policy gate (a later PR): here the user answers in the session itself.
 import { useEffect, useRef, useState } from "react"
 import { useStore, activeTheme } from "../store"
-import { useSessionView } from "../lib/session-view-store"
+import { titleFor, useSessionView } from "../lib/session-view-store"
 import { agentSessionTitle } from "../lib/projects"
 import { agentColor, agentInfo } from "../lib/agent-kinds"
 import { agoText, waitingTool } from "../lib/fleet-filter"
@@ -74,7 +74,7 @@ export function NeedsYou({ waiting }: { waiting: { agent: FleetAgent; repo: Flee
 
 function NeedsCard({ agent: a, repo, ago }: { agent: FleetAgent; repo: FleetRepo; ago: string }) {
   const node = useStore((s) => s.agents.nodes[a.id])
-  const firstMessage = useSessionView((s) => s.titles[a.paneId])
+  const firstMessage = useSessionView((s) => titleFor(s.titles, a.paneId, a.kind))
   const label = agentInfo(a.kind).label
   const title = agentSessionTitle({ name: a.name, firstMessage, branch: a.branch, label })
   const project = repo.label.split("/").pop() ?? repo.label
