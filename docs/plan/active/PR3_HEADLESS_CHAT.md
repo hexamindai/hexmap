@@ -68,6 +68,15 @@ session's scratchpad `agent-protocols/REPORT.md`, summarised below.
 | Policy: claude.ai login in a third-party product                                 | — / H | prototype only; settled before any release (see Auth above)                                             |
 | Hot path: streamed text at high rate re-rendering the chat                       | M / M | deltas coalesced per frame in main, sent on the chat channel; terminals untouched                       |
 
+## Built and checked (2026-12-07)
+
+- Real model, twice, through hexmap's stream mapper and the user's own `claude` 2.1.337:
+  a Bash turn (the user's allow rules let it run with no ask, as the TUI would) and a Write
+  turn (the ask came through `canUseTool`, Deny went back, no file written). ~$0.14 each.
+- A fake `claude` speaking the SDK's protocol drives 36 real-app checks: start, streaming,
+  permission card and the Map's Needs you, allow, question, stop, deny, relaunch and resume,
+  Open in terminal. The 40-check pass (terminal sessions) still passes.
+
 ## Review rounds
 
 (filled in as rounds run)
