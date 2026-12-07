@@ -38,11 +38,10 @@ import {
   Terminal,
 } from "./icons"
 import { hexPath } from "../lib/hex-path"
+import brandIcon from "../assets/icon.png"
 
 // a project's state, as the map draws it: a rounded hexagon
 const RING = hexPath(8, 9, 14, 16, 2.5)
-// the brand mark: a rounded hexagon on the brand colour (the design's tile)
-const LOGO = hexPath(8, 9, 13, 15, 1.2)
 
 const ORDER = Object.keys(AGENT_KINDS) as (keyof typeof AGENT_KINDS)[]
 
@@ -163,11 +162,7 @@ export function Sidebar() {
     <aside className="sidebar">
       {/* the window buttons' row (macOS draws its own in its left end): brand, fold; drag area */}
       <div className={`side-top${isMac && !fullScreen ? " mac-buttons" : ""}`}>
-        <span className="side-logo" aria-hidden="true">
-          <svg viewBox="0 0 16 18" width="14" height="16">
-            <path d={LOGO} />
-          </svg>
-        </span>
+        <img className="side-logo" src={brandIcon} alt="" width={24} height={24} />
         <span className="side-title">hexmap</span>
         {profile && (
           <span

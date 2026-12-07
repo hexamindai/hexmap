@@ -6188,8 +6188,8 @@ button.fleet-row:not(:disabled):hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  margin: -14px -10px 8px;
+  height: 44px; /* centred on macOS's buttons (16px down, 12px tall) */
+  margin: -14px -10px 6px;
   padding: 0 10px 0 16px;
   -webkit-app-region: drag;
   user-select: none;
@@ -6202,27 +6202,19 @@ button.fleet-row:not(:disabled):hover {
 }
 .side-top .side-logo {
   flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--brand);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.side-top .side-logo path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.8;
+  width: 24px;
+  height: 24px;
 }
 .side-top .side-title {
   flex: none;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .side-top-spacer {
   flex: 1;
 }
 .side-top .brand-profile {
+  flex: none;
   font-size: 9.5px;
   padding: 1px 5px;
   white-space: nowrap;
