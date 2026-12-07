@@ -56,14 +56,18 @@ export function NewSessionDialog() {
     const todo = [...roots].filter(
       (r) => base && pathKey(r).startsWith(base) && !known.has(pathKey(r)),
     )
-    void Promise.all(
-      todo.map((r) =>
-        ipc.mainRepo(r).then(
-          (p) => p && live && rememberWorktree(r, p),
-          () => {},
+    // (capped: a slow git never holds the dialog back; unmapped, its project is just not first)
+    void Promise.race([
+      Promise.all(
+        todo.map((r) =>
+          ipc.mainRepo(r).then(
+            (p) => p && live && rememberWorktree(r, p),
+            () => {},
+          ),
         ),
       ),
-    ).then(() => live && setMapped(true))
+      new Promise((ok) => setTimeout(ok, 800)),
+    ]).then(() => live && setMapped(true))
     return () => {
       live = false
     }
@@ -356,8 +360,8 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
                     Its own copy of the project <span className="ns-badge">Recommended</span>
                   </b>
                   <span className="ns-sub">
-                    A git worktree from the remote&apos;s default branch (your current branch when
-                    there&apos;s no remote), so it never touches your other sessions&apos; files.
+                    A git worktree from origin&apos;s default branch (else your current branch), so
+                    it never touches your other sessions&apos; files.
                   </span>
                 </span>
               </label>

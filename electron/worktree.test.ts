@@ -94,6 +94,16 @@ describe("addWorktree (real git)", () => {
       execFileSync("git", ["-C", p, "rev-parse", ref], { encoding: "utf8" }).trim()
     expect(at(r.path, "HEAD")).toBe(at(dir, "origin/develop"))
   })
+  it("origin/HEAD names a branch that's gone (master renamed, pruned): origin/main", async () => {
+    const remote = repo()
+    const dir = repo()
+    const g = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { stdio: "ignore" })
+    g("remote", "add", "origin", remote)
+    g("fetch", "-q", "origin")
+    g("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/master")
+    const r = await addWorktree(dir, "hexmap/y", base())
+    expect(r.ok).toBe(true)
+  })
   it("a failed start never deletes a branch that was there (Feature vs feature)", async () => {
     const dir = repo()
     execFileSync("git", ["-C", dir, "branch", "Feature"])

@@ -219,6 +219,13 @@ tab is the first tab.
   - Nits fixed: the remote "· dev" port (7521), the dialog says the copy starts from the
     current branch when there's no remote, the dialog's cursor glyphs live in `AGENT_SCREENS`;
     stale test mocks and minmux ports in tests.
+- **Round 15** (no severe; 1 important, 2 nits, all fixed). With no severe finding, the review
+  rounds end here.
+  - A stale `origin/HEAD` (the remote renamed master to main, a prune removed `origin/master`)
+    made every worktree start fail. The base is now fetched and checked before use, falling
+    back to the remote's own default, then origin/main or master (real-git test).
+  - The dialog waits at most 0.8 s for the worktree → project mapping.
+  - The dialog says "origin's default branch (else your current branch)".
 
 ## Risks seen while building
 

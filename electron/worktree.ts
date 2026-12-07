@@ -35,29 +35,39 @@ export const refClash = (heads: string[], name: string, foldCase = FOLD_CASE): b
 }
 const FOLD_CASE = process.platform === "darwin" || process.platform === "win32"
 
-/** The branch a new worktree starts from: the remote's default, as near as git can tell. */
+/** The branch a new worktree starts from: origin's default, fetched now, as near as git can tell. */
 async function defaultBase(top: string): Promise<string> {
+  const env = await quietGitEnv(top) // (never a password, passphrase or host-key prompt)
+  const has = (b: string) =>
+    git(top, ["rev-parse", "--verify", "--quiet", b]).then(
+      () => true,
+      () => false,
+    )
+  // (best-effort: the branch as it is now, not as last fetched; offline keeps what's there)
+  const fetched = async (b: string) => {
+    await run("git", ["-C", top, "fetch", "--quiet", "origin", b], {
+      timeout: 15_000,
+      env,
+    }).catch(() => {})
+    return has(`origin/${b}`)
+  }
   const head = await git(top, [
     "symbolic-ref",
     "--quiet",
     "--short",
     "refs/remotes/origin/HEAD",
   ]).catch(() => "")
-  if (head) return head
-  // origin/HEAD not set (a remote added by hand): ask the remote which branch is its default
+  // (origin/HEAD can name a branch the remote renamed and a prune removed: checked, not trusted)
+  if (head.startsWith("origin/") && (await fetched(head.slice(7)))) return head
+  // not set (a remote added by hand) or stale: ask the remote which branch is its default
   const remote = await run("git", ["-C", top, "ls-remote", "--symref", "origin", "HEAD"], {
     timeout: 10_000,
-    env: await quietGitEnv(top), // (never a password, passphrase or host-key prompt)
+    env,
   })
     .then((r) => /^ref: refs\/heads\/(\S+)\s+HEAD/m.exec(r.stdout)?.[1])
     .catch(() => undefined)
-  const has = (b: string) =>
-    git(top, ["rev-parse", "--verify", "--quiet", b]).then(
-      () => true,
-      () => false,
-    )
-  for (const b of [remote && `origin/${remote}`, "origin/main", "origin/master"])
-    if (b && (await has(b))) return b
+  if (remote && (await fetched(remote))) return `origin/${remote}`
+  for (const b of ["origin/main", "origin/master"]) if (await has(b)) return b
   return "HEAD"
 }
 
@@ -173,14 +183,6 @@ async function addLocked(
     const dir = worktreeDir(base, top, name)
     // The default branch: origin/HEAD, else origin/main or origin/master, else HEAD (said so).
     const from = await defaultBase(top)
-    // (best-effort: the default branch as it is now, not as last fetched; offline is fine)
-    if (from.startsWith("origin/"))
-      await run("git", ["-C", top, "fetch", "--quiet", "origin", from.slice(7)], {
-        timeout: 15_000,
-        // never a password or passphrase prompt (offline-like instead), with the user's own ssh
-        // command kept: BatchMode added to theirs (a per-repo key), not put in its place
-        env: await quietGitEnv(top),
-      }).catch(() => {})
     // (a big checkout, LFS or hooks: far past the usual 30 s; a failure leaves no half-made copy)
     try {
       await run(
