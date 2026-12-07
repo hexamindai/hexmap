@@ -18,21 +18,29 @@ import {
   type ToolKind,
 } from "../lib/agent-kinds"
 import { setSessionView } from "../lib/session-view-store"
+import { toolOutcome, type Outcome } from "../lib/chat-outcome"
+import { shortModel } from "../lib/fleet-facts"
 import { overlayOpen } from "./refocus-terminal"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { focusChat } from "../terminal/chat-shown"
+import { ChatSide } from "./chat-side"
+import { agentIcon } from "./agent-icon"
 import {
-  ArrowRight,
+  ArrowUp,
+  ChatCircle,
   Check,
+  FileCode,
   FileText,
+  Globe,
   MagnifyingGlass,
   MinusCircle,
-  PencilSimple,
+  Robot,
+  ShieldWarning,
   TerminalWindow,
-  UsersThree,
-  Warning,
+  Wrench,
   XCircle,
 } from "./icons"
+import "./chat.css"
 
 /** The agent may not be the one reading input any more (its shell is, or can't be told apart). */
 const agentGone = (id: string): boolean => {
@@ -51,6 +59,7 @@ const screenState = (id: string): "dialog" | "ready" | "unknown" => {
 
 const POLL_MS = 1200 // while on screen: the worker reads only what's new
 const RELEASE_MS = 30_000 // a chat gone this long: the worker drops its reader
+const SIDE_MIN = 1000 // the chat's width from which the session panel shows beside it
 const releases = new Map<string, ReturnType<typeof setTimeout>>()
 
 type Feed =
@@ -80,6 +89,15 @@ export function ChatView({
   // (the hooks say when an agent starts asking, not always when it stops: an Esc, an approval;
   // its own footer on screen, "? for shortcuts" or "esc to interrupt", settles a stale one)
   const waiting = screen === "dialog" || (asking && screen !== "ready")
+  // What the waiting card says: the hook's own words while it asks, and an approval's tool call.
+  const askMessage = useStore((s) => {
+    const lead = paneLeads(s.agents)[sessionId]
+    return lead && asksSomething(lead) ? lead.notified?.message : undefined
+  })
+  const approval = useStore((s) => !!paneLeads(s.agents)[sessionId]?.waitingFor)
+  const model = useStore((s) => paneLeads(s.agents)[sessionId]?.tokens?.model)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [wide, setWide] = useState(false) // room for the session panel beside the conversation
   const [note, setNote] = useState("")
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -151,8 +169,23 @@ export function ChatView({
     })
   }, [focused, waiting, sessionId])
 
+  // The session panel shows only while the chat is wide enough (and so polls only then).
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const ro = new ResizeObserver(() => setWide(el.clientWidth >= SIDE_MIN))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
   const rows = useMemo(() => (feed && feed !== "none" ? foldChat(feed.items) : []), [feed])
   const label = agentInfo(kind).label
+  // The tool call an approval waits on: the conversation's last item, still running.
+  const lastRow = rows[rows.length - 1]
+  const pending =
+    approval && lastRow?.kind === "item" && lastRow.item.kind === "tool" && !lastRow.item.agent
+      ? lastRow.item
+      : undefined
 
   const send = (text: string) => {
     const msg = text
@@ -211,62 +244,76 @@ export function ChatView({
 
   return (
     // (tabIndex: it takes the keyboard itself while the composer is disabled, the agent waiting)
-    <div className="chat-view" data-chat={sessionId} tabIndex={-1}>
-      <div
-        className="chat-scroll"
-        ref={listRef}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
-        }}
-      >
-        <div className="chat-col">
-          {feed === null && <p className="chat-empty">Reading the conversation…</p>}
-          {feed === "none" && (
-            <p className="chat-empty">
-              {label}&apos;s conversation shows here once it has started. You can also use its{" "}
-              <button className="link-btn" onClick={() => setSessionView(sessionId, "terminal")}>
-                terminal
-              </button>
-              .
-            </p>
-          )}
-          {feed && feed !== "none" && feed.more && (
-            <p className="chat-empty">Older messages are in the terminal&apos;s history.</p>
-          )}
-          {rows.map((r) => (
-            <Row key={r.kind === "tools" ? `t:${r.id}` : r.item.id} row={r} />
-          ))}
-          {status === "working" && (
-            <p className="chat-working">
-              <span className="chat-dot" /> {label} is working…
-            </p>
-          )}
-          {waiting && (
-            <div className="chat-ask" role="status">
-              <Warning size={16} />
-              <span>
-                <b>{label} is waiting for you.</b> Its question is in its terminal.
-              </span>
-              <button className="btn primary" onClick={() => setSessionView(sessionId, "terminal")}>
-                Answer in the terminal
-              </button>
-            </div>
-          )}
+    <div className="chat-view" data-chat={sessionId} tabIndex={-1} ref={rootRef}>
+      <div className="chat-main">
+        <div
+          className="chat-scroll"
+          ref={listRef}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+          }}
+        >
+          <div className="chat-col">
+            {feed === null && <p className="chat-empty">Reading the conversation…</p>}
+            {feed === "none" && (
+              <p className="chat-empty">
+                {label}&apos;s conversation shows here once it has started. You can also use its{" "}
+                <button className="link-btn" onClick={() => setSessionView(sessionId, "terminal")}>
+                  terminal
+                </button>
+                .
+              </p>
+            )}
+            {feed && feed !== "none" && feed.more && (
+              <p className="chat-empty">Older messages are in the terminal&apos;s history.</p>
+            )}
+            {rows.map((r) => (
+              <Row key={r.kind === "tools" ? `t:${r.id}` : r.item.id} row={r} />
+            ))}
+            {status === "working" && !waiting && (
+              <p className="chat-working">
+                <span className="chat-dot" /> {label} is working…
+              </p>
+            )}
+            {waiting && (
+              <div className="chat-ask" role="status">
+                <div className="chat-ask-head">
+                  <ShieldWarning size={16} />
+                  <span>
+                    {askMessage ? `Waiting for you: ${askMessage}` : `${label} is waiting for you`}
+                  </span>
+                </div>
+                {pending && <code className="chat-ask-cmd">{pending.summary}</code>}
+                <div className="chat-ask-foot">
+                  <span>Its question is in its terminal.</span>
+                  <button
+                    className="chat-ask-btn"
+                    onClick={() => setSessionView(sessionId, "terminal")}
+                  >
+                    Answer in the terminal
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+        {note && (
+          <p className="chat-note" role="status">
+            {note}
+          </p>
+        )}
+        <Composer
+          inputRef={inputRef}
+          kind={kind}
+          label={label}
+          model={shortModel(kind, model)}
+          disabled={waiting}
+          onSend={send}
+          onTerminal={() => setSessionView(sessionId, "terminal")}
+        />
       </div>
-      {note && (
-        <p className="chat-note" role="status">
-          {note}
-        </p>
-      )}
-      <Composer
-        inputRef={inputRef}
-        label={label}
-        disabled={waiting}
-        onSend={send}
-        onTerminal={() => setSessionView(sessionId, "terminal")}
-      />
+      {wide && <ChatSide sessionId={sessionId} kind={kind} />}
     </div>
   )
 }
@@ -276,43 +323,56 @@ function Row({ row }: { row: ChatRow }) {
   return <ItemRow item={row.item} />
 }
 
+/** A tool kind's icon on its card. */
+const TOOL_ICON: Record<ToolKind, typeof FileText> = {
+  read: FileText,
+  search: MagnifyingGlass,
+  edit: FileCode,
+  shell: TerminalWindow,
+  fetch: Globe,
+  other: Wrench,
+}
+
+/** A card's right side: the outcome's words, or its mark (✓, ✕); a dot while it runs. */
+function OutcomeMark({ o }: { o: Outcome | undefined }) {
+  if (!o) return <span className="chat-dot" aria-label="running" />
+  if (o.text) return <span className={`chat-outcome ${o.tone}`}>{o.text}</span>
+  if (o.tone === "bad") return <XCircle size={14} className="chat-bad" aria-label="failed" />
+  if (o.tone === "dim") return <MinusCircle size={14} className="faint" aria-label="stopped" />
+  return <Check size={14} className="chat-ok" aria-label="done" />
+}
+
 /** A run of quiet tools (reads, searches) as one line; a click lists them. */
 function ToolsRow({ row }: { row: Extract<ChatRow, { kind: "tools" }> }) {
-  {
-    const [open, setOpen] = useState(false)
-    const Icon = toolKind(row.name) === "search" ? MagnifyingGlass : FileText
-    return (
-      <div className="chat-tool quiet">
-        <button className="chat-tool-line" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          <Icon size={15} />
-          <span className="chat-tool-text">
-            {foldLabel(row.name, row.items.length)}{" "}
-            <span className="chat-mono faint">
-              {row.items
-                .map((t) => t.summary.split(/[\\/]/).pop())
-                .slice(0, 4)
-                .join(", ")}
-              {row.items.length > 4 ? "…" : ""}
-            </span>
+  const [open, setOpen] = useState(false)
+  const Icon = TOOL_ICON[toolKind(row.name)]
+  return (
+    <div className="chat-tool quiet">
+      <button className="chat-tool-line" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <Icon size={15} className="chat-tool-icon" />
+        <span className="chat-tool-text">
+          {foldLabel(row.name, row.items.length)}{" "}
+          <span className="chat-mono faint">
+            {row.items
+              .map((t) => t.summary.split(/[\\/]/).pop())
+              .slice(0, 4)
+              .join(", ")}
+            {row.items.length > 4 ? "…" : ""}
           </span>
-          {row.items.every((t) => t.done || t.stopped) ? (
-            <Check size={14} className="chat-ok" />
-          ) : (
-            <span className="chat-dot" />
-          )}
-        </button>
-        {open && (
-          <ul className="chat-tool-list">
-            {row.items.map((t) => (
-              <li key={t.id} className="chat-mono">
-                {t.summary}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    )
-  }
+        </span>
+        <OutcomeMark o={row.items.every((t) => t.done || t.stopped) ? { tone: "ok" } : undefined} />
+      </button>
+      {open && (
+        <ul className="chat-tool-list">
+          {row.items.map((t) => (
+            <li key={t.id} className="chat-mono">
+              {t.summary}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 function ItemRow({ item: it }: { item: ChatItem }) {
@@ -327,7 +387,7 @@ function ItemRow({ item: it }: { item: ChatItem }) {
       return (
         <div className="chat-tool">
           <div className="chat-tool-line static">
-            <ArrowRight size={15} />
+            <ChatCircle size={15} className="chat-tool-icon" />
             <span className="chat-tool-text">
               Asked: {it.questions.map((q) => q.question).join(" · ")}
               {it.answer && <span className="faint"> — {it.answer}</span>}
@@ -338,34 +398,23 @@ function ItemRow({ item: it }: { item: ChatItem }) {
     case "tool": {
       if (it.agent)
         return (
-          <div className="chat-tool sub">
-            <div className="chat-tool-line static">
-              <UsersThree size={15} />
-              <span className="chat-tool-text">
-                Sub-agent: {it.agent.description}{" "}
-                <span className="faint">· {it.done ? "done" : "working"}</span>
-              </span>
+          <div className={`chat-tool sub${it.error ? " failed" : ""}`}>
+            <div className="chat-tool-line static" title={it.result}>
+              <Robot size={15} className="chat-tool-icon" />
+              <span className="chat-tool-text">Sub-agent: {it.agent.description}</span>
+              <OutcomeMark o={toolOutcome(it)} />
             </div>
           </div>
         )
-      const kind = toolKind(it.name)
-      const Icon = kind === "edit" ? PencilSimple : kind === "shell" ? TerminalWindow : FileText
+      const Icon = TOOL_ICON[toolKind(it.name)]
       return (
-        <div className={`chat-tool${it.error ? " failed" : ""}`}>
+        <div className={`chat-tool${it.error && !it.stopped ? " failed" : ""}`}>
           <div className="chat-tool-line static" title={it.result}>
-            <Icon size={15} />
+            <Icon size={15} className="chat-tool-icon" />
             <span className="chat-tool-text">
               {verb(it.name)} <span className="chat-mono">{it.summary}</span>
             </span>
-            {it.error ? (
-              <XCircle size={14} className="chat-bad" />
-            ) : it.stopped ? (
-              <MinusCircle size={14} className="faint" aria-label="stopped" />
-            ) : it.done ? (
-              <Check size={14} className="chat-ok" />
-            ) : (
-              <span className="chat-dot" />
-            )}
+            <OutcomeMark o={toolOutcome(it)} />
           </div>
         </div>
       )
@@ -415,7 +464,9 @@ function Markdown({ text }: { text: string }) {
 
 function Composer(props: {
   inputRef: React.RefObject<HTMLTextAreaElement | null>
+  kind: AgentKind
   label: string
+  model?: string
   disabled: boolean
   onSend: (text: string) => boolean
   onTerminal: () => void
@@ -424,6 +475,7 @@ function Composer(props: {
   const submit = () => {
     if (props.onSend(text)) setText("")
   }
+  const Agent = agentIcon(props.kind)
   return (
     <form
       className="chat-composer"
@@ -442,7 +494,7 @@ function Composer(props: {
           placeholder={
             props.disabled
               ? `${props.label} is waiting for an answer in its terminal`
-              : `Message ${props.label}. Enter sends, Shift+Enter for a new line`
+              : `Reply to ${props.label}. Enter sends, Shift+Enter for a new line`
           }
           disabled={props.disabled}
           onChange={(e) => setText(e.target.value)}
@@ -454,6 +506,13 @@ function Composer(props: {
           }}
         />
         <div className="chat-box-bar">
+          <span className="chat-chip agent" title={`This chat types into ${props.label}`}>
+            <span className="chat-chip-mark">
+              <Agent size={11} />
+            </span>
+            {props.label}
+            {props.model && <span className="faint">· {props.model}</span>}
+          </span>
           <button type="button" className="chat-chip" onClick={props.onTerminal}>
             <TerminalWindow size={13} /> Terminal
           </button>
@@ -464,7 +523,7 @@ function Composer(props: {
             aria-label="Send"
             disabled={props.disabled || !text.trim()}
           >
-            <ArrowRight size={16} weight="bold" />
+            <ArrowUp size={16} weight="bold" />
           </button>
         </div>
       </div>
