@@ -36,14 +36,20 @@ async function defaultBase(top: string): Promise<string> {
     "refs/remotes/origin/HEAD",
   ]).catch(() => "")
   if (head) return head
-  for (const b of ["origin/main", "origin/master"])
-    if (
-      await git(top, ["rev-parse", "--verify", "--quiet", b]).then(
-        () => true,
-        () => false,
-      )
+  // origin/HEAD not set (a remote added by hand): ask the remote which branch is its default
+  const remote = await run("git", ["-C", top, "ls-remote", "--symref", "origin", "HEAD"], {
+    timeout: 10_000,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+  })
+    .then((r) => /^ref: refs\/heads\/(\S+)\s+HEAD/m.exec(r.stdout)?.[1])
+    .catch(() => undefined)
+  const has = (b: string) =>
+    git(top, ["rev-parse", "--verify", "--quiet", b]).then(
+      () => true,
+      () => false,
     )
-      return b
+  for (const b of [remote && `origin/${remote}`, "origin/main", "origin/master"])
+    if (b && (await has(b))) return b
   return "HEAD"
 }
 
@@ -120,7 +126,21 @@ export async function addWorktree(
             : { GIT_SSH_COMMAND: `${await sshCommand(top)} -oBatchMode=yes` }),
         },
       }).catch(() => {})
-    await git(top, ["worktree", "add", "--no-track", "-b", name, dir, from || "HEAD"])
+    // (a big checkout, LFS or hooks: far past the usual 30 s; a failure leaves no half-made copy)
+    try {
+      await run(
+        "git",
+        ["-C", top, "worktree", "add", "--no-track", "-b", name, dir, from || "HEAD"],
+        {
+          timeout: 15 * 60_000,
+          maxBuffer: 1 << 20,
+        },
+      )
+    } catch (e) {
+      await git(top, ["worktree", "remove", "--force", dir]).catch(() => {})
+      await git(top, ["branch", "-D", name]).catch(() => {})
+      throw e
+    }
     // (as git will report it: symlinks resolved, so the renderer's lookups by root match)
     return { ok: true, path: fs.realpathSync(dir), branch: name }
   } catch (e) {

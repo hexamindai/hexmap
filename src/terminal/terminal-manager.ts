@@ -1594,7 +1594,9 @@ export const TerminalManager = {
       // (another pane's terminal) and the chat takes it on the next frame.
       if (overlayOpen()) return // (an overlay keeps the keyboard)
       if (focusChat(id)) return
-      ;(document.activeElement as HTMLElement | null)?.blur?.()
+      // (only another pane's keys go: never a field the user types in, a rename, the find bar)
+      const a = document.activeElement as HTMLElement | null
+      if (a?.matches?.(".xterm-helper-textarea, [data-chat-input]")) a.blur()
       requestAnimationFrame(() => !overlayOpen() && focusChat(id))
       return
     }

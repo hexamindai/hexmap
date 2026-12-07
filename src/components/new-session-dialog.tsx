@@ -82,6 +82,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
   }
   // Closed (Escape, Cancel, the scrim) while starting: the start stops at its next step.
   const cancelled = useRef(false)
+  const starting = useRef(false) // a start is under way (busy's state is a render late)
   useEffect(
     () => () => {
       cancelled.current = true
@@ -142,7 +143,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
   const go = async () => {
     const shell = resolveDefaultShell(shells, shellPref)
     // (not before the agents are known: an agent picked but not yet found would open a bare shell)
-    if (!project.trim() || busy || installed === null) return
+    if (!project.trim() || busy || starting.current || installed === null) return
     if (!shell) {
       setError("No shell found on this computer yet: try again in a moment.")
       return
@@ -151,6 +152,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
       setError(`${AGENT_KINDS[start].label} isn't installed on this computer.`)
       return
     }
+    starting.current = true // (synchronous: a second ⌘↵ before the next render finds it)
     setBusy(true)
     setError("")
     // (a typed folder: absolute, `~` and relative ones against home, and a folder, not a file —
@@ -162,6 +164,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
     if (cancelled.current) return
     if (!isDir) {
       setBusy(false)
+      starting.current = false
       setError(`There's no folder at ${cwd}.`)
       return
     }
@@ -170,6 +173,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
       if (cancelled.current) return // (a worktree made meanwhile stays: git lists it, nothing runs)
       if (!r.ok) {
         setBusy(false)
+        starting.current = false
         setError(r.error)
         return
       }

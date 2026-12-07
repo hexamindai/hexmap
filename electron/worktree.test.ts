@@ -65,6 +65,33 @@ describe("addWorktree (real git)", () => {
       branch: "hexmap-fix",
     })
   })
+  it("origin/HEAD not set: the remote's own default branch (develop) is the base", async () => {
+    const remote = repo()
+    execFileSync("git", ["-C", remote, "checkout", "-q", "-b", "develop"])
+    execFileSync("git", [
+      "-C",
+      remote,
+      "-c",
+      "user.email=t@t",
+      "-c",
+      "user.name=t",
+      "commit",
+      "-q",
+      "--allow-empty",
+      "-m",
+      "dev",
+    ])
+    const dir = repo()
+    execFileSync("git", ["-C", dir, "remote", "add", "origin", remote])
+    execFileSync("git", ["-C", dir, "fetch", "-q", "origin"])
+    execFileSync("git", ["-C", dir, "checkout", "-q", "-b", "feature-x"]) // the user's own branch
+    const r = await addWorktree(dir, "hexmap/x", base())
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const at = (p: string, ref: string) =>
+      execFileSync("git", ["-C", p, "rev-parse", ref], { encoding: "utf8" }).trim()
+    expect(at(r.path, "HEAD")).toBe(at(dir, "origin/develop"))
+  })
   it("refuses a bad branch name", async () => {
     expect(await addWorktree(repo(), "bad..name", base())).toMatchObject({ ok: false })
   })

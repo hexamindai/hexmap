@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { agentReady, dialogAtBottom, screenShows } from "./tui-dialog"
+import { agentReady, dialogAtBottom, dialogIsText } from "./tui-dialog"
 
 // Real Claude Code 2.1.337 screens (captured in hexmap's terminal, paths shortened).
 const realQuestion = [
@@ -224,15 +224,20 @@ describe("dialogAtBottom", () => {
   it("agentReady: a screen that shows neither (a format we don't know) isn't called free", () => {
     expect(agentReady(["something else entirely", "  (choose wisely)"])).toBe(false)
   })
-  it("screenShows: a message's first words on screen (it sits in the input box)", () => {
+  it("dialogIsText: the message's own numbered question, not a real dialog under old scrollback", () => {
+    const own = dialogAtBottom([
+      "──",
+      "❯ Which approach do you prefer?",
+      "  1. Keep the cache",
+      "  2. Drop it",
+      "──",
+    ])
     expect(
-      screenShows(
-        ["❯ Which approach do you prefer?", "  1. Keep"],
-        "Which approach do you prefer?\n1. Keep",
-      ),
+      own && dialogIsText(own, "Which approach do you prefer?\n1. Keep the cache\n2. Drop it"),
     ).toBe(true)
-    expect(screenShows(realPermission, "Which approach do you prefer?")).toBe(false)
-    expect(screenShows(["❯ ok"], "ok")).toBe(false) // too short to tell
+    const real = dialogAtBottom(realPermission)!
+    expect(dialogIsText(real, "continue")).toBe(false)
+    expect(dialogIsText(real, "Do you want to proceed?")).toBe(false) // its options aren't the message's
   })
   it("no options, or no question: not one", () => {
     expect(dialogAtBottom(["hello", "> "])).toBeNull()

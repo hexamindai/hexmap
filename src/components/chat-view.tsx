@@ -7,7 +7,7 @@ import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { chatMarkdown } from "../lib/chat-markdown"
 import { foldChat, foldLabel, type ChatRow } from "../lib/chat-fold"
-import { agentReady, dialogAtBottom, screenShows } from "../lib/tui-dialog"
+import { agentReady, dialogAtBottom, dialogIsText } from "../lib/tui-dialog"
 import type { ChatItem } from "../lib/remote-chat"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
 import { agentInfo, asksSomething, toolKind, type ToolKind } from "../lib/agent-kinds"
@@ -152,9 +152,11 @@ export function ChatView({
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "") // (no ESC, ^C, paste ends)
       .trim()
     if (!msg || waiting) return false
-    // (the screen right now: a dialog that came up since the last poll gets nothing typed in)
-    if (screenState(sessionId) === "dialog") {
-      setScreen("dialog")
+    // (the screen right now, not the last poll's: a dialog that came up since gets nothing, and
+    // the hooks' "asking" holds unless the screen plainly shows the agent free)
+    const fresh = screenState(sessionId)
+    if (fresh === "dialog" || (asking && fresh !== "ready")) {
+      setScreen(fresh)
       return false
     }
     // The shell is at its own prompt (the agent has exited): the text would run as a command.
@@ -179,8 +181,8 @@ export function ChatView({
     // its dialogs in place of its input box) would take that Enter as its answer. Our own text
     // still on screen says the input box is there: what looks like a dialog is the message.
     setTimeout(() => {
-      const lines = TerminalManager.screenLines(sessionId) ?? []
-      if (dialogAtBottom(lines) && !screenShows(lines, text2)) {
+      const d = dialogAtBottom(TerminalManager.screenLines(sessionId) ?? [])
+      if (d && !dialogIsText(d, text2)) {
         setScreen("dialog")
         setNote(
           `Not sent: ${label} started asking something. Your text is in its input; answer first.`,

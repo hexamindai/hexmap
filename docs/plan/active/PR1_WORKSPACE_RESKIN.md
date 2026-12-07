@@ -182,6 +182,21 @@ tab is the first tab.
     the Chat/Terminal switch moves the store's focus to its pane; another agent in the pane never
     shows its predecessor's conversation.
 
+- **Round 12** (2 severe, 1 important-not-severe, 3 nits). Design check with the user: the
+  severe findings since round 8 all sit in one mechanism, typing into an agent's TUI. Decision:
+  keep the composer for PR 1 with these fixes, accept that it isn't perfect, and track the real
+  fix in a GitHub issue (a session's mode is chosen when it's created: a chat session runs the
+  agent headless through its structured interface; a terminal session runs the TUI, its chat a
+  read-only view). Review rounds from here: rare, heuristic cases of the typing path go to that
+  issue; severe findings elsewhere are still fixed.
+  - Severe, fixed: the Enter re-check accepts a dialog as "the message" only when its question
+    and options are all the message's own words (old scrollback can't count); a send checks the
+    screen fresh and keeps the hooks' "asking" unless the screen plainly shows the agent free.
+  - Fixed: worktree creation may take 15 min and leaves nothing behind when it fails; the base
+    is the remote's own default branch (`ls-remote --symref`) when origin/HEAD isn't set; one
+    start at a time (a second ⌘↵ before a render); a focus hand-off never blurs a field the user
+    types in.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

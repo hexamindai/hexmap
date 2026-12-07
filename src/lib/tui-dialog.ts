@@ -158,9 +158,12 @@ export function agentReady(lines: string[]): boolean {
   return tail.some((l) => READY.test(l))
 }
 
-/** The message's first words are on the screen (it sits in the agent's input box). */
-export function screenShows(lines: string[], text: string): boolean {
-  const words = text.trim().split("\n")[0]!.replace(/\s+/g, " ").slice(0, 24)
-  if (words.length < 3) return false
-  return lines.some((l) => l.replace(/\s+/g, " ").includes(words))
+// (scrollback can't count: an earlier prompt with the same words isn't the input box)
+/** The dialog read from the screen is the message itself, pasted in the agent's input box. */
+export function dialogIsText(d: Dialog, text: string): boolean {
+  const flat = (t: string) => t.replace(/\s+/g, " ").trim()
+  const msg = flat(text)
+  const question = flat(d.question).replace(/^[❯›>▶▸]\s*/, "") // (the input box's prompt mark)
+  if (!question || !msg.includes(question)) return false
+  return d.options.length > 0 && d.options.every((o) => msg.includes(flat(o.label).slice(0, 20)))
 }
