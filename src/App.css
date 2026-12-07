@@ -2901,9 +2901,18 @@ body.resizing-col {
 .btn:hover {
   background: var(--bg);
 }
+/* hexmap's primary action: filled with the brand colour (the canvas's buttons) */
 .btn.primary {
-  color: var(--brand);
-  border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+  color: var(--bg);
+  background: var(--brand);
+  border-color: var(--brand);
+  font-weight: 600;
+}
+.btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 88%, var(--text));
+}
+.btn.primary:disabled {
+  opacity: 0.55;
 }
 .resume-ask-name {
   display: flex;
@@ -5445,4 +5454,204 @@ button.fleet-row:not(:disabled):hover {
 }
 .fleet-inventory-host[hidden] {
   display: none;
+}
+
+/* ── New session dialog (docs/architecture/DESIGN.md, "New session") ────────── */
+.ns-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 900;
+}
+.ns-dialog {
+  position: fixed;
+  z-index: 901;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px var(--shadow);
+  font-size: 13px;
+}
+.ns-head {
+  display: flex;
+  align-items: center;
+  padding: 18px 20px 6px 24px;
+}
+.ns-head h1 {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ns-body {
+  overflow: auto;
+  padding: 8px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ns-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.ns-field legend {
+  margin-bottom: 8px;
+}
+.ns-field select,
+.ns-field input,
+.ns-field textarea {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.ns-field textarea {
+  resize: vertical;
+}
+.ns-field select:focus,
+.ns-field input:focus,
+.ns-field textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  border-color: var(--brand);
+}
+.ns-mono {
+  font-family: var(--mono-font) !important;
+  font-size: 13px !important;
+}
+.ns-starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+}
+.ns-start {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--text);
+  text-align: center;
+}
+.ns-start input {
+  position: absolute;
+  opacity: 0;
+}
+.ns-start.on {
+  border: 2px solid var(--brand);
+  padding: 13px 7px;
+  background: color-mix(in srgb, var(--brand) 6%, var(--panel));
+}
+.ns-start.off {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ns-start:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.ns-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--border2);
+}
+.ns-avatar.dark {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: none;
+}
+.ns-start-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ns-start-note {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dim);
+  margin-top: -4px;
+}
+.ns-where {
+  display: flex;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 400;
+}
+.ns-where.on {
+  border: 2px solid var(--brand);
+  padding: 10px 11px;
+  background: color-mix(in srgb, var(--brand) 6%, var(--panel));
+}
+.ns-where input {
+  accent-color: var(--brand);
+  margin-top: 2px;
+}
+.ns-where > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ns-badge {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 14%, var(--panel));
+}
+.ns-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.ns-error {
+  color: var(--red);
+  font-size: 12px;
+}
+.ns-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 0 0 16px 16px;
+}
+.ns-foot .ns-sub {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ns-kbd {
+  font-size: 11px;
+  opacity: 0.75;
+  margin-left: 4px;
 }

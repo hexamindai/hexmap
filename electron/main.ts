@@ -35,6 +35,7 @@ import {
   knownDefaultWslDistro,
 } from "./shell-integration"
 import { gitStatus, gitDiff } from "./git"
+import { addWorktree } from "./worktree"
 import { OutputCoalescer } from "./coalescer"
 import { autoPort, setupRemoteControl } from "./remote-control"
 import { mergeRemoteSettings } from "../src/settings/schema"
@@ -1771,6 +1772,12 @@ function registerIpc() {
   )
   ipcMain.handle("git:diff", async (_e, cwd: string, file: string, wsl?: { distro?: string }) =>
     gitDiff(cwd, file, wsl),
+  )
+  // A new session's own copy of its project (the New session dialog; local repos only).
+  ipcMain.handle("git:worktree-add", async (_e, root: unknown, branch: unknown) =>
+    typeof root === "string" && typeof branch === "string" && path.isAbsolute(root)
+      ? addWorktree(root, branch)
+      : { ok: false, error: "bad request" },
   )
 
   // Perf: process CPU/memory metrics + whether we're in load-test mode.

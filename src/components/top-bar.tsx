@@ -1,3 +1,4 @@
+import { openNewSession } from "../lib/new-session-store"
 import { useEffect, useMemo, useState } from "react"
 import { useTabDrag } from "./use-tab-drag"
 import { useTabRename } from "./use-tab-rename"
@@ -345,6 +346,16 @@ export function TopBar() {
             <>
               <div className="menu-backdrop" onMouseDown={() => setShellMenu(false)} />
               <div className="shell-menu">
+                <button
+                  className="shell-menu-item"
+                  onMouseDown={() => {
+                    setShellMenu(false)
+                    openNewSession()
+                  }}
+                >
+                  <span>New session…</span>
+                </button>
+                <div className="shell-menu-group">Shells</div>
                 {shells.map((sh) => (
                   <button key={sh.id} className="shell-menu-item" onMouseDown={() => openTab(sh)}>
                     <span>{sh.label}</span>

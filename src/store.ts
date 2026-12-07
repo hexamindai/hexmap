@@ -329,7 +329,7 @@ export interface AppState {
   setRemotePhase: (sessionId: string, phase: RemotePhase, detail?: string) => void
   restoreWorkspace: (ws: WorkspaceState, livePtys?: string[]) => void
   setRightPanelWidth: (px: number, maxAvail?: number) => void
-  newTab: (shell: ShellOption) => void
+  newTab: (shell: ShellOption, cwd?: string) => void // cwd: a local folder (New session)
   splitWith: (direction: "row" | "column", shell: ShellOption) => void // a new tab if none
   closeTab: (tabId: string) => void
   moveTab: (tabId: string, insertAt: number) => void // reorder (drag & drop; lands before insertAt)
@@ -1124,9 +1124,9 @@ export const useStore = create<AppState>()(
       }),
     setRightPanelWidth: (px, maxAvail) => set({ rightPanelWidth: clampPanelWidth(px, maxAvail) }),
 
-    newTab: (shell) =>
+    newTab: (shell, cwd) =>
       set((state) => {
-        const session = makeSession(shell, focusedCwd(state))
+        const session = makeSession(shell, cwd && !shell.remote ? cwd : focusedCwd(state))
         // Title unpinned: the display derives from the focused pane's live title.
         const tab: Tab = makeTab(newId(), "", makeLeaf(newId(), session.id), session.id)
         return {

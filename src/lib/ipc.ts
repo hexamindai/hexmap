@@ -189,6 +189,11 @@ export interface Ipc {
   onFullScreenChange: (cb: (full: boolean) => void) => () => void
   platformInfo: () => Promise<PlatformInfo>
   gitStatus: (cwd: string, wsl?: WslContext) => Promise<GitStatus>
+  // a new session's own git worktree of `root` on a new `branch` (New session dialog)
+  worktreeAdd: (
+    root: string,
+    branch: string,
+  ) => Promise<{ ok: true; path: string; branch: string } | { ok: false; error: string }>
   paneGitInfo: (reqs: PaneGitRequest[]) => Promise<Record<string, PaneGitInfo>> // sidebar PRs
   prLists: (req: PrListsRequest) => Promise<PrListsResult> // the pull requests dialog
   prAccounts: (wsl?: WslContext) => Promise<GhAccount[]> // gh's accounts (slow: a network check)

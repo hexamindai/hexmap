@@ -1,3 +1,4 @@
+import { openNewSession } from "../lib/new-session-store"
 import { useCallback, useState } from "react"
 import { useTabDrag } from "./use-tab-drag"
 import { SURFACE_DRAG_TYPE } from "../lib/group-move"
@@ -132,10 +133,6 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
 
   const defaultShell = resolveDefaultShell(shells, defaultShellPref)
-  const newSession = () => {
-    if (defaultShell) useStore.getState().newTab(defaultShell)
-  }
-
   const toggle = (id: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev)
@@ -545,9 +542,9 @@ export function Sidebar() {
         <span className="section-label">Sessions</span>
         <button
           className="iconbtn"
-          title="New session"
+          title="New session: an agent or a terminal, in a project"
           disabled={!defaultShell}
-          onClick={newSession}
+          onClick={() => openNewSession()}
         >
           <Plus size={14} />
         </button>

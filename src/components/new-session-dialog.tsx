@@ -1,0 +1,271 @@
+// The New session dialog (docs/architecture/DESIGN.md, "New session"): start Claude Code, Codex,
+// OpenCode or a plain terminal in a project, in its own git worktree or the project folder, with
+// a first message. The agent is typed at the new terminal's first prompt (launchOnStart).
+import { useEffect, useMemo, useRef, useState } from "react"
+import { focusedTerminal, useStore } from "../store"
+import { ipc } from "../lib/ipc"
+import { resolveDefaultShell } from "../lib/shells"
+import { AGENT_KINDS, type InstalledAgent } from "../lib/agent-kinds"
+import type { AgentKind } from "../lib/agent-graph"
+import { branchFromText, knownProjects, launchLine, takesPrompt } from "../lib/new-session"
+import { TerminalManager } from "../terminal/terminal-manager"
+import { closeNewSession, useNewSession } from "../lib/new-session-store"
+import { agentIcon } from "./agent-icon"
+import { TerminalWindow, X } from "./icons"
+
+const close = closeNewSession
+
+type Start = AgentKind | "terminal"
+const ORDER: AgentKind[] = ["claude", "codex", "opencode"]
+
+export function NewSessionDialog() {
+  const { open, project: asked } = useNewSession()
+  return open ? <Dialog asked={asked} /> : null
+}
+
+function Dialog({ asked }: { asked?: string }) {
+  const paneGit = useStore((s) => s.paneGit)
+  const shells = useStore((s) => s.shells)
+  const shellPref = useStore((s) => s.settings.defaultShell)
+  const focused = useStore((s) => focusedTerminal(s))
+  const tabCount = useStore((s) => s.tabs.length) // (a branch name's fallback number)
+  const projects = useMemo(() => knownProjects(paneGit, focused), [paneGit, focused])
+  const [project, setProject] = useState(asked ?? projects[0] ?? "")
+  const [installed, setInstalled] = useState<InstalledAgent[] | null>(null)
+  const [start, setStart] = useState<Start>("claude")
+  const [where, setWhere] = useState<"worktree" | "folder">("worktree")
+  const [message, setMessage] = useState("")
+  const [branch, setBranch] = useState("")
+  const [branchEdited, setBranchEdited] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const first = useRef<HTMLSelectElement | HTMLInputElement>(null)
+
+  useEffect(() => {
+    let live = true
+    ipc
+      .agentsInstalled()
+      .then((a) => {
+        if (!live) return
+        setInstalled(a)
+        if (!a.some((x) => x.kind === "claude")) setStart(a[0]?.kind ?? "terminal")
+      })
+      .catch(() => live && setInstalled([]))
+    first.current?.focus()
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close()
+    window.addEventListener("keydown", onKey)
+    return () => {
+      live = false
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [])
+
+  const isRepo = projects.includes(project)
+  const worktree = isRepo && where === "worktree"
+  const agent = installed?.find((a) => a.kind === start)
+  const shownBranch = branchEdited ? branch : branchFromText(message, tabCount + 1)
+
+  const go = async () => {
+    const shell = resolveDefaultShell(shells, shellPref)
+    if (!shell || !project.trim() || busy) return
+    setBusy(true)
+    setError("")
+    let cwd = project.trim()
+    if (worktree) {
+      const r = await ipc.worktreeAdd(cwd, shownBranch)
+      if (!r.ok) {
+        setBusy(false)
+        setError(r.error)
+        return
+      }
+      cwd = r.path
+    }
+    useStore.getState().newTab(shell, cwd)
+    const { tabs, activeTabId } = useStore.getState()
+    const id = tabs.find((t) => t.id === activeTabId)?.activeSessionId
+    if (id && agent) TerminalManager.launchOnStart(id, launchLine(agent, message))
+    close()
+  }
+
+  const name = (p: string) => p.split(/[\\/]/).pop() || p
+  return (
+    <>
+      <div className="ns-scrim" onMouseDown={close} />
+      <form
+        className="ns-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ns-title"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void go()
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault()
+            void go()
+          }
+        }}
+      >
+        <header className="ns-head">
+          <h1 id="ns-title">New session</h1>
+          <button type="button" className="iconbtn" aria-label="Close" onClick={close}>
+            <X size={16} />
+          </button>
+        </header>
+
+        <div className="ns-body">
+          <label className="ns-field">
+            Project
+            {projects.length ? (
+              <select
+                ref={first as React.RefObject<HTMLSelectElement>}
+                value={isRepo ? project : ""}
+                onChange={(e) => setProject(e.target.value)}
+              >
+                {projects.map((p) => (
+                  <option key={p} value={p}>
+                    {name(p)} — {p}
+                  </option>
+                ))}
+                <option value="">Another folder…</option>
+              </select>
+            ) : null}
+            {!isRepo && (
+              <input
+                ref={projects.length ? undefined : (first as React.RefObject<HTMLInputElement>)}
+                className="ns-mono"
+                placeholder="/path/to/a/folder"
+                value={project}
+                onChange={(e) => setProject(e.target.value)}
+              />
+            )}
+          </label>
+
+          <fieldset className="ns-field">
+            <legend>Start</legend>
+            <div className="ns-starts">
+              {ORDER.map((k) => {
+                const Icon = agentIcon(k)
+                const have = installed?.some((a) => a.kind === k)
+                return (
+                  <label
+                    key={k}
+                    className={`ns-start${start === k ? " on" : ""}${have ? "" : " off"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="ns-start"
+                      checked={start === k}
+                      disabled={!have}
+                      onChange={() => setStart(k)}
+                    />
+                    <span className="ns-avatar">
+                      <Icon size={22} />
+                    </span>
+                    <span className="ns-start-name">{AGENT_KINDS[k].label}</span>
+                    {installed && !have && <span className="ns-start-note">not installed</span>}
+                  </label>
+                )
+              })}
+              <label className={`ns-start${start === "terminal" ? " on" : ""}`}>
+                <input
+                  type="radio"
+                  name="ns-start"
+                  checked={start === "terminal"}
+                  onChange={() => setStart("terminal")}
+                />
+                <span className="ns-avatar dark">
+                  <TerminalWindow size={18} />
+                </span>
+                <span className="ns-start-name">Terminal</span>
+              </label>
+            </div>
+          </fieldset>
+
+          {isRepo && (
+            <fieldset className="ns-field">
+              <legend>Where it works</legend>
+              <label className={`ns-where${where === "worktree" ? " on" : ""}`}>
+                <input
+                  type="radio"
+                  name="ns-where"
+                  checked={where === "worktree"}
+                  onChange={() => setWhere("worktree")}
+                />
+                <span>
+                  <b>
+                    Its own copy of the project <span className="ns-badge">Recommended</span>
+                  </b>
+                  <span className="ns-sub">
+                    A git worktree from the default branch, so it never touches your other
+                    sessions&apos; files.
+                  </span>
+                </span>
+              </label>
+              <label className={`ns-where${where === "folder" ? " on" : ""}`}>
+                <input
+                  type="radio"
+                  name="ns-where"
+                  checked={where === "folder"}
+                  onChange={() => setWhere("folder")}
+                />
+                <span>
+                  <b>The project folder</b>
+                  <span className="ns-sub">On the branch that&apos;s checked out now.</span>
+                </span>
+              </label>
+              {worktree && (
+                <label className="ns-field">
+                  Branch name
+                  <input
+                    className="ns-mono"
+                    value={shownBranch}
+                    onChange={(e) => {
+                      setBranchEdited(true)
+                      setBranch(e.target.value)
+                    }}
+                  />
+                </label>
+              )}
+            </fieldset>
+          )}
+
+          {start !== "terminal" && (
+            <label className="ns-field">
+              First message
+              <textarea
+                rows={3}
+                value={message}
+                placeholder={`What should ${AGENT_KINDS[start].label} do?`}
+                onChange={(e) => setMessage(e.target.value)}
+              />
+              {agent && !takesPrompt(agent) && message.trim() && (
+                <span className="ns-sub">
+                  OpenCode starts first: paste your message once it&apos;s up.
+                </span>
+              )}
+            </label>
+          )}
+          {error && (
+            <p className="ns-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <footer className="ns-foot">
+          <span className="ns-sub">
+            {worktree ? `Creates ${shownBranch} in .hexmap/worktrees` : name(project)}
+          </span>
+          <button type="button" className="btn" onClick={close}>
+            Cancel
+          </button>
+          <button type="submit" className="btn primary" disabled={busy || !project.trim()}>
+            {busy ? "Starting…" : "Start session"} <span className="ns-kbd">⌘↵</span>
+          </button>
+        </footer>
+      </form>
+    </>
+  )
+}

@@ -15,6 +15,7 @@ import { PrDialog } from "./components/pr-dialog"
 import { FleetView } from "./components/fleet-view"
 import { FilePreview } from "./components/file-preview"
 import { CloseConfirmDialog } from "./components/close-confirm-dialog"
+import { NewSessionDialog } from "./components/new-session-dialog"
 import { ApprovalDialog } from "./components/approval-dialog"
 import { RightPanelResizer } from "./components/right-panel-resizer"
 import { useActiveWorkCwd, getActiveWsl } from "./lib/use-active-cwd"
@@ -819,6 +820,7 @@ function App() {
       {prDialogOpen && <PrDialog />}
       <FilePreview />
       <CloseConfirmDialog />
+      <NewSessionDialog />
       <ApprovalDialog />
     </div>
   )
