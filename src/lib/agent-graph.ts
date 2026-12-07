@@ -113,6 +113,10 @@ export interface AgentNode {
   status: AgentStatus
   currentTool?: string // in-flight tool (set on PreToolUse, cleared on PostToolUse)
   waitingFor?: string // the tool call (toolKey) an approval (PermissionRequest) is pending for
+  // Why its last Notification came ("idle_prompt", "permission_prompt"…, or its message when
+  // the agent gives no kind): the chat locks its composer only for a question. Informational:
+  // the status rules don't read it.
+  notified?: { type?: string; message?: string }
   cwd?: string
   recentFiles: string[] // most-recent-first, capped
   worktrees?: Worktree[] // worktrees created in this session (WorktreeCreate), root only
@@ -326,7 +330,11 @@ export function reduceAgentEvent(graph: AgentGraph, ev: AgentEvent): AgentGraph 
       })
       break
     case "Notification":
-      set(rid, { status: "waiting", lastMessage: ev.message ?? at(rid).lastMessage })
+      set(rid, {
+        status: "waiting",
+        lastMessage: ev.message ?? at(rid).lastMessage,
+        notified: { type: ev.notificationType, message: ev.message },
+      })
       break
     case "PermissionRequest":
       {

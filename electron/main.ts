@@ -1785,7 +1785,6 @@ function registerIpc() {
   // the view is on screen, polled by it; nothing on the terminal path).
   ipcMain.handle("chat:read", async (_e, pane: unknown) => {
     if (typeof pane !== "string") return null
-    chatPanes.add(pane)
     const e = sessionLedger().get(pane)
     const lead =
       e && !e.carried
@@ -1794,6 +1793,12 @@ function registerIpc() {
             targets: (t) => transcriptTargets(t, pane),
           })
         : null
+    // (no readable lead: nothing to read, and never a worker started for it)
+    if (!lead) {
+      releaseChat(pane)
+      return null
+    }
+    chatPanes.add(pane)
     try {
       return await historyWorker.chat(pane, lead)
     } catch {

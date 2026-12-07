@@ -74,7 +74,12 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
   // "Another folder…" picked (or nothing to pick): the typed folder stays a typed folder
   const [otherFolder, setOtherFolder] = useState(!asked && projects.length === 0)
   const [installed, setInstalled] = useState<InstalledAgent[] | null>(null)
-  const [start, setStart] = useState<Start>(ORDER[0]!)
+  const [start, setStartState] = useState<Start>(ORDER[0]!)
+  const startPicked = useRef(false)
+  const pickStart = (k: Start) => {
+    startPicked.current = true
+    setStartState(k)
+  }
   // Closed (Escape, Cancel, the scrim) while starting: the start stops at its next step.
   const cancelled = useRef(false)
   useEffect(
@@ -99,7 +104,8 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
       .then((a) => {
         if (!live) return
         setInstalled(a)
-        setStart(defaultAgent(a) ?? "terminal")
+        // (the user's own pick, made while the list loaded, stays)
+        if (!startPicked.current) setStartState(defaultAgent(a) ?? "terminal")
       })
       .catch(() => live && setInstalled([]))
     first.current?.focus()
@@ -253,7 +259,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
                       name="ns-start"
                       checked={start === k}
                       disabled={!have}
-                      onChange={() => setStart(k)}
+                      onChange={() => pickStart(k)}
                     />
                     <span className="ns-avatar">
                       <Icon size={22} />
@@ -268,7 +274,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
                   type="radio"
                   name="ns-start"
                   checked={start === "terminal"}
-                  onChange={() => setStart("terminal")}
+                  onChange={() => pickStart("terminal")}
                 />
                 <span className="ns-avatar dark">
                   <TerminalWindow size={18} />

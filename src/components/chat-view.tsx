@@ -9,10 +9,11 @@ import { chatMarkdown } from "../lib/chat-markdown"
 import { foldChat, foldLabel, type ChatRow } from "../lib/chat-fold"
 import type { ChatItem } from "../lib/remote-chat"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
-import { agentInfo, toolKind, type ToolKind } from "../lib/agent-kinds"
+import { agentInfo, asksSomething, toolKind, type ToolKind } from "../lib/agent-kinds"
 import { setSessionView } from "../lib/session-view-store"
 import { overlayOpen } from "./refocus-terminal"
 import { TerminalManager } from "../terminal/terminal-manager"
+import { focusChat } from "../terminal/chat-shown"
 import {
   ArrowRight,
   Check,
@@ -44,6 +45,12 @@ export function ChatView({
   const [feed, setFeed] = useState<Feed>(null)
   // (the pane's lead session, as the sidebar and the pane's icon read it)
   const status = useStore((s) => paneLeads(s.agents)[sessionId]?.status ?? "idle")
+  // A question or permission (not Claude's idle reminder): only then the composer waits.
+  const asking = useStore((s) => {
+    const lead = paneLeads(s.agents)[sessionId]
+    return !!lead && asksSomething(lead)
+  })
+  const waiting = asking
   const [note, setNote] = useState("")
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -60,7 +67,8 @@ export function ChatView({
         setFeed((prev) => {
           // (a slow or failed read isn't "no conversation": keep what's shown, or "Reading…")
           if (r === "error" || (r && "unavailable" in r)) return prev
-          if (!r) return prev && prev !== "none" ? prev : "none"
+          // (none yet, or a file not written yet: the hint, not an empty pane)
+          if (!r || r.items.length === 0) return prev && prev !== "none" ? prev : "none"
           if (prev && prev !== "none" && sameTail(prev.items, r.items)) return prev
           return { items: r.items, more: r.more }
         })
@@ -87,15 +95,22 @@ export function ChatView({
     if (el && stick.current) el.scrollTop = el.scrollHeight
   }, [feed])
 
-  // The keyboard goes to the composer when this pane has it (never to the hidden terminal).
+  // The keyboard goes to the chat when this pane has it (never to the hidden terminal): on focus,
+  // and when a wait starts or ends (the composer is disabled while the agent asks; the chat
+  // holds the keys then, and the composer takes them back after). Only from nowhere or from
+  // inside this chat: never from a field the user is typing in elsewhere.
   useEffect(() => {
-    if (focused && !overlayOpen())
-      requestAnimationFrame(() => !overlayOpen() && inputRef.current?.focus())
-  }, [focused])
+    if (!focused || overlayOpen()) return
+    requestAnimationFrame(() => {
+      const a = document.activeElement
+      const here =
+        a === document.body || !a || !!a.closest?.(`[data-chat="${CSS.escape(sessionId)}"]`)
+      if (!overlayOpen() && here) focusChat(sessionId)
+    })
+  }, [focused, waiting, sessionId])
 
   const rows = useMemo(() => (feed && feed !== "none" ? foldChat(feed.items) : []), [feed])
   const label = agentInfo(kind).label
-  const waiting = status === "waiting"
 
   const send = (text: string) => {
     const msg = text
@@ -112,7 +127,10 @@ export function ChatView({
     setNote("")
     const paste = TerminalManager.bracketedPaste(sessionId) ?? false
     // (not pasted: each newline would be an Enter, so the message goes as one line)
-    ipc.ptyWrite(sessionId, paste ? `\x1b[200~${msg}\x1b[201~` : msg.replace(/\n+/g, " "))
+    ipc.ptyWrite(
+      sessionId,
+      paste ? `\x1b[200~${msg}\x1b[201~` : msg.replace(/\n+/g, " ").replace(/\t/g, "  "),
+    )
     // Enter on its own, a moment later (a TUI reads a pasted block before its Enter).
     setTimeout(() => ipc.ptyWrite(sessionId, "\r"), 60)
     stick.current = true
@@ -181,9 +199,9 @@ export function ChatView({
   )
 }
 
-/** Same items, same content: a poll that found nothing new keeps the rendered list. Every item
- *  counts (an earlier one changes too: a tool's result, a question's answer). At most a few
- *  hundred items, once a poll: cheap next to a render. */
+// Every item counts (an earlier one changes too: a tool's result, a question's answer); a few
+// hundred at most, once a poll.
+/** Same items, same content: a poll that found nothing new keeps the rendered list. */
 function sameTail(a: ChatItem[], b: ChatItem[]): boolean {
   if (a.length !== b.length) return false
   return JSON.stringify(a) === JSON.stringify(b)

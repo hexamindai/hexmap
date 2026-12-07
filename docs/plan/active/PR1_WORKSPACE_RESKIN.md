@@ -101,9 +101,22 @@ tab is the first tab.
   - Fixed while cheap: worktrees folder resolved like git's roots (symlinks); the keyboard comes
     back when a wait ends; branch list by `refname:lstrip=2`; a sent message loses its control
     characters; the overlay check in every chat focus path (`overlay-open.ts`); `git fetch`
-    never prompts; one-line docstrings.
+    never prompts; one-line docstrings. (The "keyboard back after a wait" edit didn't apply in
+    this round: caught by round 7, done there.)
   - Follow-up: each chat poll sends up to 300 items even when nothing changed (a version check
     would send nothing then).
+
+- **Round 7** (1 severe, 3 important-not-severe, 4 nits):
+  - Severe, fixed: Claude's idle reminder (a minute after a reply) locked the chat's composer
+    as if it asked something. The graph now records why an agent waits (`notified`, read by
+    nothing in the status rules) and the chat locks only when it asks (`asksSomething` in
+    agent-kinds: a permission, an approval, a question).
+  - Fixed: the keyboard comes back when a wait ends (one effect, `focusChat`); a view flip never
+    takes the keyboard from a field the user types in elsewhere; a Terminal picked before the
+    agent list loads stays picked; a chat with no readable lead never wakes the worker; an
+    empty transcript shows the hint; tabs aren't sent as keys; docstrings.
+  - Process: edits are now applied with a check that the text was found (a silent miss in round
+    6 claimed a fix that wasn't there).
 
 ## Risks seen while building
 

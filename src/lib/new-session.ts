@@ -72,8 +72,8 @@ export function launchLine(agent: InstalledAgent, message: string, posix = true)
 /** A path as a key: forward slashes, no trailing one (git's and Node's spellings meet). */
 export const pathKey = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "")
 
-/** A typed folder as an absolute path: `~` and anything relative are under home (the shell
- *  would expand them; a spawn's cwd doesn't). */
+// (`~` and relative ones under home: the shell would expand them, a spawn's cwd doesn't)
+/** A typed folder as an absolute path. */
 export function absoluteFolder(p: string, home: string): string {
   const h = home.replace(/[\\/]+$/, "")
   if (p === "~") return h

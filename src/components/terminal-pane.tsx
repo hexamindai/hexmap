@@ -118,13 +118,20 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
     text: string
     box: HTMLTextAreaElement | null
   } | null>(null)
+  const paneRef = useRef<HTMLDivElement>(null)
   const lastView = useRef(shownView)
   useEffect(() => {
     if (lastView.current === shownView) return
     lastView.current = shownView
     if (!isFocusedEntry(tabId, activeId)) return
     const id = activeId
-    requestAnimationFrame(() => TerminalManager.focus(id))
+    const pane = paneRef.current
+    requestAnimationFrame(() => {
+      // (never from a field the user is typing in elsewhere: a rename, a path box, a picker)
+      const a = document.activeElement
+      if (a && a !== document.body && !pane?.contains(a)) return
+      TerminalManager.focus(id)
+    })
   }, [shownView, activeId, tabId])
   const drivenBy = useDriven((s) => (session ? s.by[session.id] : undefined))
   const focused = useStore(
@@ -374,6 +381,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
 
   return (
     <div
+      ref={paneRef}
       className={`terminal-pane${railClass}`}
       style={accent ? ({ "--pane-accent": accent } as React.CSSProperties) : undefined}
       onMouseDown={() => useStore.getState().setActivePane(tabId, visibleNow())}

@@ -120,6 +120,18 @@ describe("NewSessionDialog", () => {
     expect(await screen.findByPlaceholderText("/path/to/a/folder")).toHaveValue("")
   })
 
+  it("Terminal picked before the agent list arrives stays picked", async () => {
+    let list!: (a: { kind: "claude" }[]) => void
+    vi.mocked(ipc.agentsInstalled).mockReturnValueOnce(new Promise((r) => (list = r)))
+    openNewSession()
+    render(<NewSessionDialog />)
+    await screen.findByRole("dialog")
+    fireEvent.click(screen.getByLabelText(/^Terminal/))
+    list([{ kind: "claude" }])
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
+    expect(screen.queryByLabelText("First message")).toBeNull() // still Terminal
+  })
+
   it("a plain terminal: no agent typed, no first message asked", async () => {
     openNewSession()
     render(<NewSessionDialog />)

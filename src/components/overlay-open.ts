@@ -3,8 +3,8 @@
 import { useStore } from "../store"
 import { useNewSession } from "../lib/new-session-store"
 
-/** An overlay has the keyboard (palette, settings, PR dialog, a preview, the close confirm,
- *  New session): no pane takes it, whatever starts or ends behind. */
+// (palette, settings, PR dialog, a preview, the close confirm, New session)
+/** An overlay has the keyboard: no pane takes it, whatever starts or ends behind. */
 export function overlayOpen(): boolean {
   const s = useStore.getState()
   return (

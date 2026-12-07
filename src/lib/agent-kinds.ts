@@ -128,3 +128,21 @@ export const toolKind = (name: string): ToolKind => TOOL_KINDS[name] ?? "other"
 /** The agent a new session starts with: the first in AGENT_KINDS that's installed here. */
 export const defaultAgent = (installed: { kind: AgentKind }[]): AgentKind | undefined =>
   (Object.keys(AGENT_KINDS) as AgentKind[]).find((k) => installed.some((a) => a.kind === k))
+
+// Claude's idle reminder ("waiting for your input") and auth_success ask nothing: the agent is
+// at its prompt. The same rules as electron/agents/dialogs.ts (isIdleNotification / isQuiet…).
+const IDLE_NOTICE = /waiting for your input/i
+
+/** A waiting agent that's asking something (a permission, a question), not just idle at its prompt. */
+export function asksSomething(node: {
+  status: string
+  waitingFor?: string
+  notified?: { type?: string; message?: string }
+}): boolean {
+  if (node.status !== "waiting") return false
+  if (node.waitingFor) return true // an approval prompt (PermissionRequest)
+  const n = node.notified
+  if (!n) return true // (waiting with no kind known: the safe side)
+  if (n.type === "idle_prompt" || n.type === "auth_success") return false
+  return !(!n.type && IDLE_NOTICE.test(n.message ?? ""))
+}
