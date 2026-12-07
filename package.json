@@ -27,6 +27,7 @@
     "version": "git-cliff v0.1.0..HEAD --tag v$npm_package_version -o CHANGELOG.md && git add CHANGELOG.md"
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.337",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",
     "@codemirror/language-data": "^6.5.2",
