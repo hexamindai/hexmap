@@ -4791,7 +4791,7 @@ body.resizing-col {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 22px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   display: flex;
@@ -4807,12 +4807,70 @@ body.resizing-col {
 .fleet-root:hover .hex-rings {
   filter: drop-shadow(0 4px 10px var(--shadow));
 }
-.fleet-root-name {
+.fleet-root-body {
   position: relative; /* over the rings */
-  max-width: 62%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 64%;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+.fleet-root-icon {
+  color: var(--dim);
+}
+.fleet-root-name {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.fleet-root-meta,
+.fleet-root-branch {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+}
+.fleet-root-branch {
+  font-family: var(--mono-font);
+  font-size: 11px;
+}
+.fleet-root-agents {
+  display: flex;
+  margin: 3px 0 1px;
+}
+.fleet-root-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--border2),
+    0 0 0 2px var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fleet-root-avatar + .fleet-root-avatar {
+  margin-left: -5px;
+}
+.fleet-root-st {
+  color: var(--dim);
+}
+.fleet-root-st.warn {
+  color: var(--amber);
+  font-weight: 600;
+}
+.fleet-root-st.ok {
+  color: var(--accent);
 }
 .fleet-root.sel .hex-rings,
 .fleet-root:focus-visible .hex-rings {
@@ -4910,7 +4968,78 @@ body.resizing-col {
 }
 .fleet-agent {
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.fleet-avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--border2);
+}
+.fleet-agent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.fleet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-weight: 600;
+  color: var(--dim);
+}
+.fleet-pill-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--faint);
+}
+.fleet-pill.working {
+  color: var(--accent);
+}
+.fleet-pill.working .fleet-pill-dot {
+  background: var(--accent);
+}
+.fleet-pill.waiting {
+  color: var(--amber);
+}
+.fleet-pill.waiting .fleet-pill-dot {
+  background: var(--amber);
+}
+.fleet-pill.idle,
+.fleet-pill.done {
+  font-weight: 500;
+}
+/* A PR card's status, as a chip in words (hexmap's cards) */
+.fleet-pr .fleet-st {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 12%, var(--panel));
+}
+.fleet-pr,
+.fleet-branch {
+  border-radius: 12px;
+}
+.fleet-agent.waiting {
+  background: color-mix(in srgb, var(--amber) 8%, var(--panel));
 }
 /* Its session's colour (as its box in the agents panel), mixed in: still opaque. */
 .fleet-agent.tinted {
@@ -4980,15 +5109,21 @@ body.resizing-col {
   white-space: nowrap;
 }
 .fleet-dock-dot {
+  position: relative;
   width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  height: 30px;
   display: grid;
   place-items: center;
-  background: var(--text);
-  color: var(--bg);
+  color: var(--text);
   font-size: 11px;
   font-weight: 600;
+}
+.fleet-dock-dot .hex-rings {
+  position: absolute;
+  inset: 0;
+}
+.fleet-dock-dot > span {
+  position: relative;
 }
 .fleet-counts {
   display: inline-flex;
@@ -5135,8 +5270,8 @@ body.resizing-col {
 .fleet-root.open .hex-rings {
   filter: drop-shadow(0 0 28px color-mix(in srgb, var(--brand) 22%, transparent));
 }
-.fleet-root.open {
-  font-size: 26px;
+.fleet-root.open .fleet-root-name {
+  font-size: 14px;
 }
 /* A session's MCP servers and skills in the panel. */
 .fleet-tools-head {

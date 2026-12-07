@@ -1,7 +1,16 @@
 // The Fleet view's cards and side panel (docs/architecture/features/FLEET_GRAPH.md, "Cards", "Side panel"): what
 // each node and the selection show. Placement and motion stay in fleet-view.tsx.
 import { HexRings } from "./hex-rings"
-import { ArrowSquareOut, Folder, GitBranch, GitPullRequest } from "./icons"
+
+/** The kinds of the agents at work in a repo, one per session (for the tile's avatars). */
+function repoAgentKinds(r: FleetRepo): AgentKind[] {
+  return [
+    ...r.prs.flatMap((p) => p.agents),
+    ...r.branches.flatMap((b) => b.agents),
+    ...r.agents,
+  ].map((a) => a.kind)
+}
+import { ArrowSquareOut, Folder, FolderGit, GitBranch, GitPullRequest } from "./icons"
 import type { CSSProperties } from "react"
 import { useStore, activeTheme } from "../store"
 import { sessionColor } from "../lib/session-color"
@@ -39,7 +48,6 @@ export interface NodeInfo {
 }
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`
-const shortName = (label: string) => (label.split("/").pop() ?? label).toUpperCase()
 
 /** What a PR card says under its title, and its tone. */
 function prStatus(p: FleetPr): { word: string; cls: string } {
@@ -114,35 +122,52 @@ export function FleetCard(props: {
   const style = { left: n.x - n.w / 2, top: n.y - n.h / 2, width: n.w, height: n.h }
   if (n.kind === "root") {
     const r = info.repo
+    const status = r.counts.waiting ? "waiting" : r.counts.working ? "working" : "idle"
+    const [owner, name] = r.label.includes("/") ? r.label.split("/", 2) : ["", r.label]
+    const kinds = repoAgentKinds(r)
     return (
-      <>
-        <button
-          className={`fleet-root${open ? " open" : ""}${selected ? " sel" : ""}`}
-          style={style}
-          data-node={n.id}
-          aria-label={`${open ? "Close" : "Open"} ${r.label}`}
-          aria-expanded={open}
-          onClick={() => props.onRoot(r.key)}
-        >
-          <HexRings
-            status={r.counts.waiting ? "waiting" : r.counts.working ? "working" : "idle"}
-            size={Math.min(n.w, n.h)}
-          />
-          <span className="fleet-root-name">{shortName(r.label).slice(0, 1)}</span>
-        </button>
-        {!open && (
-          <div className="fleet-root-label" style={{ left: n.x - 120, top: n.y + n.h / 2 + 12 }}>
-            <span className="one">
-              {r.label}
-              {r.defaultBranch && <span className="faint"> ⑂ {r.defaultBranch}</span>}
-            </span>
-            <span className="one faint">
-              {plural(r.counts.prs, "PR")} · {plural(r.counts.agents, "agent")}
-            </span>
-            <RepoCounts repo={r} />
-          </div>
-        )}
-      </>
+      <button
+        className={`fleet-root${open ? " open" : ""}${selected ? " sel" : ""} ${status}`}
+        style={style}
+        data-node={n.id}
+        aria-label={`${open ? "Close" : "Open"} ${r.label}`}
+        aria-expanded={open}
+        onClick={() => props.onRoot(r.key)}
+      >
+        <HexRings status={status} w={n.w} h={n.h} />
+        <span className="fleet-root-body">
+          <FolderGit size={open ? 20 : 18} className="fleet-root-icon" />
+          <span className="fleet-root-name">{name}</span>
+          {open ? (
+            r.defaultBranch && <span className="fleet-root-branch">{r.defaultBranch}</span>
+          ) : (
+            <>
+              <span className="fleet-root-meta">
+                {owner ? `${owner} · ` : ""}
+                {r.counts.prs ? plural(r.counts.prs, "pull request") : "no pull request"}
+              </span>
+              {kinds.length > 0 && (
+                <span className="fleet-root-agents">
+                  {kinds.slice(0, 4).map((k, i) => (
+                    <span key={i} className="fleet-root-avatar">
+                      <AgentMark kind={k} size={13} />
+                    </span>
+                  ))}
+                </span>
+              )}
+              {r.counts.waiting > 0 && (
+                <span className="fleet-root-st warn">{r.counts.waiting} need you</span>
+              )}
+              {r.counts.working > 0 && (
+                <span className="fleet-root-st ok">{r.counts.working} working</span>
+              )}
+              {!r.counts.waiting && !r.counts.working && (
+                <span className="fleet-root-st">Idle</span>
+              )}
+            </>
+          )}
+        </span>
+      </button>
     )
   }
   if (n.kind === "pr" && info.pr) {
@@ -221,15 +246,26 @@ export function FleetCard(props: {
         onClick={() => props.onAgent(a.id)}
         onDoubleClick={() => goToPane(a.paneId)}
       >
-        <span className="one">
-          <span className="fleet-kind">
-            <AgentMark kind={a.kind} size={13} />
-          </span>{" "}
-          <b>{agentName(a)}</b>{" "}
-          <span className="faint">· {a.subs.length ? plural(a.subs.length, "sub") : st.word}</span>
+        <span className="fleet-avatar">
+          <AgentMark kind={a.kind} size={16} />
         </span>
-        <span className={`one ${statusTone(a.status)}`}>{agentDoing(a)}</span>
-        <AgentFacts a={a} />
+        <span className="fleet-agent-body">
+          <span className="one">
+            <b>{agentName(a)}</b>
+            {a.subs.length > 0 && <span className="faint"> · {plural(a.subs.length, "sub")}</span>}
+          </span>
+          <span className="one faint" title={agentFactsText(a)}>
+            {agentInfo(a.kind).label}
+            {(a.dir ?? a.cwd) && ` · ${folderName(a.dir ?? a.cwd)}`}
+          </span>
+          <span className={`fleet-pill ${a.status}`}>
+            <span className="fleet-pill-dot" />
+            <span className="one">
+              {STATUS_WORD[a.status]}
+              {a.status === "working" && agentDoing(a) !== st.word ? ` · ${agentDoing(a)}` : ""}
+            </span>
+          </span>
+        </span>
       </button>
     )
   }
@@ -249,15 +285,23 @@ function CheckoutLine({ dirs, agents }: { dirs: string[]; agents: FleetAgent[] }
 }
 
 /** An agent card's third line: its folder, its context and its model. */
-function AgentFacts({ a }: { a: FleetAgent }) {
-  const facts = [
+/** The words a status shows on a card (hexmap's: plain, for everyone). */
+const STATUS_WORD: Record<FleetAgent["status"], string> = {
+  working: "Working",
+  waiting: "Needs you",
+  idle: "Idle",
+  done: "Done",
+}
+
+/** An agent's folder, context and model, for a tooltip (hexmap keeps them off the card). */
+function agentFactsText(a: FleetAgent): string {
+  return [
     folderName(a.dir ?? a.cwd),
-    a.tokens?.context ? `${formatTokens(a.tokens.context)} ctx` : undefined,
+    a.tokens?.context ? `${formatTokens(a.tokens.context)} context` : undefined,
     shortModel(a.kind, a.tokens?.model),
-  ].filter(Boolean)
-  return facts.length ? (
-    <span className="one faint fleet-facts-line">{facts.join(" · ")}</span>
-  ) : null
+  ]
+    .filter(Boolean)
+    .join(" · ")
 }
 
 export function FleetPanel(props: {

@@ -26,6 +26,7 @@ import {
   Folder as LFolder,
   FolderOpen as LFolderOpen,
   FolderPlus as LFolderPlus,
+  FolderGit2,
   GitBranch as LGitBranch,
   GitMerge as LGitMerge,
   GitPullRequest as LGitPullRequest,
@@ -137,6 +138,7 @@ export const FileText = wrap(LFileText)
 export const Folder = wrap(LFolder)
 export const FolderOpen = wrap(LFolderOpen)
 export const FolderPlus = wrap(LFolderPlus)
+export const FolderGit = wrap(FolderGit2)
 export const FolderSimple = wrap(LFolder)
 export const GearSix = wrap(Settings)
 export const GitBranch = wrap(LGitBranch)

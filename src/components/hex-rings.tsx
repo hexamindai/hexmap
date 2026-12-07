@@ -1,6 +1,6 @@
 // A project as hexmap draws it: three rounded hexagons inside each other, the outer ring in its
-// status colour (amber: needs you, green: working, grey: idle), the centre for its name.
-import { hexHeight, hexPath } from "../lib/hex-path"
+// status colour (amber: needs you, green: working, grey: idle), the centre for its text.
+import { hexPath } from "../lib/hex-path"
 
 export type HexStatus = "waiting" | "working" | "idle"
 
@@ -10,34 +10,23 @@ const RING: Record<HexStatus, string> = {
   idle: "var(--border2)",
 }
 
-/** Fills the box it's in (absolute): the hexagon is as wide as fits, centred. */
-export function HexRings({ status, size }: { status: HexStatus; size: number }) {
-  const w = Math.min(size, size * (Math.sqrt(3) / 2)) // fit the hexagon's height in the box
-  const h = hexHeight(w)
-  const c = size / 2
+/** Fills its box (absolute): a pointy-top hexagon `w` × `h`, and two more inside it. */
+export function HexRings({ status, w, h }: { status: HexStatus; w: number; h: number }) {
   const ring = RING[status]
+  const tint = (pct: number) => `color-mix(in srgb, ${ring} ${pct}%, var(--panel))`
+  const line = (pct: number) => `color-mix(in srgb, ${ring} ${pct}%, transparent)`
   const layers: [number, string, string, number][] = [
-    [1, `color-mix(in srgb, ${ring} 14%, var(--panel))`, ring, 2],
-    [
-      0.82,
-      `color-mix(in srgb, ${ring} 7%, var(--panel))`,
-      `color-mix(in srgb, ${ring} 45%, transparent)`,
-      1.25,
-    ],
-    [0.64, "var(--panel)", `color-mix(in srgb, ${ring} 30%, transparent)`, 1],
+    [1, tint(status === "idle" ? 0 : 16), ring, 2],
+    [0.86, tint(status === "idle" ? 0 : 7), line(50), 1.25],
+    [0.72, "var(--panel)", line(32), 1],
   ]
+  const r = Math.max(4, Math.min(w, h) * 0.08)
   return (
-    <svg
-      className="hex-rings"
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      aria-hidden="true"
-    >
+    <svg className="hex-rings" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
       {layers.map(([k, fill, stroke, sw]) => (
         <path
           key={k}
-          d={hexPath(c, c, (w - 2) * k, (h - 2) * k, Math.max(3, size * 0.09 * k))}
+          d={hexPath(w / 2, h / 2, (w - 3) * k, (h - 3) * k, r * k)}
           fill={fill}
           stroke={stroke}
           strokeWidth={sw}

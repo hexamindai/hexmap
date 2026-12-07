@@ -128,9 +128,9 @@ describe("FleetCard", () => {
   it("an agent: what it's doing; a click selects it", () => {
     const onAgent = vi.fn()
     for (const [a, word] of [
-      [agent({ currentTool: "Bash" }), "running Bash"],
-      [agent({ status: "waiting" }), "needs you"],
-      [agent({ status: "idle", name: "fixer", kind: "codex" }), "idle"],
+      [agent({ currentTool: "Bash" }), "Working · running Bash"],
+      [agent({ status: "waiting" }), "Needs you"],
+      [agent({ status: "idle", name: "fixer", kind: "codex" }), "Idle"],
     ] as const) {
       const { unmount } = card("agent", { repo: repo(), agent: a }, { onAgent })
       expect(screen.getAllByText(new RegExp(word)).length).toBeGreaterThan(0)
@@ -155,13 +155,21 @@ describe("FleetCard", () => {
     }
   })
 
-  it("a repo circle: its label and counts until it opens", () => {
+  it("a repo tile: its name, owner and counts inside the hexagon; open, its branch", () => {
     const onRoot = vi.fn()
     card("root", { repo: repo({ defaultBranch: "main" }) }, { onRoot })
-    expect(screen.getByText(/⑂ main/)).toBeInTheDocument()
+    expect(screen.getByText("r")).toBeInTheDocument()
+    expect(screen.getByText(/^o · /)).toBeInTheDocument()
     expect(screen.getByText(/1 working/)).toBeInTheDocument()
+    expect(screen.queryByText("main")).toBeNull() // the branch shows once it's open
     fireEvent.click(screen.getByRole("button", { name: "Open o/r" }))
     expect(onRoot).toHaveBeenCalledWith("o/r")
+  })
+
+  it("an open repo's hexagon shows its name and default branch", () => {
+    card("root", { repo: repo({ defaultBranch: "main" }) }, { open: true })
+    expect(screen.getByText("main")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Close o/r" })).toBeInTheDocument()
   })
 
   it("nothing for a node it can't name", () => {

@@ -1,4 +1,4 @@
-// The fleet graph's layout (docs/architecture/features/FLEET_GRAPH.md, "The graph"): the repos on a ring, or one
+// The fleet graph's layout (docs/architecture/features/FLEET_GRAPH.md, "The graph"): the repos as a honeycomb, or one
 // repo opened as a radial tree. Each child of the repo (a PR, a branch with no PR, an agent on the
 // default branch) gets a slice of the circle sized by the agents under it; PRs sit on an inner
 // ring, agents on an outer ring inside their PR's slice and close to it, sub-agents just beyond
@@ -46,26 +46,32 @@ export const nodeId = {
   sub: (id: string) => `sub:${id}`,
 }
 
-/** A repo's circle: bigger with more live agents (capped). */
-// hexmap draws a project as nested hexagons: a little bigger than minmux's circles.
+/** An open repo's hexagon at the centre: a little bigger with more live agents (capped). */
 export const rootSize = (repo: FleetRepo) => Math.min(132, 92 + repo.counts.agents * 6)
 
-/** Every repo on a ring, the first at the top, in the model's order. */
+/** The overview's tiles: hexagons in a honeycomb (hexmap's Map), each with its text inside. */
+export const TILE = { w: 200, h: 230, dx: 216, dy: 190 } as const
+
+/** How many tiles a honeycomb row holds for `n` repos (a little wider than tall). */
+export const honeycombCols = (n: number) => Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.6))))
+
+/** Every repo as a tile in a honeycomb centred on the graph, in the model's order: odd rows sit
+ *  half a tile to the right, so the hexagons nest. */
 export function overviewLayout(repos: FleetRepo[]): FleetNode[] {
-  // Room for each repo's 240px label around the ring: it grows (the camera's bounds follow it).
-  const rx = Math.max(FLEET.ringRx, (repos.length * 340) / (Math.PI * 2))
-  const ry = Math.max(FLEET.ringRy, rx * 0.85)
+  const cols = honeycombCols(repos.length)
+  const rows = Math.ceil(repos.length / cols)
+  const width = (cols - 1) * TILE.dx + (rows > 1 ? TILE.dx / 2 : 0)
+  const height = (rows - 1) * TILE.dy
   return repos.map((r, i) => {
-    const a = -Math.PI / 2 + (Math.PI * 2 * i) / Math.max(repos.length, 1)
-    const s = rootSize(r)
-    const one = repos.length === 1
+    const row = Math.floor(i / cols)
+    const col = i % cols
     return {
       id: nodeId.root(r.key),
       kind: "root" as const,
-      x: FLEET.cx + (one ? 0 : Math.cos(a) * rx),
-      y: FLEET.cy + (one ? 0 : Math.sin(a) * ry),
-      w: s,
-      h: s,
+      x: FLEET.cx - width / 2 + col * TILE.dx + (row % 2 ? TILE.dx / 2 : 0),
+      y: FLEET.cy - height / 2 + row * TILE.dy,
+      w: TILE.w,
+      h: TILE.h,
     }
   })
 }
@@ -76,8 +82,15 @@ const agentWeight = (subs: number) => (subs ? 1.4 : 1)
 export function openLayout(repo: FleetRepo, theta = 0): FleetNode[] {
   const out: FleetNode[] = []
   const rootId = nodeId.root(repo.key)
-  const s = rootSize(repo) + 8
-  out.push({ id: rootId, kind: "root", x: FLEET.cx, y: FLEET.cy, w: s, h: s })
+  const s = rootSize(repo) + 40 // its name and branch sit inside
+  out.push({
+    id: rootId,
+    kind: "root",
+    x: FLEET.cx,
+    y: FLEET.cy,
+    w: s,
+    h: Math.round((s * 2) / Math.sqrt(3)),
+  })
 
   // The repo's children, each with its agents (a direct agent is its own child).
   type Child = {
@@ -183,6 +196,20 @@ export function openLayout(repo: FleetRepo, theta = 0): FleetNode[] {
 }
 
 type Pt = { x: number; y: number }
+
+/** A parent edge's two control points: a gentle arc (hexmap's links curve, never run straight),
+ *  bent to the same side for every edge, so neighbouring links stay parallel. */
+export function softCurve(a: Pt, b: Pt, bend = 0.16): [Pt, Pt] {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  // (perpendicular to a → b, its length × bend)
+  const ox = -dy * bend
+  const oy = dx * bend
+  return [
+    { x: a.x + dx / 3 + ox, y: a.y + dy / 3 + oy },
+    { x: a.x + (2 * dx) / 3 + ox, y: a.y + (2 * dy) / 3 + oy },
+  ]
+}
 
 // Round the centre at the ends' mean ring (between the PRs' and the agents'), the short way.
 /** A link edge's two control points: it never cuts through the root. */
