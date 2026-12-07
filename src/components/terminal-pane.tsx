@@ -710,7 +710,13 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           <AgentHint key={activeId} sessionId={activeId} />
           {/* (the chat covers the terminal only: the banners above stay in sight) */}
           <div className="terminal-area">
-            <div className="terminal-mount" ref={mountRef} />
+            {/* Guardrail: under its chat the terminal is inert, so nothing can give it the
+                keyboard (no focus path, found or not, can type into the agent unseen). */}
+            <div
+              className="terminal-mount"
+              ref={mountRef}
+              inert={!!activeAgent && shownView === "chat"}
+            />
             {activeAgent && shownView === "chat" && (
               <ChatView key={activeId} sessionId={activeId} kind={activeAgent} focused={focused} />
             )}
