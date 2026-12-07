@@ -6182,3 +6182,70 @@ button.fleet-row:not(:disabled):hover {
 .sidebar .remote-head {
   padding-right: 6px; /* a 26px icon centred on that slot */
 }
+
+/* the sidebar's top: the window buttons' row, then New session (replaces the brand row) */
+.side-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin: -14px -10px 8px;
+  padding: 0 10px 0 16px;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.side-top.mac-buttons {
+  padding-left: 84px; /* macOS's own buttons sit at the left */
+}
+.side-top button {
+  -webkit-app-region: no-drag;
+}
+.side-top .side-logo {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.side-top .side-logo path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+.side-top .side-title {
+  flex: none;
+  font-size: 15px;
+}
+.side-top-spacer {
+  flex: 1;
+}
+.side-top .brand-profile {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar .side-new {
+  width: 100%;
+  height: 36px;
+  margin: 0 0 8px;
+  padding: 0 12px;
+  gap: 8px;
+  justify-content: flex-start;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  font-size: 13.5px;
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.sidebar .side-new svg {
+  color: var(--brand);
+}

@@ -37,11 +37,12 @@ import {
   Sun,
   Terminal,
 } from "./icons"
-import brandIcon from "../assets/icon.png"
 import { hexPath } from "../lib/hex-path"
 
 // a project's state, as the map draws it: a rounded hexagon
 const RING = hexPath(8, 9, 14, 16, 2.5)
+// the brand mark: a rounded hexagon on the brand colour (the design's tile)
+const LOGO = hexPath(8, 9, 13, 15, 1.2)
 
 const ORDER = Object.keys(AGENT_KINDS) as (keyof typeof AGENT_KINDS)[]
 
@@ -160,9 +161,13 @@ export function Sidebar() {
   const available = installed?.length ?? 0
   return (
     <aside className="sidebar">
-      {isMac && !fullScreen && <div className="side-drag" />}
-      <div className="side-brand">
-        <img className="side-logo" src={brandIcon} alt="" width={28} height={28} />
+      {/* the window buttons' row (macOS draws its own in its left end): brand, fold; drag area */}
+      <div className={`side-top${isMac && !fullScreen ? " mac-buttons" : ""}`}>
+        <span className="side-logo" aria-hidden="true">
+          <svg viewBox="0 0 16 18" width="14" height="16">
+            <path d={LOGO} />
+          </svg>
+        </span>
         <span className="side-title">hexmap</span>
         {profile && (
           <span
@@ -172,6 +177,7 @@ export function Sidebar() {
             {profile}
           </span>
         )}
+        <span className="side-top-spacer" />
         <button
           className="side-icon"
           aria-label="Hide sidebar"
@@ -180,15 +186,11 @@ export function Sidebar() {
         >
           <SidebarSimple size={15} />
         </button>
-        <button
-          className="side-new"
-          aria-label="New session"
-          data-tip="New session"
-          onClick={() => openNewSession()}
-        >
-          <Plus size={16} />
-        </button>
       </div>
+      <button className="side-new" onClick={() => openNewSession()}>
+        <Plus size={15} />
+        <span>New session</span>
+      </button>
       <button className="side-search" onClick={() => useStore.getState().setPaletteOpen(true)}>
         <MagnifyingGlass size={14} />
         <span>Search chats and projects</span>
