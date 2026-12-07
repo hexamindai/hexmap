@@ -20,7 +20,7 @@ export function resetStore() {
     sessions: {},
     tabs: [],
     activeTabId: null,
-    views: [],
+    views: ["fleet"], // the Map is home: always in the bar
     activeView: null,
     shells: [testShell],
     sshHosts: [],

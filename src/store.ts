@@ -1,5 +1,12 @@
 import { create, type StateCreator } from "zustand"
-import { leavingView, withView, withoutView, type ViewKind } from "./lib/view-tabs"
+import {
+  HOME_VIEWS,
+  leavingView,
+  withHome,
+  withView,
+  withoutView,
+  type ViewKind,
+} from "./lib/view-tabs"
 import { moveTo } from "./lib/tab-order"
 import { moveTerminal as moveTerminalPure, type GroupDrop } from "./lib/group-move"
 import { fits, fitsTab, sessionOrigin, shellOrigin } from "./lib/origin"
@@ -673,7 +680,7 @@ export const useStore = create<AppState>()(
     sessions: {},
     tabs: [],
     activeTabId: null,
-    views: [],
+    views: withHome([]),
     activeView: null,
     shells: [],
     sshHosts: [],
@@ -1109,7 +1116,7 @@ export const useStore = create<AppState>()(
         tabs: ws.tabs,
         activeTabId: ws.activeTabId,
         // View tabs come back, never shown: the context tab must mount for its terminals to start.
-        views: ws.views ?? [],
+        views: withHome(ws.views ?? []),
         activeView: null,
         objects: ws.objects ?? {},
         folderViews: ws.folderViews ?? {},
@@ -1169,6 +1176,7 @@ export const useStore = create<AppState>()(
       ),
 
     closeView: (kind) => {
+      if (HOME_VIEWS.includes(kind)) return // the Map is home: always there
       const shown = get().activeView === kind
       set((state) => {
         const views = withoutView(state.views, kind)

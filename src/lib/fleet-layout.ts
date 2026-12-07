@@ -47,7 +47,8 @@ export const nodeId = {
 }
 
 /** A repo's circle: bigger with more live agents (capped). */
-export const rootSize = (repo: FleetRepo) => Math.min(104, 64 + repo.counts.agents * 6)
+// hexmap draws a project as nested hexagons: a little bigger than minmux's circles.
+export const rootSize = (repo: FleetRepo) => Math.min(132, 92 + repo.counts.agents * 6)
 
 /** Every repo on a ring, the first at the top, in the model's order. */
 export function overviewLayout(repos: FleetRepo[]): FleetNode[] {

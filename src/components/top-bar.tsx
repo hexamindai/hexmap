@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useTabDrag } from "./use-tab-drag"
 import { useTabRename } from "./use-tab-rename"
 import {
-  Graph,
+  MapIcon,
   Plus,
   CaretDown,
   MagnifyingGlass,
@@ -218,6 +218,24 @@ export function TopBar() {
       <div className="vdivider" />
 
       <div className="tabs">
+        {views.length > 0 && (
+          <div className="view-tabs">
+            {views.map((kind) => (
+              <div
+                key={kind}
+                className={`tab view-tab${activeView === kind ? " active" : ""}`}
+                title={kind === "fleet" ? "Map: your projects and their agents" : undefined}
+                onMouseDown={() => useStore.getState().openView(kind)}
+              >
+                {kind === "fleet" && fleetDot && (
+                  <span className={`dot ${fleetDot}${fleetDot === "accent" ? " pulse" : ""}`} />
+                )}
+                <MapIcon size={14} className="view-tab-icon" />
+                <span className="tab-title">{VIEW_LABEL[kind]}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="tab-list" {...tabDrag.listProps}>
           {tabDrag.target && (
             <span className="tab-drop-line x" style={{ left: tabDrag.target.offset - 1 }} />
@@ -306,34 +324,6 @@ export function TopBar() {
             )
           })}
         </div>
-        {views.length > 0 && (
-          <div className="view-tabs">
-            {views.map((kind) => (
-              <div
-                key={kind}
-                className={`tab view-tab${activeView === kind ? " active" : ""}`}
-                onMouseDown={() => useStore.getState().openView(kind)}
-              >
-                {kind === "fleet" && fleetDot && (
-                  <span className={`dot ${fleetDot}${fleetDot === "accent" ? " pulse" : ""}`} />
-                )}
-                <Graph size={13} className="view-tab-icon" />
-                <span className="tab-title">{VIEW_LABEL[kind]}</span>
-                <button
-                  className="tab-close"
-                  title="Close tab"
-                  onMouseDown={(e) => {
-                    e.stopPropagation()
-                    e.preventDefault()
-                    useStore.getState().closeView(kind)
-                  }}
-                >
-                  <X size={11} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
         <div className="newtab">
           <button
             className="iconbtn"

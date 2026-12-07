@@ -4787,22 +4787,39 @@ body.resizing-col {
 .fleet-root {
   position: absolute;
   border: none;
-  border-radius: 50%;
-  background: var(--text);
-  color: var(--bg);
+  padding: 0;
+  background: none;
+  color: var(--text);
   font: inherit;
-  font-size: 10px;
+  font-size: 22px;
   font-weight: 600;
-  letter-spacing: 0.12em;
   cursor: pointer;
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--text) 5%, transparent),
-    0 0 0 8px color-mix(in srgb, var(--text) 14%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.fleet-root.sel,
+.fleet-root .hex-rings {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  transition: filter 160ms ease;
+}
+.fleet-root:hover .hex-rings {
+  filter: drop-shadow(0 4px 10px var(--shadow));
+}
+.fleet-root-name {
+  position: relative; /* over the rings */
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fleet-root.sel .hex-rings,
+.fleet-root:focus-visible .hex-rings {
+  filter: drop-shadow(0 0 0 var(--brand)) drop-shadow(0 0 3px var(--brand));
+}
 .fleet-root:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 4px;
+  outline: none;
 }
 .fleet-root-label {
   position: absolute;
@@ -5115,20 +5132,11 @@ body.resizing-col {
   align-items: center;
 }
 /* The open repo's circle glows faintly into the graph. */
-.fleet-root.open {
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--text) 5%, transparent),
-    0 0 0 8px color-mix(in srgb, var(--text) 14%, transparent),
-    0 0 0 16px color-mix(in srgb, var(--text) 3%, transparent),
-    0 0 90px 40px color-mix(in srgb, var(--text) 7%, transparent);
+.fleet-root.open .hex-rings {
+  filter: drop-shadow(0 0 28px color-mix(in srgb, var(--brand) 22%, transparent));
 }
-/* (on a light background a 7% haze doesn't show: stronger) */
-html[data-scheme="light"] .fleet-root.open {
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--text) 8%, transparent),
-    0 0 0 8px color-mix(in srgb, var(--text) 22%, transparent),
-    0 0 0 16px color-mix(in srgb, var(--text) 6%, transparent),
-    0 0 90px 40px color-mix(in srgb, var(--text) 14%, transparent);
+.fleet-root.open {
+  font-size: 26px;
 }
 /* A session's MCP servers and skills in the panel. */
 .fleet-tools-head {

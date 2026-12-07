@@ -47,7 +47,14 @@ export function viewDot(
   return working ? "accent" : ""
 }
 
-export const VIEW_LABEL: Record<ViewKind, string> = { fleet: "Fleet" }
+export const VIEW_LABEL: Record<ViewKind, string> = { fleet: "Map" }
+
+/** hexmap's home: the Map (fleet) tab is always in the bar, first, and can't be closed. */
+export const HOME_VIEWS: readonly ViewKind[] = ["fleet"]
+
+/** Saved or current view tabs with the home ones always there (same reference when they are). */
+export const withHome = (views: ViewKind[]): ViewKind[] =>
+  HOME_VIEWS.reduce((v, k) => withView(v, k), views)
 
 type TabState = { tabs: Tab[]; activeTabId: string | null; activeView: ViewKind | null }
 

@@ -1897,13 +1897,13 @@ describe("store — view tabs (docs/architecture/features/FLEET_GRAPH.md)", () =
     expect(st().activeTabId).toBe(firstTab().id)
   })
 
-  it("closeView removes the tab and shows the context tab again", () => {
-    const { b } = twoTabs()
+  it("the Map (fleet) is home: always in the bar, closeView leaves it there", () => {
+    twoTabs()
+    expect(st().views).toEqual(["fleet"])
     st().openView("fleet")
     st().closeView("fleet")
-    expect(st().views).toEqual([])
-    expect(st().activeView).toBeNull()
-    expect(st().activeTabId).toBe(b)
+    expect(st().views).toEqual(["fleet"])
+    expect(st().activeView).toBe("fleet")
   })
 
   it("nobody is looking at a terminal while a view is shown", () => {

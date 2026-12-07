@@ -272,7 +272,7 @@ describe("TopBar — host colour on the tab", () => {
     st().newTab(hostShellOption(testHost("prod-db")))
     st().newTab(testShell)
     render(<TopBar />)
-    const tabs = [...document.querySelectorAll(".tab")] as HTMLElement[]
+    const tabs = [...document.querySelectorAll(".tab-list .tab")] as HTMLElement[]
     expect(tabs[0]!.style.boxShadow).toContain("var(--red)")
     expect(tabs[1]!.style.boxShadow).toBe("")
   })
@@ -285,7 +285,7 @@ describe("TopBar — tabs spanning hosts", () => {
       hostShellOption(testHost("staging")),
     )
     render(<TopBar />)
-    expect(document.querySelector(".tab-title")!.textContent).toBe("staging")
+    expect(document.querySelector(".tab-list .tab-title")!.textContent).toBe("staging")
     expect(document.querySelector(".tab-more")!.textContent).toBe("+1")
   })
 })
@@ -310,7 +310,7 @@ describe("TopBar — renaming a tab that spans hosts", () => {
   it("pre-fills the name only, so a plain blur can't pin the live +N", () => {
     legacyMixedTab(hostShellOption(testHost("gpu")), testShell)
     render(<TopBar />)
-    fireEvent.doubleClick(document.querySelector(".tab")!)
+    fireEvent.doubleClick(document.querySelector(".tab-list .tab")!)
     const input = document.querySelector(".tab-rename") as HTMLInputElement
     expect(input.value).not.toContain("+1")
   })
@@ -322,19 +322,19 @@ describe("TopBar — renaming a tab", () => {
   it("double-click, type, Enter: saves the trimmed name and closes the field", () => {
     st().newTab(testShell)
     render(<TopBar />)
-    fireEvent.doubleClick(document.querySelector(".tab")!)
+    fireEvent.doubleClick(document.querySelector(".tab-list .tab")!)
     expect(document.activeElement).toBe(field())
     fireEvent.change(field()!, { target: { value: " build " } })
     fireEvent.keyDown(field()!, { key: "Enter" })
     expect(st().tabs[0]!.title).toBe("build")
     expect(field()).toBeNull()
-    expect(document.querySelector(".tab-title")!.textContent).toBe("build")
+    expect(document.querySelector(".tab-list .tab-title")!.textContent).toBe("build")
   })
 
   it("Escape cancels, even with the blur the field's unmount fires", () => {
     st().newTab(testShell)
     render(<TopBar />)
-    fireEvent.doubleClick(document.querySelector(".tab")!)
+    fireEvent.doubleClick(document.querySelector(".tab-list .tab")!)
     const input = field()!
     fireEvent.change(input, { target: { value: "nope" } })
     act(() => {
@@ -348,7 +348,7 @@ describe("TopBar — renaming a tab", () => {
     st().newTab(testShell)
     st().renameTab(st().tabs[0]!.id, "keep")
     render(<TopBar />)
-    fireEvent.doubleClick(document.querySelector(".tab")!)
+    fireEvent.doubleClick(document.querySelector(".tab-list .tab")!)
     fireEvent.change(field()!, { target: { value: "" } })
     fireEvent.blur(field()!)
     expect(st().tabs[0]!.title).toBe("keep")
@@ -404,12 +404,12 @@ describe("TopBar pull requests button", () => {
   })
 
   describe("view tabs", () => {
-    it("shows an open view tab after the terminal tabs, highlighted when shown", () => {
+    it("shows the Map tab before the terminal tabs, highlighted when shown", () => {
       st().newTab(testShell)
       st().renameTab(st().tabs[0]!.id, "build")
       st().openView("fleet")
       const { container } = render(<TopBar />)
-      const fleet = screen.getByText("Fleet").closest(".tab")!
+      const fleet = screen.getByText("Map").closest(".tab")!
       expect(fleet).toHaveClass("active")
       // The terminal tab isn't highlighted while the view covers it.
       expect(screen.getByText("build").closest(".tab")).not.toHaveClass("active")
@@ -423,7 +423,7 @@ describe("TopBar pull requests button", () => {
       st().openView("fleet")
       st().showTerminals()
       render(<TopBar />)
-      fireEvent.mouseDown(screen.getByText("Fleet"))
+      fireEvent.mouseDown(screen.getByText("Map"))
       expect(st().activeView).toBe("fleet")
       fireEvent.mouseDown(screen.getByText("build"))
       expect(st().activeView).toBeNull()
@@ -444,14 +444,10 @@ describe("TopBar pull requests button", () => {
       expect(st().rightView).toBeNull()
     })
 
-    it("its × closes it", () => {
+    it("the Map is home: no × to close it", () => {
       st().newTab(testShell)
-      st().openView("fleet")
       render(<TopBar />)
-      const close = screen.getByText("Fleet").closest(".tab")!.querySelector(".tab-close")!
-      fireEvent.mouseDown(close)
-      expect(st().views).toEqual([])
-      expect(st().activeView).toBeNull()
+      expect(screen.getByText("Map").closest(".tab")!.querySelector(".tab-close")).toBeNull()
     })
   })
 })

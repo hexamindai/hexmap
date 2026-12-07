@@ -12,11 +12,11 @@ export function AgentsPanel() {
         <span className="section-label">Agents</span>
         <button
           className="fleet-btn"
-          title="Open the fleet graph in a tab (or switch to it)"
+          title="Show the map of your projects and agents"
           onClick={() => useStore.getState().openView("fleet")}
         >
           <Graph size={13} />
-          Fleet view
+          Map
         </button>
         <button className="iconbtn" style={{ width: 22, height: 22 }} title="Close" onClick={close}>
           <X size={13} />

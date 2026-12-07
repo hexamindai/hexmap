@@ -1,5 +1,6 @@
 // The Fleet view's cards and side panel (docs/architecture/features/FLEET_GRAPH.md, "Cards", "Side panel"): what
 // each node and the selection show. Placement and motion stay in fleet-view.tsx.
+import { HexRings } from "./hex-rings"
 import { ArrowSquareOut, Folder, GitBranch, GitPullRequest } from "./icons"
 import type { CSSProperties } from "react"
 import { useStore, activeTheme } from "../store"
@@ -123,7 +124,11 @@ export function FleetCard(props: {
           aria-expanded={open}
           onClick={() => props.onRoot(r.key)}
         >
-          {shortName(r.label).slice(0, 10)}
+          <HexRings
+            status={r.counts.waiting ? "waiting" : r.counts.working ? "working" : "idle"}
+            size={Math.min(n.w, n.h)}
+          />
+          <span className="fleet-root-name">{shortName(r.label).slice(0, 1)}</span>
         </button>
         {!open && (
           <div className="fleet-root-label" style={{ left: n.x - 120, top: n.y + n.h / 2 + 12 }}>

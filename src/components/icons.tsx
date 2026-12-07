@@ -34,6 +34,7 @@ import {
   HardDrive,
   LayoutGrid,
   List,
+  Map as LMap,
   Maximize2,
   MessageCircle,
   MessageSquareText,
@@ -146,6 +147,7 @@ export const Globe = wrap(LGlobe)
 export const Graph = wrap(Network)
 export const HardDrives = wrap(HardDrive)
 export const Lightning = wrap(Zap)
+export const MapIcon = wrap(LMap)
 export const ListBullets = wrap(List)
 export const MagnifyingGlass = wrap(Search)
 export const Minus = wrap(LMinus)

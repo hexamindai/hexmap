@@ -72,9 +72,9 @@ describe("overviewLayout", () => {
   })
 
   it("a repo's circle grows with its agents, up to a cap", () => {
-    expect(rootSize(repo())).toBe(64)
-    expect(rootSize(repo({ counts: { agents: 3, working: 0, waiting: 0, prs: 0 } }))).toBe(82)
-    expect(rootSize(repo({ counts: { agents: 30, working: 0, waiting: 0, prs: 0 } }))).toBe(104)
+    expect(rootSize(repo())).toBe(92)
+    expect(rootSize(repo({ counts: { agents: 3, working: 0, waiting: 0, prs: 0 } }))).toBe(110)
+    expect(rootSize(repo({ counts: { agents: 30, working: 0, waiting: 0, prs: 0 } }))).toBe(132)
   })
 })
 
