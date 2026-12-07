@@ -52,12 +52,12 @@ export const rootSize = (repo: FleetRepo) => Math.min(132, 92 + repo.counts.agen
 /** The overview's tiles: hexagons in a honeycomb (hexmap's Map), each with its text inside. */
 export const TILE = { w: 200, h: 230, dx: 216, dy: 190 } as const
 
-/** How many tiles a honeycomb row holds for `n` repos: about square (3 → 2 + 1, 5 → 3 + 2),
- *  so a few projects fit the map without zooming out. */
+// (about square, 3 → 2 + 1, 5 → 3 + 2: a few projects fit the map without zooming out)
+/** How many tiles a honeycomb row holds for `n` repos. */
 export const honeycombCols = (n: number) => Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n))))
 
-/** Every repo as a tile in a honeycomb centred on the graph, in the model's order: odd rows sit
- *  half a tile to the right, so the hexagons nest. */
+// (odd rows half a tile to the right, so the hexagons nest)
+/** Every repo as a tile in a honeycomb centred on the graph, in the model's order. */
 export function overviewLayout(repos: FleetRepo[]): FleetNode[] {
   const cols = honeycombCols(repos.length)
   const rows = Math.ceil(repos.length / cols)
@@ -198,8 +198,8 @@ export function openLayout(repo: FleetRepo, theta = 0): FleetNode[] {
 
 type Pt = { x: number; y: number }
 
-/** A parent edge's two control points: a gentle arc (hexmap's links curve, never run straight),
- *  bent to the same side for every edge, so neighbouring links stay parallel. */
+// (bent to the same side for every edge, so neighbouring links stay parallel)
+/** A parent edge's two control points: a gentle arc (hexmap's links never run straight). */
 export function softCurve(a: Pt, b: Pt, bend = 0.16): [Pt, Pt] {
   const dx = b.x - a.x
   const dy = b.y - a.y

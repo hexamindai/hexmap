@@ -20,6 +20,8 @@ describe("refClash", () => {
     expect(refClash(["hexmap"], "hexmap/fix")).toBe(true)
     expect(refClash(["a/b"], "a")).toBe(true)
     expect(refClash(["main", "hexmap-x"], "hexmap/fix")).toBe(false)
+    expect(refClash(["Feature"], "feature", true)).toBe(true) // a case-insensitive disk
+    expect(refClash(["Feature"], "feature", false)).toBe(false)
   })
 })
 
@@ -91,6 +93,16 @@ describe("addWorktree (real git)", () => {
     const at = (p: string, ref: string) =>
       execFileSync("git", ["-C", p, "rev-parse", ref], { encoding: "utf8" }).trim()
     expect(at(r.path, "HEAD")).toBe(at(dir, "origin/develop"))
+  })
+  it("a failed start never deletes a branch that was there (Feature vs feature)", async () => {
+    const dir = repo()
+    execFileSync("git", ["-C", dir, "branch", "Feature"])
+    const r = await addWorktree(dir, "feature", base())
+    expect(r.ok).toBe(false)
+    const heads = execFileSync("git", ["-C", dir, "branch", "--format=%(refname:short)"], {
+      encoding: "utf8",
+    })
+    expect(heads.split("\n")).toContain("Feature")
   })
   it("refuses a bad branch name", async () => {
     expect(await addWorktree(repo(), "bad..name", base())).toMatchObject({ ok: false })

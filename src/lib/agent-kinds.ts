@@ -157,8 +157,9 @@ export function asksSomething(node: {
   return !(!n.type && IDLE_NOTICE.test(n.message ?? ""))
 }
 
-/** How the agents' terminal screens read (Claude Code 2.1, Codex 0.167, OpenCode: real captures,
- *  src/lib/tui-dialog.test.ts). The neutral reader is src/lib/tui-dialog.ts. */
+// (Claude Code 2.1, Codex 0.167, OpenCode: real captures, src/lib/tui-dialog.test.ts; the
+// neutral reader is src/lib/tui-dialog.ts)
+/** How the agents' terminal screens read. */
 export const AGENT_SCREENS = {
   // a selection dialog's key hints, its last line: Claude's "Enter to confirm · Esc to cancel",
   // "Enter to select · …", "Esc to cancel · Tab to amend"; Codex's "enter confirm · esc skip",
@@ -169,5 +170,11 @@ export const AGENT_SCREENS = {
   pickHint: /\benter(?: to)? (?:confirm|select|submit)\b/i,
   // the agent at its prompt or working: Claude's "? for shortcuts" / "shift+tab to cycle" and
   // "esc to interrupt", Codex's "? for shortcuts", OpenCode's "esc interrupt … ctrl+p commands"
+  // a permission prompt asks whether to go ahead and offers "Yes" first (Claude: "Do you want to
+  // proceed?", "Do you want to make this edit…?"; Codex: "Would you like to run…?")
+  permissionAsk: /^(Do you want|Would you like) /i,
+  permissionYes: /^Yes\b/,
+  // a message starting with this runs a shell command in Claude, Codex and OpenCode
+  shellPrefix: "!",
   ready: /\?\s*for shortcuts|shift\+tab to cycle|\besc(?: to)? interrupt\b|ctrl\+p commands/i,
 }

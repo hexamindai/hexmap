@@ -197,6 +197,15 @@ tab is the first tab.
     start at a time (a second ⌘↵ before a render); a focus hand-off never blurs a field the user
     types in.
 
+- **Round 13** (1 severe, 1 important-not-severe, 4 nits):
+  - Severe, fixed (reproduced by the reviewer with real git): a failed start could delete the
+    user's own branch (`feature` typed while `Feature` exists on a case-insensitive disk; the
+    cleanup's `branch -D feature` removed `Feature`). The cleanup now deletes only a branch this
+    attempt made, and the clash check ignores case on macOS and Windows.
+  - Fixed: the default-branch lookup never prompts (same quiet git env as the fetch); Claude's
+    prompt wording and the `!` rule live in `AGENT_SCREENS`; CLAUDE.md's stack names Lucide and
+    Inter; one-line docstrings; two per-pane maps trimmed.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

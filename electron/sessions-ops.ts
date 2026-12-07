@@ -175,7 +175,9 @@ export class SessionsOps {
       c = undefined
     }
     if (!lead) {
+      // (a later read checks this against the gen it began with; dropped once no read could)
       this.released.set(pane, gen + 1)
+      setTimeout(() => this.released.get(pane) === gen + 1 && this.released.delete(pane), 60_000)
       return null
     }
     // (one reader per pane while its chat shows: main releases it when the chat or the pane

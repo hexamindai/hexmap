@@ -98,7 +98,7 @@ function edgeAbove(clean: string[], q: number): number {
 // A permission prompt (only one shown whole) asks whether to go ahead and offers "Yes" first (Claude: "Do you want to
 // proceed?", "Do you want to make this edit…?"); anything else is a question with choices.
 const kindOf = (question: string, options: DialogOption[]): Dialog["kind"] =>
-  /^(Do you want|Would you like) /i.test(question) && /^Yes\b/.test(options[0]?.label ?? "")
+  SCREEN.permissionAsk.test(question) && SCREEN.permissionYes.test(options[0]?.label ?? "")
     ? "permission"
     : "question"
 

@@ -24,8 +24,16 @@ export const branchCandidates = (name: string, n = 20): string[] => [
 ]
 
 /** A branch `name` can't be created beside these: the same, or one is a folder of the other. */
-export const refClash = (heads: string[], name: string): boolean =>
-  heads.some((h) => h === name || h.startsWith(`${name}/`) || name.startsWith(`${h}/`))
+// (macOS and Windows keep refs as files on a case-insensitive disk: `feature` is `Feature` there)
+export const refClash = (heads: string[], name: string, foldCase = FOLD_CASE): boolean => {
+  const k = (s: string) => (foldCase ? s.toLowerCase() : s)
+  const n = k(name)
+  return heads.some((raw) => {
+    const h = k(raw)
+    return h === n || h.startsWith(`${n}/`) || n.startsWith(`${h}/`)
+  })
+}
+const FOLD_CASE = process.platform === "darwin" || process.platform === "win32"
 
 /** The branch a new worktree starts from: the remote's default, as near as git can tell. */
 async function defaultBase(top: string): Promise<string> {
@@ -39,7 +47,7 @@ async function defaultBase(top: string): Promise<string> {
   // origin/HEAD not set (a remote added by hand): ask the remote which branch is its default
   const remote = await run("git", ["-C", top, "ls-remote", "--symref", "origin", "HEAD"], {
     timeout: 10_000,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+    env: await quietGitEnv(top), // (never a password, passphrase or host-key prompt)
   })
     .then((r) => /^ref: refs\/heads\/(\S+)\s+HEAD/m.exec(r.stdout)?.[1])
     .catch(() => undefined)
@@ -51,6 +59,18 @@ async function defaultBase(top: string): Promise<string> {
   for (const b of [remote && `origin/${remote}`, "origin/main", "origin/master"])
     if (b && (await has(b))) return b
   return "HEAD"
+}
+
+/** git's env for a network call that must never prompt (the user's own ssh command kept). */
+async function quietGitEnv(top: string): Promise<NodeJS.ProcessEnv> {
+  return {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: "0",
+    // (a GIT_SSH wrapper of the user's: left to run as theirs; GIT_SSH_COMMAND would win)
+    ...(process.env.GIT_SSH && !process.env.GIT_SSH_COMMAND
+      ? {}
+      : { GIT_SSH_COMMAND: `${await sshCommand(top)} -oBatchMode=yes` }),
+  }
 }
 
 /** The ssh command git would use in `top`: the env's, the repo's core.sshCommand, else ssh. */
@@ -117,14 +137,7 @@ export async function addWorktree(
         timeout: 15_000,
         // never a password or passphrase prompt (offline-like instead), with the user's own ssh
         // command kept: BatchMode added to theirs (a per-repo key), not put in its place
-        env: {
-          ...process.env,
-          GIT_TERMINAL_PROMPT: "0",
-          // (a GIT_SSH wrapper of the user's: left to run as theirs; GIT_SSH_COMMAND would win)
-          ...(process.env.GIT_SSH && !process.env.GIT_SSH_COMMAND
-            ? {}
-            : { GIT_SSH_COMMAND: `${await sshCommand(top)} -oBatchMode=yes` }),
-        },
+        env: await quietGitEnv(top),
       }).catch(() => {})
     // (a big checkout, LFS or hooks: far past the usual 30 s; a failure leaves no half-made copy)
     try {
@@ -138,7 +151,10 @@ export async function addWorktree(
       )
     } catch (e) {
       await git(top, ["worktree", "remove", "--force", dir]).catch(() => {})
-      await git(top, ["branch", "-D", name]).catch(() => {})
+      // Only a branch this attempt made: never one that was there, in any spelling of its name
+      // (deleting `feature` on a case-insensitive disk deletes the user's `Feature`).
+      if (!heads.some((h) => h.toLowerCase() === name.toLowerCase()))
+        await git(top, ["branch", "-D", name]).catch(() => {})
       throw e
     }
     // (as git will report it: symlinks resolved, so the renderer's lookups by root match)

@@ -10,7 +10,13 @@ import { foldChat, foldLabel, type ChatRow } from "../lib/chat-fold"
 import { agentReady, dialogAtBottom, dialogIsText } from "../lib/tui-dialog"
 import type { ChatItem } from "../lib/remote-chat"
 import { paneLeads, type AgentKind } from "../lib/agent-graph"
-import { agentInfo, asksSomething, toolKind, type ToolKind } from "../lib/agent-kinds"
+import {
+  AGENT_SCREENS,
+  agentInfo,
+  asksSomething,
+  toolKind,
+  type ToolKind,
+} from "../lib/agent-kinds"
 import { setSessionView } from "../lib/session-view-store"
 import { overlayOpen } from "./refocus-terminal"
 import { TerminalManager } from "../terminal/terminal-manager"
@@ -117,7 +123,10 @@ export function ChatView({
       // (or a surface switch) doesn't read a long transcript from the start again.
       releases.set(
         sessionId,
-        setTimeout(() => ipc.chatRelease(sessionId), RELEASE_MS),
+        setTimeout(() => {
+          releases.delete(sessionId)
+          ipc.chatRelease(sessionId)
+        }, RELEASE_MS),
       )
     }
   }, [sessionId, kind])
@@ -169,7 +178,7 @@ export function ChatView({
     setNote("")
     // (a leading "!" switches Claude, Codex and OpenCode to running a shell command: a space
     // in front keeps it the message it reads as)
-    const text2 = msg.startsWith("!") ? ` ${msg}` : msg
+    const text2 = msg.startsWith(AGENT_SCREENS.shellPrefix) ? ` ${msg}` : msg
     const paste = TerminalManager.bracketedPaste(sessionId) ?? false
     // (not pasted: each newline would be an Enter, so the message goes as one line)
     ipc.ptyWrite(
