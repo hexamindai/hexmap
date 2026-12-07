@@ -190,12 +190,14 @@ export interface Ipc {
   onFullScreenChange: (cb: (full: boolean) => void) => () => void
   platformInfo: () => Promise<PlatformInfo>
   gitStatus: (cwd: string, wsl?: WslContext) => Promise<GitStatus>
+  chatRelease: (pane: string) => void // a chat view closed: the worker drops its reader
   // the desktop chat view: a pane's lead conversation (its newest items), or null (no agent)
   chatRead: (pane: string) => Promise<{ key: string; items: ChatItem[]; more: boolean } | null>
   // a new session's own git worktree of `root` on a new `branch` (New session dialog)
   worktreeAdd: (
     root: string,
     branch: string,
+    unique?: boolean, // a suggested name: the next free one when it's taken
   ) => Promise<{ ok: true; path: string; branch: string } | { ok: false; error: string }>
   paneGitInfo: (reqs: PaneGitRequest[]) => Promise<Record<string, PaneGitInfo>> // sidebar PRs
   prLists: (req: PrListsRequest) => Promise<PrListsResult> // the pull requests dialog

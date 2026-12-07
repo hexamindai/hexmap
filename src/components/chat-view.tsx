@@ -8,8 +8,8 @@ import { ipc } from "../lib/ipc"
 import { chatMarkdown } from "../lib/chat-markdown"
 import { foldChat, foldLabel, type ChatRow } from "../lib/chat-fold"
 import type { ChatItem } from "../lib/remote-chat"
-import type { AgentKind } from "../lib/agent-graph"
-import { agentInfo } from "../lib/agent-kinds"
+import { paneLeads, type AgentKind } from "../lib/agent-graph"
+import { agentInfo, toolKind, type ToolKind } from "../lib/agent-kinds"
 import { setSessionView } from "../lib/session-view-store"
 import { TerminalManager } from "../terminal/terminal-manager"
 import {
@@ -38,12 +38,9 @@ export function ChatView({
   focused: boolean
 }) {
   const [feed, setFeed] = useState<Feed>(null)
-  const status = useStore((s) => {
-    const byPane = s.agents.rootIds
-      .map((id) => s.agents.nodes[id])
-      .find((n) => n?.paneId === sessionId)
-    return byPane?.status ?? "idle"
-  })
+  // (the pane's lead session, as the sidebar and the pane's icon read it)
+  const status = useStore((s) => paneLeads(s.agents)[sessionId]?.status ?? "idle")
+  const [note, setNote] = useState("")
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const stick = useRef(true) // following the newest message (scrolled to the bottom)
@@ -68,6 +65,7 @@ export function ChatView({
     return () => {
       live = false
       clearTimeout(timer)
+      ipc.chatRelease(sessionId) // the worker lets go of this pane's reader
     }
   }, [sessionId])
 
@@ -89,8 +87,15 @@ export function ChatView({
   const send = (text: string) => {
     const msg = text.replace(/\r\n?/g, "\n").trim()
     if (!msg || waiting) return false
+    // The shell is at its own prompt (the agent has exited): the text would run as a command.
+    if (TerminalManager.shellAtPrompt(sessionId)) {
+      setNote(`${label} isn't running in this terminal any more: nothing was sent.`)
+      return false
+    }
+    setNote("")
     const paste = TerminalManager.bracketedPaste(sessionId) ?? false
-    ipc.ptyWrite(sessionId, paste ? `\x1b[200~${msg}\x1b[201~` : msg)
+    // (not pasted: each newline would be an Enter, so the message goes as one line)
+    ipc.ptyWrite(sessionId, paste ? `\x1b[200~${msg}\x1b[201~` : msg.replace(/\n+/g, " "))
     // Enter on its own, a moment later (a TUI reads a pasted block before its Enter).
     setTimeout(() => ipc.ptyWrite(sessionId, "\r"), 60)
     stick.current = true
@@ -142,6 +147,11 @@ export function ChatView({
           )}
         </div>
       </div>
+      {note && (
+        <p className="chat-note" role="status">
+          {note}
+        </p>
+      )}
       <Composer
         inputRef={inputRef}
         label={label}
@@ -170,7 +180,7 @@ function Row({ row }: { row: ChatRow }) {
 function ToolsRow({ row }: { row: Extract<ChatRow, { kind: "tools" }> }) {
   {
     const [open, setOpen] = useState(false)
-    const Icon = /grep|glob|search/i.test(row.name) ? MagnifyingGlass : FileText
+    const Icon = toolKind(row.name) === "search" ? MagnifyingGlass : FileText
     return (
       <div className="chat-tool quiet">
         <button className="chat-tool-line" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
@@ -234,11 +244,8 @@ function ItemRow({ item: it }: { item: ChatItem }) {
             </div>
           </div>
         )
-      const Icon = /edit|write|patch|update/i.test(it.name)
-        ? PencilSimple
-        : /bash|shell|exec|command/i.test(it.name)
-          ? TerminalWindow
-          : FileText
+      const kind = toolKind(it.name)
+      const Icon = kind === "edit" ? PencilSimple : kind === "shell" ? TerminalWindow : FileText
       return (
         <div className={`chat-tool${it.error ? " failed" : ""}`}>
           <div className="chat-tool-line static" title={it.result}>
@@ -260,18 +267,32 @@ function ItemRow({ item: it }: { item: ChatItem }) {
   }
 }
 
-/** A tool's name as a verb (Bash → Ran, Edit → Edited); others as they are. */
+/** A tool's name as a verb (a shell → Ran, an edit → Edited); others as they are. */
 function verb(name: string): string {
-  if (/^bash$|shell|exec/i.test(name)) return "Ran"
-  if (/^edit$|multiedit|patch|update/i.test(name)) return "Edited"
-  if (/^write$/i.test(name)) return "Wrote"
-  if (/fetch/i.test(name)) return "Fetched"
-  return name
+  const VERB: Partial<Record<ToolKind, string>> = {
+    shell: "Ran",
+    edit: "Edited",
+    fetch: "Fetched",
+    read: "Read",
+  }
+  return VERB[toolKind(name)] ?? name
 }
 
 function Markdown({ text }: { text: string }) {
   const html = useMemo(() => chatMarkdown(text), [text])
-  return <div className="chat-assistant md" dangerouslySetInnerHTML={{ __html: html }} />
+  return (
+    <div
+      className="chat-assistant md"
+      dangerouslySetInnerHTML={{ __html: html }}
+      // A link opens in the system's browser (the window never opens one itself).
+      onClick={(e) => {
+        const a = (e.target as HTMLElement).closest?.("a[href]")
+        if (!a) return
+        e.preventDefault()
+        ipc.openExternal(a.getAttribute("href")!)
+      }}
+    />
+  )
 }
 
 function Composer(props: {

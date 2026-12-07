@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { NewSessionDialog } from "./new-session-dialog"
+import { absoluteFolder } from "../lib/new-session"
 import { openNewSession, useNewSession } from "../lib/new-session-store"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
@@ -59,13 +60,13 @@ describe("NewSessionDialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
     await waitFor(() => expect(TerminalManager.launchOnStart).toHaveBeenCalled())
-    expect(ipc.worktreeAdd).toHaveBeenLastCalledWith("/w/shop", "hexmap/session-2")
+    expect(ipc.worktreeAdd).toHaveBeenLastCalledWith("/w/shop", "hexmap/session-2", true) // suggested
     const tab = st().tabs[st().tabs.length - 1]!
     expect(st().sessions[tab.activeSessionId]!.cwd).toBe("/w/shop/.hexmap/worktrees/x")
   })
 
   it("a typed folder that doesn't exist: an error, nothing started", async () => {
-    vi.mocked(ipc.pathExists).mockResolvedValueOnce(false)
+    vi.mocked(ipc.pathIsDir).mockResolvedValueOnce(false)
     useStore.setState({ paneGit: {} }) // no repo to pick: the folder field
     openNewSession()
     render(<NewSessionDialog />)
@@ -89,5 +90,15 @@ describe("NewSessionDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
     await waitFor(() => expect(useNewSession.getState().open).toBe(false))
     expect(TerminalManager.launchOnStart).not.toHaveBeenCalled()
+  })
+})
+
+describe("absoluteFolder", () => {
+  it("puts ~ and relative folders under home; keeps absolute ones", () => {
+    expect(absoluteFolder("~", "/h/")).toBe("/h")
+    expect(absoluteFolder("~/work/app", "/h")).toBe("/h/work/app")
+    expect(absoluteFolder("work/app", "/h")).toBe("/h/work/app")
+    expect(absoluteFolder("/srv/app", "/h")).toBe("/srv/app")
+    expect(absoluteFolder("C:\\code", "C:\\Users\\u")).toBe("C:\\code")
   })
 })

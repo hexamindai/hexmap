@@ -8,7 +8,13 @@ import { resolveDefaultShell } from "../lib/shells"
 import { wslContext } from "../lib/wsl"
 import { AGENT_KINDS, type InstalledAgent } from "../lib/agent-kinds"
 import type { AgentKind } from "../lib/agent-graph"
-import { branchFromText, knownProjects, launchLine, takesPrompt } from "../lib/new-session"
+import {
+  absoluteFolder,
+  branchFromText,
+  knownProjects,
+  launchLine,
+  takesPrompt,
+} from "../lib/new-session"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { closeNewSession, useNewSession } from "../lib/new-session-store"
 import { setSessionView, type SessionView } from "../lib/session-view-store"
@@ -17,12 +23,8 @@ import { TerminalWindow, X } from "./icons"
 
 const close = closeNewSession
 
-/** `~` and `~/…` as the home folder (a typed path; the shell would expand it, spawn doesn't). */
-const expandHome = (p: string, home: string) =>
-  p === "~" ? home : p.startsWith("~/") ? `${home.replace(/\/+$/, "")}/${p.slice(2)}` : p
-
 type Start = AgentKind | "terminal"
-const ORDER: AgentKind[] = ["claude", "codex", "opencode"]
+const ORDER = Object.keys(AGENT_KINDS) as AgentKind[]
 
 export function NewSessionDialog() {
   const { open, project: asked } = useNewSession()
@@ -92,14 +94,16 @@ function Dialog({ asked }: { asked?: string }) {
     }
     setBusy(true)
     setError("")
-    let cwd = expandHome(project.trim(), home)
-    if (!isRepo && !(await ipc.pathExists(home, cwd).catch(() => false))) {
+    // (a typed folder: absolute, `~` and relative ones against home, and a folder, not a file —
+    // the spawn would otherwise fall back to home without a word)
+    let cwd = isRepo ? project.trim() : absoluteFolder(project.trim(), home)
+    if (!isRepo && !(await ipc.pathIsDir(cwd).catch(() => false))) {
       setBusy(false)
       setError(`There's no folder at ${cwd}.`)
       return
     }
     if (worktree) {
-      const r = await ipc.worktreeAdd(cwd, shownBranch)
+      const r = await ipc.worktreeAdd(cwd, shownBranch, !branchEdited)
       if (!r.ok) {
         setBusy(false)
         setError(r.error)
@@ -295,7 +299,7 @@ function Dialog({ asked }: { asked?: string }) {
               />
               {agent && !takesPrompt(agent) && message.trim() && (
                 <span className="ns-sub">
-                  OpenCode starts first: paste your message once it&apos;s up.
+                  {AGENT_KINDS[start].label} starts first: paste your message once it&apos;s up.
                 </span>
               )}
             </label>

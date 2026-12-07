@@ -32,43 +32,26 @@ case "$os" in
     say "downloading $(basename "$url")"
     curl -fsSL "$url" -o "$tmp/hexmap.zip" || die "download failed"
     /usr/bin/ditto -x -k "$tmp/hexmap.zip" "$tmp" || die "could not unzip"
-    # Releases before the rename ship smterm.app: install whichever bundle the archive holds.
-    app=""
-    for a in hexmap.app smterm.app; do [ -d "$tmp/$a" ] && { app="$a"; break; }; done
-    [ -n "$app" ] || die "archive did not contain hexmap.app"
+    app="hexmap.app"
+    [ -d "$tmp/$app" ] || die "archive did not contain hexmap.app"
     dest="/Applications"
     [ -w "$dest" ] || dest="$HOME/Applications"
     mkdir -p "$dest"
     rm -rf "${dest:?}/$app"
     mv "$tmp/$app" "$dest/$app"
     xattr -dr com.apple.quarantine "$dest/$app" 2>/dev/null || true
-    # The app used to be called smterm: drop the old bundle so there's one app, not two
-    # (hexmap brings its settings and layout over on first launch). Never while it runs —
-    # this script is usually pasted into one of its panes.
-    if [ "$app" = hexmap.app ] && [ -d "$dest/smterm.app" ]; then
-      if pgrep -f "$dest/smterm.app/Contents/MacOS/" >/dev/null 2>&1; then
-        say "smterm is now hexmap: quit smterm, then delete $dest/smterm.app"
-      else
-        rm -rf "$dest/smterm.app" && say "removed the old $dest/smterm.app (now hexmap)"
-      fi
-    fi
     say "installed to $dest/$app"
     printf '\nDone. Launch it from Spotlight, or: open "%s/%s"\n\n' "$dest" "$app"
     ;;
   Linux)
     url="$(printf '%s' "$json" | grep -oE 'https://[^"]+\.AppImage"' | tr -d '"' | head -1)"
     [ -n "$url" ] || die "no Linux build found in $tag"
-    dest="${HEXMAP_BIN:-${SMTERM_BIN:-$HOME/.local/bin}}"
+    dest="${HEXMAP_BIN:-$HOME/.local/bin}"
     mkdir -p "$dest"
     say "downloading $(basename "$url")"
     curl -fsSL "$url" -o "$dest/hexmap" || die "download failed"
     chmod +x "$dest/hexmap"
     say "installed to $dest/hexmap"
-    # The app used to be called smterm: point the old name at the new binary, so a launcher,
-    # alias or script that runs `smterm` keeps working.
-    if [ -e "$dest/smterm" ] || [ -L "$dest/smterm" ]; then
-      ln -sf hexmap "$dest/smterm" && say "$dest/smterm now runs hexmap (the app's old name)"
-    fi
     case ":$PATH:" in
       *":$dest:"*) : ;;
       *) printf '\nNote: %s is not on your PATH. Add it, or run %s/hexmap directly.\n' "$dest" "$dest" ;;

@@ -2,17 +2,26 @@
 // (`<config>/worktrees/<repo>/<branch>`), outside the repo, so the main checkout's tests, watchers
 // and searches never walk the copies. The naming is pure; git runs on a button press only.
 import { execFile } from "node:child_process"
+import { createHash } from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { promisify } from "node:util"
 
 const run = promisify(execFile)
 
-/** Where a branch's worktree goes: under `base`, a folder per repo, one per branch (flattened). */
+/** Where a branch's worktree goes: under `base`, a folder per repo (its name and a hash of its
+ *  path: two repos called `api` don't share one), one per branch (flattened). */
 export function worktreeDir(base: string, repoTop: string, branch: string): string {
   const repo = path.basename(repoTop) || "repo"
-  return path.join(base, repo, branch.replace(/[\\/]+/g, "-"))
+  const id = createHash("sha1").update(repoTop).digest("hex").slice(0, 6)
+  return path.join(base, `${repo}-${id}`, branch.replace(/[\\/]+/g, "-"))
 }
+
+/** `name`, then `name-2`, `name-3`…: the candidates when a suggested name is taken. */
+export const branchCandidates = (name: string, n = 20): string[] => [
+  name,
+  ...Array.from({ length: n - 1 }, (_, i) => `${name}-${i + 2}`),
+]
 
 export type WorktreeResult =
   { ok: true; path: string; branch: string } | { ok: false; error: string }
@@ -28,6 +37,7 @@ export async function addWorktree(
   root: string,
   branch: string,
   base: string,
+  unique = false, // a suggested name: take the next free one (`-2`, `-3`…) instead of failing
 ): Promise<WorktreeResult> {
   try {
     await git(root, ["check-ref-format", "--branch", branch])
@@ -36,16 +46,37 @@ export async function addWorktree(
   }
   try {
     const top = await git(root, ["rev-parse", "--show-toplevel"])
-    const dir = worktreeDir(base, top, branch)
-    if (fs.existsSync(dir)) return { ok: false, error: `${dir} already exists.` }
+    const free = async (b: string) =>
+      !fs.existsSync(worktreeDir(base, top, b)) &&
+      (await git(top, ["show-ref", "--verify", "--quiet", `refs/heads/${b}`]).then(
+        () => false,
+        () => true,
+      ))
+    let name = branch
+    if (unique) {
+      const found = await (async () => {
+        for (const b of branchCandidates(branch)) if (await free(b)) return b
+        return null
+      })()
+      if (!found) return { ok: false, error: `No free branch name like ${branch}.` }
+      name = found
+    } else if (!(await free(branch))) {
+      return { ok: false, error: `A branch or worktree named ${branch} already exists.` }
+    }
+    const dir = worktreeDir(base, top, name)
     const from = await git(top, [
       "symbolic-ref",
       "--quiet",
       "--short",
       "refs/remotes/origin/HEAD",
     ]).catch(() => "HEAD")
-    await git(top, ["worktree", "add", "--no-track", "-b", branch, dir, from || "HEAD"])
-    return { ok: true, path: dir, branch }
+    // (best-effort: the default branch as it is now, not as last fetched; offline is fine)
+    if (from.startsWith("origin/"))
+      await run("git", ["-C", top, "fetch", "--quiet", "origin", from.slice(7)], {
+        timeout: 15_000,
+      }).catch(() => {})
+    await git(top, ["worktree", "add", "--no-track", "-b", name, dir, from || "HEAD"])
+    return { ok: true, path: dir, branch: name }
   } catch (e) {
     const msg = (e as { stderr?: string }).stderr?.trim() || String(e)
     return { ok: false, error: msg.split("\n").pop() ?? msg }

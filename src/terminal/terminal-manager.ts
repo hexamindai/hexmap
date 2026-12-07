@@ -1504,6 +1504,13 @@ export const TerminalManager = {
     return out
   },
 
+  /** The terminal's shell is surely at its own prompt (integrated, nothing running): text
+   *  typed now would run as a command, not reach an agent. Unknown (no integration): false. */
+  shellAtPrompt(id: string): boolean {
+    const f = entries.get(id)?.flow
+    return !!f && f.integrated === true && !!f.seenPrompt && !f.cmdRunning
+  },
+
   /** Did the terminal's program turn on bracketed paste? (How a remote message is typed.) */
   bracketedPaste(id: string): boolean | undefined {
     return entries.get(id)?.term.modes.bracketedPasteMode

@@ -4,9 +4,14 @@ import { ChatView } from "./chat-view"
 import { ipc } from "../lib/ipc"
 import { resetStore } from "../test/helpers"
 import { useSessionView } from "../lib/session-view-store"
+import { TerminalManager } from "../terminal/terminal-manager"
 
 vi.mock("../terminal/terminal-manager", () => ({
-  TerminalManager: { bracketedPaste: () => true, focus: vi.fn() },
+  TerminalManager: {
+    bracketedPaste: () => true,
+    focus: vi.fn(),
+    shellAtPrompt: vi.fn(() => false),
+  },
 }))
 
 describe("ChatView", () => {
@@ -47,6 +52,29 @@ describe("ChatView", () => {
     expect(ipc.ptyWrite).toHaveBeenLastCalledWith("p1", "\r")
     expect(box).toHaveValue("")
     vi.useRealTimers()
+  })
+
+  it("the shell is at its prompt (the agent exited): nothing is sent, and it says so", async () => {
+    vi.mocked(TerminalManager.shellAtPrompt).mockReturnValueOnce(true)
+    vi.mocked(ipc.chatRead).mockResolvedValue(null)
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    const box = await screen.findByLabelText("Message Claude")
+    fireEvent.change(box, { target: { value: "rm -rf build" } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    expect(ipc.ptyWrite).not.toHaveBeenCalled()
+    expect(screen.getByRole("status")).toHaveTextContent("isn't running in this terminal")
+    expect(box).toHaveValue("rm -rf build") // kept, to send once it's back
+  })
+
+  it("a link in a reply opens in the system's browser", async () => {
+    vi.mocked(ipc.chatRead).mockResolvedValue({
+      key: "k",
+      more: false,
+      items: [{ id: "a", kind: "assistant", text: "see https://example.com/pr/12" }],
+    })
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    fireEvent.click(await screen.findByRole("link"))
+    expect(ipc.openExternal).toHaveBeenCalledWith("https://example.com/pr/12")
   })
 
   it("no conversation yet: says so, and the terminal is one click away", async () => {

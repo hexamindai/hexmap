@@ -46,6 +46,20 @@ tab is the first tab.
   - New session: Start waits for the installed-agents list; a typed folder is checked (and `~`
     expanded); ssh and WSL repos are not offered; the first-message rule moved to agent-kinds.
 
+- **Round 2** (8 important, 2 nits): fixed all.
+  - Windows app id didn't match the installer's (toasts dropped); install scripts still removed
+    `smterm.app` and claimed a migration.
+  - Chat: links open in the system's browser; status comes from the pane's lead session; a
+    closed chat releases its reader in the worker (and the worker keeps 8 at most); the
+    composer refuses to send when the shell is at its own prompt, and joins lines when the
+    program has no bracketed paste.
+  - Worktrees: a suggested branch takes the next free name (`-2`, `-3`…); one folder per repo
+    path (name + hash); a best-effort fetch of the default branch first.
+  - A typed folder is made absolute (`~`, relative → under home) and must be a folder.
+  - Tool names (read / search / edit / shell) live in `agent-kinds.ts`; the dialog's agents too.
+  - Found while checking: a second `fs:is-dir` handler stopped the app from starting. A test
+    now reads main's source and fails on any channel registered twice.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

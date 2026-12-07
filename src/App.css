@@ -5923,3 +5923,10 @@ button.chat-tool-line {
   padding: 0 16px;
   font-size: 13px;
 }
+.chat-note {
+  max-width: 740px;
+  margin: 0 auto 6px;
+  padding: 0 24px;
+  color: var(--amber);
+  font-size: 12px;
+}

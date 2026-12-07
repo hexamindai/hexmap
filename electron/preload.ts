@@ -302,8 +302,9 @@ const api = {
     ipcRenderer.invoke("pane:git-info", reqs) as Promise<Record<string, PaneGitInfo>>,
   gitStatus: (cwd: string, wsl?: { distro?: string }) => ipcRenderer.invoke("git:status", cwd, wsl),
   chatRead: (pane: string) => ipcRenderer.invoke("chat:read", pane),
-  worktreeAdd: (root: string, branch: string) =>
-    ipcRenderer.invoke("git:worktree-add", root, branch),
+  chatRelease: (pane: string) => ipcRenderer.send("chat:release", pane),
+  worktreeAdd: (root: string, branch: string, unique?: boolean) =>
+    ipcRenderer.invoke("git:worktree-add", root, branch, unique),
   gitDiff: (cwd: string, file: string, wsl?: { distro?: string }) =>
     ipcRenderer.invoke("git:diff", cwd, file, wsl),
 

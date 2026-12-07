@@ -90,3 +90,37 @@ export const launchCommand = (a: InstalledAgent): string =>
 
 /** The UI info for an agent (absent = Claude). */
 export const agentInfo = (kind?: AgentKind): AgentKindInfo => AGENT_KINDS[kind ?? "claude"]
+
+/** What a tool call does, by the name each agent gives it (the chat view folds and words them). */
+export type ToolKind = "read" | "search" | "edit" | "shell" | "fetch" | "other"
+
+// Claude's names (PascalCase), Codex's and OpenCode's (lowercase / snake_case).
+const TOOL_KINDS: Record<string, ToolKind> = {
+  Read: "read",
+  LS: "read",
+  NotebookRead: "read",
+  read: "read",
+  view: "read",
+  list: "read",
+  Grep: "search",
+  Glob: "search",
+  grep: "search",
+  glob: "search",
+  Edit: "edit",
+  MultiEdit: "edit",
+  Write: "edit",
+  NotebookEdit: "edit",
+  edit: "edit",
+  write: "edit",
+  patch: "edit",
+  apply_patch: "edit",
+  Bash: "shell",
+  bash: "shell",
+  shell: "shell",
+  exec_command: "shell",
+  WebFetch: "fetch",
+  WebSearch: "fetch",
+  webfetch: "fetch",
+}
+
+export const toolKind = (name: string): ToolKind => TOOL_KINDS[name] ?? "other"

@@ -46,3 +46,13 @@ export function launchLine(agent: InstalledAgent, message: string): string {
   const msg = message.trim()
   return msg && takesPrompt(agent) ? `${cmd} ${posixQuote(msg)}` : cmd
 }
+
+/** A typed folder as an absolute path: `~` and anything relative are under home (the shell
+ *  would expand them; a spawn's cwd doesn't). */
+export function absoluteFolder(p: string, home: string): string {
+  const h = home.replace(/[\\/]+$/, "")
+  if (p === "~") return h
+  if (p.startsWith("~/") || p.startsWith("~\\")) return `${h}/${p.slice(2)}`
+  if (/^([a-zA-Z]:)?[\\/]/.test(p)) return p
+  return `${h}/${p}`
+}

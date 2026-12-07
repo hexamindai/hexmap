@@ -1792,10 +1792,14 @@ function registerIpc() {
       return null
     }
   })
+  // A chat view closed: the worker lets go of that pane's reader (its log, OpenCode's database).
+  ipcMain.on("chat:release", (_e, pane: unknown) => {
+    if (typeof pane === "string") historyWorker.chat(pane, null).catch(() => {})
+  })
   // A new session's own copy of its project (the New session dialog; local repos only).
-  ipcMain.handle("git:worktree-add", async (_e, root: unknown, branch: unknown) =>
+  ipcMain.handle("git:worktree-add", async (_e, root: unknown, branch: unknown, unique: unknown) =>
     typeof root === "string" && typeof branch === "string" && path.isAbsolute(root)
-      ? addWorktree(root, branch, path.join(configDir(), "worktrees"))
+      ? addWorktree(root, branch, path.join(configDir(), "worktrees"), unique === true)
       : { ok: false, error: "bad request" },
   )
 
@@ -2327,9 +2331,9 @@ function openFile(cwd: string, file: string, line?: number, col?: number): void 
 // Per profile (a dev build is `hexmap-dev`): the user-data dir — and with it the
 // single-instance lock and localStorage — is the profile's own, unless the caller chose one.
 // The AppUserModelId stays shared: on Windows toasts only show for an id a Start Menu
-// shortcut registers, and only the installer's (com.hexmap.app) exists.
+// shortcut registers, and only the installer's exists (electron-builder.yml appId).
 app.setName(displayName(PROFILE_NAMES)) // the menu / About name: "hexmap (dev)", like the window
-app.setAppUserModelId("com.hexmap.app")
+app.setAppUserModelId("com.hexamind.hexmap")
 if (!app.commandLine.hasSwitch("user-data-dir")) {
   app.setPath("userData", path.join(app.getPath("appData"), PROFILE_NAMES.appName))
 }
