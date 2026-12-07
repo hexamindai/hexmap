@@ -4,7 +4,7 @@
 // forward coalesced batches to the renderer (which holds the AgentGraph and runs the pure
 // reducer). No HTTP server, no port — so nothing can go stale (the old loopback receiver's
 // ECONNREFUSED class) and it works across the WSL boundary, where a Windows-loopback server
-// is unreachable. See docs/design/AGENT_OBSERVABILITY.md and MULTI_AGENT.md.
+// is unreachable. See docs/architecture/features/AGENT_OBSERVABILITY.md and MULTI_AGENT.md.
 
 import fs from "node:fs"
 import path from "node:path"

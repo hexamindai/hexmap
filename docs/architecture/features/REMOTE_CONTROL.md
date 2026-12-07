@@ -1,7 +1,7 @@
 # Remote control
 
 Control minmux panes from a phone browser or from minmux on another machine, over the user's
-Tailscale tailnet. Replaces the October phone-connect design (`term-phone-connect/docs/DESIGN.md`
+Tailscale tailnet. Replaces the October phone-connect design (`term-phone-connect/docs/architecture/DESIGN.md`
 rev 2) for now: no relay, no hosted page, no paid tier, no infrastructure of our own. Its
 non-transport rules carry over (separate tap and coalescer for remote clients, epoch + offset,
 answers validated in main by `waitId`, per-device permissions, clients swallow report sequences).

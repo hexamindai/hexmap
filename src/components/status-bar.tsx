@@ -101,8 +101,8 @@ export function StatusBar() {
             <span className="dot accent pulse" />v{update.latest}
           </button>
         ) : (
-          <span className="sb-version status-faint" title={`minmux v${version}`}>
-            minmux {version}
+          <span className="sb-version status-faint" title={`hexmap v${version}`}>
+            hexmap {version}
           </span>
         ))}
     </div>

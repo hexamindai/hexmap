@@ -172,7 +172,7 @@ describe("AgentsList", () => {
   })
 
   it("every agent hidden: says so, not that there are none", async () => {
-    localStorage.setItem("minmux.sessions.hidden", JSON.stringify(["claude", "codex", "opencode"]))
+    localStorage.setItem("hexmap.sessions.hidden", JSON.stringify(["claude", "codex", "opencode"]))
     render(<AgentsList />)
     expect(await screen.findByText("Every agent is hidden: turn one on above.")).toBeInTheDocument()
   })
@@ -545,7 +545,7 @@ describe("AgentsList search", () => {
         Object.entries(st.sessions).map(([k, v]) => [k, { ...v, cwd: "/w/other" }]),
       ),
     }))
-    localStorage.setItem("minmux.sessions.here", "1")
+    localStorage.setItem("hexmap.sessions.here", "1")
     render(<AgentsList />)
     fireEvent.change(screen.getByLabelText("Search conversations"), {
       target: { value: "  quit  " },

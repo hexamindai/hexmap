@@ -113,7 +113,7 @@ describe("CLI lookup", () => {
   })
 })
 
-describe("peersOf / candidates: where another minmux may answer", () => {
+describe("peersOf / candidates: where another hexmap may answer", () => {
   const self: SelfNode = {
     userId: "u1",
     nodeId: "n0",
@@ -147,7 +147,7 @@ describe("peersOf / candidates: where another minmux may answer", () => {
     expect(peersOf(status, { ...self, tagged: true })).toEqual([])
   })
 
-  it("each machine on each port, never this minmux's own", () => {
+  it("each machine on each port, never this hexmap's own", () => {
     const peers = peersOf(status, self).slice(0, 2)
     expect(candidates(peers, [7420, 7421], 7420).map((c) => [c.key, c.label])).toEqual([
       ["mac.tail.ts.net:7421", "mac (this computer) · dev"],
@@ -157,8 +157,8 @@ describe("peersOf / candidates: where another minmux may answer", () => {
   })
 
   it("reads the token from its port's cookie only", () => {
-    expect(tokenFrom(["minmux_remote_7420=abc=; HttpOnly"], 7420)).toBe("abc=")
-    expect(tokenFrom(["minmux_remote_7421=abc; HttpOnly"], 7420)).toBeNull()
+    expect(tokenFrom(["hexmap_remote_7420=abc=; HttpOnly"], 7420)).toBe("abc=")
+    expect(tokenFrom(["hexmap_remote_7421=abc; HttpOnly"], 7420)).toBeNull()
     expect(tokenFrom([], 7420)).toBeNull()
   })
 })

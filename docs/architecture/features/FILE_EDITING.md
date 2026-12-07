@@ -39,7 +39,7 @@ Markdown is the large one because it pulls in HTML, CSS and JS for embedded code
 | ------------------------------------------------------------- | ------------- |
 | full parse, `src/store.ts` (59 KB, TS)                        | 38 ms         |
 | full parse, the same ×10 (591 KB)                             | 239 ms        |
-| full parse, `docs/ARCHITECTURE.md` (31 KB)                    | 6.6 ms        |
+| full parse, `docs/architecture/ARCHITECTURE.md` (31 KB)       | 6.6 ms        |
 | full parse, the same ×30 (933 KB)                             | 80 ms         |
 | one keystroke (edit + incremental re-parse), any of the above | 0.7 to 1.7 ms |
 

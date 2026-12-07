@@ -1,5 +1,5 @@
-// The user's other minmux on the tailnet, as the sidebar lists them (docs/design/REMOTE_CONTROL.md,
-// "minmux on another machine"). Main's remote-client worker builds this list.
+// The user's other hexmap on the tailnet, as the sidebar lists them (docs/architecture/features/REMOTE_CONTROL.md,
+// "hexmap on another machine"). Main's remote-client worker builds this list.
 
 import type { Permission, RemotePanes } from "./remote-protocol"
 
@@ -36,7 +36,7 @@ export function panesByTab(
 export function machineLine(m: MachineView): string {
   switch (m.state) {
     case "new":
-      return "minmux runs there"
+      return "hexmap runs there"
     case "pairing":
       return `Allow it on that computer: code ${m.code ?? "…"}`
     case "connecting":

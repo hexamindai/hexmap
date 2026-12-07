@@ -59,8 +59,8 @@ describe("Remote, the sidebar's last section", () => {
   beforeEach(() => {
     resetStore()
     useMachines.getState().set([])
-    localStorage.removeItem("minmux.sidebar.remoteOpen")
-    localStorage.setItem("minmux.machines.open", "1")
+    localStorage.removeItem("hexmap.sidebar.remoteOpen")
+    localStorage.setItem("hexmap.machines.open", "1")
     vi.mocked(ipc.machinesList).mockClear()
   })
 
@@ -81,7 +81,7 @@ describe("Remote, the sidebar's last section", () => {
     expect(document.querySelectorAll(".sidebar-sessions > [data-tab-drag]")).toHaveLength(1)
   })
 
-  it("another minmux: the panes you follow, Show all for the rest, opened in a tab of their own", () => {
+  it("another hexmap: the panes you follow, Show all for the rest, opened in a tab of their own", () => {
     st().newTab(testShell)
     st().openPeer({ key: "mini:7420", pane: "p1", machine: "mini" }, "refactor auth")
     const followedTab = st().activeTabId
@@ -112,17 +112,17 @@ describe("Remote, the sidebar's last section", () => {
     expect(b.queryByText("landing")).toBeNull()
   })
 
-  it("looks for other minmux only once asked, and only while the section is open", () => {
-    localStorage.removeItem("minmux.machines.open")
+  it("looks for other hexmap only once asked, and only while the section is open", () => {
+    localStorage.removeItem("hexmap.machines.open")
     render(<Sidebar />)
     expect(ipc.machinesList).not.toHaveBeenCalled() // never on its own
-    fireEvent.click(screen.getByText("Find minmux on my other machines…"))
+    fireEvent.click(screen.getByText("Find hexmap on my other machines…"))
     expect(ipc.machinesList).toHaveBeenLastCalledWith(true)
-    expect(localStorage.getItem("minmux.machines.open")).toBe("1")
-    expect(screen.getByText(/Looking for minmux/)).toBeInTheDocument()
+    expect(localStorage.getItem("hexmap.machines.open")).toBe("1")
+    expect(screen.getByText(/Looking for hexmap/)).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText("Fold Remote"))
     expect(ipc.machinesList).toHaveBeenLastCalledWith(false)
-    expect(localStorage.getItem("minmux.sidebar.remoteOpen")).toBe("0")
+    expect(localStorage.getItem("hexmap.sidebar.remoteOpen")).toBe("0")
     // Folded and in place: the label opens it again (and brings it up).
     const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
       cb(0)
@@ -164,7 +164,7 @@ describe("Remote, the sidebar's last section", () => {
     expect(ipc.machinesPair).toHaveBeenCalledWith("linux:7420")
     fireEvent.click(screen.getByText("Connect"))
     expect(ipc.machinesConnect).toHaveBeenCalledWith("pi:7420")
-    expect(screen.getByText("minmux runs there")).toBeInTheDocument()
+    expect(screen.getByText("hexmap runs there")).toBeInTheDocument()
   })
 
   it("a followed pane its machine doesn't list now still leads back to its tab", () => {
@@ -192,7 +192,7 @@ describe("Remote, the sidebar's last section", () => {
     expect(within(body()).getByText("landing")).toBeInTheDocument()
   })
 
-  it("an untitled pane opens as a terminal; a folder in another minmux's tab keeps a row", () => {
+  it("an untitled pane opens as a terminal; a folder in another hexmap's tab keeps a row", () => {
     const m = mini()
     m.panes = { ...m.panes!, panes: [{ ...m.panes!.panes[1]!, title: "" }] }
     useMachines.getState().set([m])
@@ -211,13 +211,13 @@ describe("Remote, the sidebar's last section", () => {
     useStore.setState((s) => ({
       sessions: { ...s.sessions, [id]: { ...s.sessions[id]!, status: "attention" } },
     }))
-    localStorage.setItem("minmux.sidebar.remoteOpen", "0")
+    localStorage.setItem("hexmap.sidebar.remoteOpen", "0")
     render(<Sidebar />)
     expect(document.querySelector(".remote-head .dot.amber")).not.toBeNull()
   })
 
   it("a machine you follow panes of stays listed, live, while not looking", () => {
-    localStorage.setItem("minmux.machines.open", "0")
+    localStorage.setItem("hexmap.machines.open", "0")
     st().openPeer({ key: "mini:7420", pane: "p1", machine: "mini" }, "refactor auth")
     useMachines.getState().set([mini(), { key: "linux:7420", label: "linux", state: "new" }])
     render(<Sidebar />)
@@ -240,10 +240,10 @@ describe("Remote, the sidebar's last section", () => {
   })
 
   it("a Remote folded before the update stays folded", () => {
-    localStorage.setItem("minmux.sidebar.remoteCollapsed", "1")
+    localStorage.setItem("hexmap.sidebar.remoteCollapsed", "1")
     render(<Sidebar />)
     expect(screen.getByLabelText("Unfold Remote")).toBeInTheDocument()
-    localStorage.removeItem("minmux.sidebar.remoteCollapsed")
+    localStorage.removeItem("hexmap.sidebar.remoteCollapsed")
   })
 
   it("before the host list arrives, a saved ssh tab's host isn't called gone", () => {
@@ -270,8 +270,8 @@ describe("Remote, the sidebar's last section", () => {
     expect(ipc.machinesList).toHaveBeenLastCalledWith(true)
     fireEvent.click(screen.getByText("Stop looking for other machines"))
     expect(ipc.machinesList).toHaveBeenLastCalledWith(false)
-    expect(localStorage.getItem("minmux.machines.open")).toBe("0")
-    expect(screen.getByText("Find minmux on my other machines…")).toBeInTheDocument()
+    expect(localStorage.getItem("hexmap.machines.open")).toBe("0")
+    expect(screen.getByText("Find hexmap on my other machines…")).toBeInTheDocument()
     expect(screen.queryByText("TAILSCALE")).toBeNull() // no frozen list
   })
 

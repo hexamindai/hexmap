@@ -29,31 +29,31 @@ const EXPLORE_RUN: AgentEvent[] = [
     sessionId: S,
     agentId: A,
     toolName: "Read",
-    filePath: "/repo/docs/ARCHITECTURE.md",
+    filePath: "/repo/docs/architecture/ARCHITECTURE.md",
   },
   {
     event: "PostToolUse",
     sessionId: S,
     agentId: A,
     toolName: "Read",
-    filePath: "/repo/docs/ARCHITECTURE.md",
+    filePath: "/repo/docs/architecture/ARCHITECTURE.md",
   },
   {
     event: "PreToolUse",
     sessionId: S,
     agentId: A,
     toolName: "Read",
-    filePath: "/repo/docs/ROADMAP.md",
+    filePath: "/repo/docs/plan/done/MINMUX_ROADMAP.md",
   },
   {
     event: "PostToolUse",
     sessionId: S,
     agentId: A,
     toolName: "Read",
-    filePath: "/repo/docs/ROADMAP.md",
+    filePath: "/repo/docs/plan/done/MINMUX_ROADMAP.md",
   },
   { event: "PostToolUse", sessionId: S, agentId: A, toolName: "Bash" },
-  { event: "SubagentStop", sessionId: S, agentId: A, message: "Summary: this is minmux." },
+  { event: "SubagentStop", sessionId: S, agentId: A, message: "Summary: this is hexmap." },
   { event: "PostToolUse", sessionId: S, toolName: "Agent" }, // root's Agent tool completes
   { event: "Stop", sessionId: S },
   { event: "Notification", sessionId: S, message: "needs your input" },
@@ -78,7 +78,10 @@ describe("agent-graph — the interactive Explore run", () => {
 
   it("attributes the sub-agent's file reads to the sub-agent (most-recent-first)", () => {
     const g = reduceAgentEvents(EXPLORE_LIVE)
-    expect(g.nodes[A]!.recentFiles).toEqual(["/repo/docs/ROADMAP.md", "/repo/docs/ARCHITECTURE.md"])
+    expect(g.nodes[A]!.recentFiles).toEqual([
+      "/repo/docs/plan/done/MINMUX_ROADMAP.md",
+      "/repo/docs/architecture/ARCHITECTURE.md",
+    ])
     expect(g.nodes["root:sess-1"]!.recentFiles).toEqual([]) // root read nothing itself
   })
 
@@ -86,7 +89,7 @@ describe("agent-graph — the interactive Explore run", () => {
     const g = reduceAgentEvents(EXPLORE_LIVE)
     expect(g.nodes[A]!.status).toBe("done")
     expect(g.nodes[A]!.currentTool).toBeUndefined()
-    expect(g.nodes[A]!.lastMessage).toBe("Summary: this is minmux.")
+    expect(g.nodes[A]!.lastMessage).toBe("Summary: this is hexmap.")
   })
 })
 
@@ -338,7 +341,7 @@ describe("agentPanes / dropPaneSessions", () => {
     { event: "SessionStart", sessionId: "b", paneId: "p1" },
     { event: "SubagentStart", sessionId: "b", agentId: "sub", agentType: "Explore" },
     { event: "SessionStart", sessionId: "c", paneId: "p1" }, // a nested `claude -p`
-    { event: "SessionStart", sessionId: "d" }, // no pane (claude outside minmux's panes)
+    { event: "SessionStart", sessionId: "d" }, // no pane (claude outside hexmap's panes)
   ])
 
   it("lists each pane with a live session once, sorted; SessionEnd removes it", () => {

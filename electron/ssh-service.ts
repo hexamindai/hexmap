@@ -1,4 +1,4 @@
-// Main-process SSH remotes service (docs/design/SSH_IMPLEMENTATION_PLAN.md step 3): the
+// Main-process SSH remotes service (docs/architecture/features/SSH_IMPLEMENTATION_PLAN.md step 3): the
 // host list (~/.ssh/config natively and in WSL distros), watching those files, and turning a
 // renderer's RemoteRef into the exact ssh command. Everything touching the OS is injected
 // (SshDeps) so it's unit-tested; all of it is async and off the PTY → renderer path.
@@ -43,7 +43,7 @@ export interface SshDeps {
   onChange: () => void // the host list changed (debounced)
 }
 
-/** `integration`: the host opted in to minmux's shell integration (main adds the bootstrap). */
+/** `integration`: the host opted in to hexmap's shell integration (main adds the bootstrap). */
 export type SpawnPlan = { file: string; args: string[]; integration?: boolean } | { error: string }
 
 const RUNNING_DISTROS_TTL_MS = 5000 // `wsl -l --running` is a process spawn: not per call

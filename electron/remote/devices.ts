@@ -27,7 +27,7 @@ export interface Device {
   addedAt: number
   lastSeen: number
   pinFails: number
-  machine?: true // another minmux (it types in terminals: "keys" when allowed)
+  machine?: true // another hexmap (it types in terminals: "keys" when allowed)
 }
 
 export type { DeviceView }
@@ -186,8 +186,8 @@ export class DeviceTable {
     this.dropOldPending(now)
     // Already asking for this node (a second tab, a reload): the same prompt and code.
     for (const p of this.pending.values())
-      // (Not another minmux's: two of them can run on one computer, an installed and a dev
-      // build, and each collects its own token. A minmux asks once at a time itself.)
+      // (Not another hexmap's: two of them can run on one computer, an installed and a dev
+      // build, and each collects its own token. A hexmap asks once at a time itself.)
       if (p.nodeId === nodeId && !p.decision && !machine && !p.machine)
         return { id: p.id, code: p.code, existing: true }
     this.pendingLog = this.pendingLog.filter((e) => now - e.at < PENDING_WINDOW_MS)
@@ -221,7 +221,7 @@ export class DeviceTable {
       id,
       nodeId: p.nodeId,
       name,
-      // Allow: the usual permission (another minmux opens terminals: it types in them).
+      // Allow: the usual permission (another hexmap opens terminals: it types in them).
       permission: decision === "allow" ? (p.machine ? "keys" : "send") : decision,
       ...(p.machine ? { machine: true as const } : {}),
       tokenHash: sha256(token),

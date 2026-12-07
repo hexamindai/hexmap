@@ -1,4 +1,4 @@
-// The pull requests dialog's data (docs/design/PR_DASHBOARD.md): one `gh api graphql` query per
+// The pull requests dialog's data (docs/architecture/features/PR_DASHBOARD.md): one `gh api graphql` query per
 // refresh, in the focused pane's environment (host, or its WSL distro). Async and on its own
 // IPC channel: nowhere near the PTY → renderer path. The user's own gh login; no token here.
 import { execFile } from "node:child_process"

@@ -29,7 +29,7 @@ const CHOICES: Record<"phone" | "machine", { p: Permission; label: string; what:
   ],
 }
 
-/** A device (or minmux on another machine) asks to use this one: allow it, and how far. */
+/** A device (or hexmap on another machine) asks to use this one: allow it, and how far. */
 export function ApprovalDialog() {
   const [list, setList] = useState<ApprovalRequest[]>([])
   useEffect(() => {
@@ -114,8 +114,8 @@ function Request({ req }: { req: ApprovalRequest }) {
           <div className="approval-names">
             <h2 id="approval-title">
               {req.machine
-                ? `minmux on ${req.name} wants to open your terminals`
-                : `${req.name} wants to use minmux`}
+                ? `hexmap on ${req.name} wants to open your terminals`
+                : `${req.name} wants to use hexmap`}
             </h2>
             <span className="approval-sub">on your tailnet</span>
           </div>

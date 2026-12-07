@@ -41,14 +41,14 @@ describe("buildHookSettings", () => {
 describe("HOOK_WRITER (end-to-end via node -e)", () => {
   const run = (agent: string, env: Record<string, string>) => {
     const base = { ...process.env }
-    delete base.MINMUX_AGENT_EVENTS // a real "unset", not the string "undefined"
+    delete base.HEXMAP_AGENT_EVENTS // a real "unset", not the string "undefined"
     execFileSync("node", ["-e", HOOK_WRITER, agent], {
       input: JSON.stringify({ hook_event_name: "PreToolUse", session_id: "s1" }),
       env: { ...base, ...env },
     })
   }
   const withRoot = (fn: (root: string) => void) => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-hw-"))
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-hw-"))
     fs.mkdirSync(path.join(root, "claude"))
     try {
       fn(root)
@@ -59,7 +59,7 @@ describe("HOOK_WRITER (end-to-end via node -e)", () => {
 
   it("writes stdin into <root>/<agent>/ as a pane-id-prefixed file the watcher can parse", () =>
     withRoot((root) => {
-      run("claude", { MINMUX_AGENT_EVENTS: root, MINMUX_PANE_ID: "pane-1" })
+      run("claude", { HEXMAP_AGENT_EVENTS: root, HEXMAP_PANE_ID: "pane-1" })
       const files = fs.readdirSync(path.join(root, "claude"))
       expect(files).toHaveLength(1)
       expect(files[0]!.split(".")[0]).toBe("pane-1") // filename prefix = pane id
@@ -75,22 +75,22 @@ describe("HOOK_WRITER (end-to-end via node -e)", () => {
       fs.mkdirSync(path.join(root, "codex"))
       execFileSync("node", [script, "codex"], {
         input: JSON.stringify({ hook_event_name: "Stop", session_id: "s1" }),
-        env: { ...process.env, MINMUX_AGENT_EVENTS: root, MINMUX_PANE_ID: "p" },
+        env: { ...process.env, HEXMAP_AGENT_EVENTS: root, HEXMAP_PANE_ID: "p" },
       })
       const [f] = fs.readdirSync(path.join(root, "codex"))
       expect(f!.split(".")[1]).toBe(String(process.pid)) // the hook's parent: here, this test
     }))
 
-  it("writes nothing outside a minmux pane (no drop root in the env)", () =>
+  it("writes nothing outside a hexmap pane (no drop root in the env)", () =>
     withRoot((root) => {
-      run("claude", { MINMUX_PANE_ID: "pane-1" })
+      run("claude", { HEXMAP_PANE_ID: "pane-1" })
       expect(fs.readdirSync(path.join(root, "claude"))).toEqual([])
     }))
 
   it("refuses an agent name that isn't a plain folder name", () =>
     withRoot((root) => {
-      run("../claude", { MINMUX_AGENT_EVENTS: path.join(root, "claude") })
-      run("", { MINMUX_AGENT_EVENTS: root })
+      run("../claude", { HEXMAP_AGENT_EVENTS: path.join(root, "claude") })
+      run("", { HEXMAP_AGENT_EVENTS: root })
       expect(fs.readdirSync(root)).toEqual(["claude"])
       expect(fs.readdirSync(path.join(root, "claude"))).toEqual([])
     }))

@@ -13,7 +13,7 @@ export interface AgentKindInfo {
   worktreeMarkers: string[] // path parts of worktrees the agent lays out inside a repo
   windows?: false // not integrated on Windows (nor its WSL panes) yet
   confirmsOnPrompt?: true // its session starts (and so a resume confirms) with the first message
-  hookApproval?: true // minmux's hooks need the user's approval in the agent (Codex)
+  hookApproval?: true // hexmap's hooks need the user's approval in the agent (Codex)
   history?: true // the Sessions tab lists its sessions (a reader in electron/agents/history-index)
   color?: { dark: string; light: string } // its icon's colour (none: the text colour)
   // Its context window when it doesn't report one: the usual size, and the large one a context
@@ -61,7 +61,7 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindInfo> = {
   },
 }
 
-/** Agents minmux integrates today (settings switches, the empty board's hint), in order. */
+/** Agents hexmap integrates today (settings switches, the empty board's hint), in order. */
 export const AVAILABLE_AGENTS: AgentKind[] = ["claude", "codex", "opencode"]
 
 /** The agents integrated on this platform (`process.platform`-style; "" = not known yet, so

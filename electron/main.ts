@@ -81,19 +81,7 @@ import {
 } from "../src/lib/past-sessions"
 import { BUSY_MS, ago } from "../src/lib/past-sessions"
 import { within } from "./history-read"
-import {
-  displayName,
-  LEGACY_APP_NAME,
-  profileNames,
-  resolveProfile,
-  scrubParentInstanceEnv,
-} from "./profile"
-import {
-  legacyInstanceRunning,
-  markLegacyDirs,
-  migrateLegacyDirs,
-  pendingLegacyDirs,
-} from "./legacy-migrate"
+import { displayName, profileNames, resolveProfile, scrubParentInstanceEnv } from "./profile"
 import { PaneGitService } from "./pane-git"
 import { PrDashboard } from "./pr-dashboard"
 import { PrLocal } from "./pr-local"
@@ -132,22 +120,22 @@ import { browserLaunch, type BrowserLaunch } from "./open-in-browser"
 import { isHtmlPath } from "../src/lib/file-actions"
 
 // This process's profile (a dev build is `dev`): picked before anything reads a path. An
-// invalid MINMUX_PROFILE stops here, synchronously — before any name, path or lock is set —
+// invalid HEXMAP_PROFILE stops here, synchronously — before any name, path or lock is set —
 // so it can never fall back to (and write into) another profile's data. Then the env is
-// scrubbed of what a parent minmux set for its own pane (its hook file, pane id, our profile
+// scrubbed of what a parent hexmap set for its own pane (its hook file, pane id, our profile
 // choice), so nothing we spawn — shells, editors, git — inherits it.
 const PROFILE_CHOICE = resolveProfile({
   flag: app.commandLine.hasSwitch("profile")
     ? app.commandLine.getSwitchValue("profile")
     : undefined,
-  env: process.env.MINMUX_PROFILE ?? process.env.SMTERM_PROFILE, // the old name still picks one
+  env: process.env.HEXMAP_PROFILE,
   packaged: app.isPackaged,
 })
 if ("error" in PROFILE_CHOICE) {
   // macOS / Windows: a blocking error box (+ stderr for a terminal launch). Linux has no
   // dialog before ready — showErrorBox prints to stderr there itself.
-  if (process.platform !== "linux") console.error(`minmux: ${PROFILE_CHOICE.error}`)
-  dialog.showErrorBox("minmux can't start", PROFILE_CHOICE.error)
+  if (process.platform !== "linux") console.error(`hexmap: ${PROFILE_CHOICE.error}`)
+  dialog.showErrorBox("hexmap can't start", PROFILE_CHOICE.error)
   process.exit(1)
 }
 const PROFILE = PROFILE_CHOICE.profile
@@ -176,7 +164,7 @@ interface PtySession {
   proc: IPty
   buffer: OutputBuffer
   sender: Electron.WebContents
-  coalescer?: OutputCoalescer // absent only in the MINMUX_NO_COALESCE=1 A/B baseline
+  coalescer?: OutputCoalescer // absent only in the HEXMAP_NO_COALESCE=1 A/B baseline
   shell: string
   wslDistro?: string // for a WSL pane: the distro, so its Linux paths resolve to the right UNC share
   integrated: boolean // our shell integration (OSC 133 marks, claude wrapper) was injected
@@ -185,13 +173,13 @@ interface PtySession {
   hello?: HelloWatch // an integrated ssh pane, until its bootstrap's hello is answered
   pendingNonce?: string // …the nonce it was offered…
   remoteNonce?: string // …and, once the host confirmed it (ok), what its shell's reports carry
-  // Remote control's terminal view (docs/design/REMOTE_CONTROL.md): every char of output counted
+  // Remote control's terminal view (docs/architecture/features/REMOTE_CONTROL.md): every char of output counted
   // (offsets), an epoch bumped when in-flight output is dropped (reattach), and whether a device
   // watches it (then each batch sent to the renderer is copied to the remote-host worker).
   bytesIn: number
   epoch: number
   tapped?: boolean
-  // Another minmux showing this pane set its size (remote control): the desktop's own typing, or
+  // Another hexmap showing this pane set its size (remote control): the desktop's own typing, or
   // that machine going, takes it back. The renderer shows the pane at that size meanwhile.
   driven?: { deviceId: string; by: string }
 }
@@ -212,9 +200,9 @@ const pastSessions = new PastSessions(
 const closingPanes = new Set<Promise<void>>() // closed panes whose agent may still be ending
 const agentProcs = new AgentProcs(posixProcs.alive) // per pane: the agents running in it
 let mainWindow: BrowserWindow | null = null
-// Every coding agent minmux integrates (electron/agents), and the ones armed this launch:
+// Every coding agent hexmap integrates (electron/agents), and the ones armed this launch:
 // their files are installed and their hooks write into the per-launch drop root
-// (`<root>/<agent>/`, passed to panes as MINMUX_AGENT_EVENTS). Empty ⇒ agents board stays
+// (`<root>/<agent>/`, passed to panes as HEXMAP_AGENT_EVENTS). Empty ⇒ agents board stays
 // empty. Each pane's env carries every armed agent's paths; WSLENV /p translates them for an
 // agent inside WSL.
 // Whose name each agent session's is (kept per session: the colour survives a resume, D3).
@@ -354,7 +342,7 @@ const unsavedList = (files = unsavedFiles) => {
 const pendingSpawns = new PendingSpawns<Electron.WebContents>()
 let sshService: SshService | null = null
 
-// PTY output batching (see electron/coalescer.ts + docs/PERF.md).
+// PTY output batching (see electron/coalescer.ts + docs/architecture/PERF.md).
 const PTY_FLUSH_MS = 4
 const PTY_MAX_FLUSH_BYTES = 256 * 1024
 // Recent output kept per session for replay when a reloaded renderer reattaches.
@@ -417,7 +405,7 @@ function defaultShell(): string {
 const fsWorker = new FsWorkerClient(
   () =>
     utilityProcess.fork(path.join(dir, "fs-worker.js"), [], {
-      serviceName: "minmux fs",
+      serviceName: "hexmap fs",
       stdio: "ignore",
     }) as unknown as WorkerProc,
 )
@@ -426,7 +414,7 @@ const fsWorker = new FsWorkerClient(
 const gitRootsWorker = new FsWorkerClient(
   () =>
     utilityProcess.fork(path.join(dir, "fs-worker.js"), [], {
-      serviceName: "minmux git roots",
+      serviceName: "hexmap git roots",
       stdio: "ignore",
     }) as unknown as WorkerProc,
 )
@@ -435,16 +423,16 @@ const gitRootsWorker = new FsWorkerClient(
 const sessionsWorker = new FsWorkerClient(
   () =>
     utilityProcess.fork(path.join(dir, "fs-worker.js"), [], {
-      serviceName: "minmux session folders",
+      serviceName: "hexmap session folders",
       stdio: "ignore",
     }) as unknown as WorkerProc,
 )
 // Saves get a worker of their own: a read stuck on a dead mount retires the files browser's
-// worker, and must never kill a save running beside it (docs/design/FILE_EDITING.md).
+// worker, and must never kill a save running beside it (docs/architecture/features/FILE_EDITING.md).
 const saveWorker = new FsWorkerClient(
   () =>
     utilityProcess.fork(path.join(dir, "fs-worker.js"), [], {
-      serviceName: "minmux saves",
+      serviceName: "hexmap saves",
       stdio: "ignore",
     }) as unknown as WorkerProc,
   undefined,
@@ -453,11 +441,11 @@ const saveWorker = new FsWorkerClient(
   Infinity,
 )
 // Past sessions are read and searched in their own utility process: gigabytes of transcripts
-// never touch main (docs/design/AGENT_SESSIONS.md).
+// never touch main (docs/architecture/features/AGENT_SESSIONS.md).
 const historyWorker = new SessionsWorkerClient(
   () =>
     utilityProcess.fork(path.join(dir, "sessions-worker.js"), [], {
-      serviceName: "minmux sessions",
+      serviceName: "hexmap sessions",
       stdio: "ignore",
     }) as unknown as SessionsProc,
 )
@@ -493,16 +481,16 @@ const askScreen = async (pane: string) => {
   return Array.isArray(v) && v.every((l) => typeof l === "string") ? (v as string[]) : undefined
 }
 
-// Remote control over Tailscale (docs/design/REMOTE_CONTROL.md): no worker until it's turned on.
+// Remote control over Tailscale (docs/architecture/features/REMOTE_CONTROL.md): no worker until it's turned on.
 let remoteControl: ReturnType<typeof setupRemoteControl> | null = null
-// minmux on another machine: the remote-client worker and remote surfaces (started on first use).
+// hexmap on another machine: the remote-client worker and remote surfaces (started on first use).
 let remoteMachines: ReturnType<typeof setupRemoteMachines> | null = null
 function machines(): ReturnType<typeof setupRemoteMachines> {
   return (remoteMachines ??= setupRemoteMachines({
     configDir,
     fork: () =>
       utilityProcess.fork(path.join(dir, "remote-client.js"), [], {
-        serviceName: "minmux remote client",
+        serviceName: "hexmap remote client",
       }),
     ownPort: () => {
       try {
@@ -528,7 +516,7 @@ const paneRoots = (id: string): PaneRoots[] => {
   if (!rec || rec.ssh || rec.wslDistro) return []
   return [{ paneId: id, shellPid: rec.proc.pid }]
 }
-/** Every pane this minmux opened this run: only their leftovers are its own to list. */
+/** Every pane this hexmap opened this run: only their leftovers are its own to list. */
 const ownedPanes = new Set<string>()
 /** An IPC argument as a string list (anything else dropped). */
 const strings = (v: unknown): string[] =>
@@ -624,7 +612,7 @@ function createWindow() {
   })
 
   mainWindow = win
-  // Main owns the title ("minmux (dev)"): index.html's <title> would reset it on load.
+  // Main owns the title ("hexmap (dev)"): index.html's <title> would reset it on load.
   win.on("page-title-updated", (e) => e.preventDefault())
   // macOS's red button closes the window itself: make it the guarded quit, as the drawn close
   // button is elsewhere (a single-window app; its sessions mustn't run on headless).
@@ -716,7 +704,7 @@ function createWindow() {
   })
 
   // Load-test mode: surface the renderer's [PERF] report lines on stdout.
-  if (process.env.MINMUX_PERF === "1") {
+  if (process.env.HEXMAP_PERF === "1") {
     win.webContents.on("console-message", (_e, _l, message) => {
       if (message.startsWith("[PERF]")) console.log(message)
     })
@@ -724,7 +712,7 @@ function createWindow() {
 
   // The page never opens a window or navigates away: links go out through ipc.openExternal. A
   // stray one (a middle-click on a link in a rendered markdown file) is refused here, so no remote
-  // page ever loads with the preload (window.minmux spawns processes).
+  // page ever loads with the preload (window.hexmap spawns processes).
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }))
   win.webContents.on("will-navigate", (e, url) => {
     const page = (u: string) => u.replace(/#.*$/, "")
@@ -762,7 +750,7 @@ async function startAgentObservability(): Promise<void> {
     // Per-launch nonce as the drop-dir name: a foreign local process can't guess where to
     // drop spoofed events (restores the auth boundary the old token gave), and it clears any
     // stale drops from a previous run for free. Wipe the parent so old nonces don't pile up.
-    // Hooks find it via the pane env (MINMUX_AGENT_EVENTS), so an agent still carrying an
+    // Hooks find it via the pane env (HEXMAP_AGENT_EVENTS), so an agent still carrying an
     // earlier launch's env (a tmux server started from an old pane) reports nothing; before,
     // its events arrived tagged with a pane that no longer exists.
     const eventsRoot = path.join(cfg, "hook-events")
@@ -898,7 +886,7 @@ function settingsPath(): string {
   return path.join(configDir(), "settings.json")
 }
 
-/** ~/.config/minmux (%APPDATA%\minmux on Windows) — `minmux-<profile>` for another profile. */
+/** ~/.config/hexmap (%APPDATA%\hexmap on Windows) — `hexmap-<profile>` for another profile. */
 function configDir(appName = PROFILE_NAMES.appName): string {
   return process.platform === "win32"
     ? path.join(process.env.APPDATA ?? os.homedir(), appName)
@@ -1060,10 +1048,10 @@ function sendNonce(rec: PtySession): void {
 /** The env every spawned PTY starts from (process env + injection + our opt-outs). */
 function baseSpawnEnv(opts: SpawnOpts, injEnv?: Record<string, string>): Record<string, string> {
   // Shared-history opt-out: the injected scripts default SHARE_HISTORY on; pass
-  // MINMUX_SHARE_HISTORY=0 to disable. (For WSL, wslInjection lists it in $WSLENV
+  // HEXMAP_SHARE_HISTORY=0 to disable. (For WSL, wslInjection lists it in $WSLENV
   // so it crosses the boundary.)
   const env = { ...process.env, ...(injEnv ?? {}) } as Record<string, string>
-  if (!shareHistoryEnabled()) env.MINMUX_SHARE_HISTORY = "0"
+  if (!shareHistoryEnabled()) env.HEXMAP_SHARE_HISTORY = "0"
   // Tell agents (Claude Code, vim, …) our light/dark background via COLORFGBG — the
   // fallback when the OSC-11 background query can't complete in time (notably across
   // the wsl.exe hop). WSL forwards it over $WSLENV (listed in wslInjection).
@@ -1092,7 +1080,7 @@ function startPty(sender: Electron.WebContents, opts: SpawnOpts, spec: StartSpec
     cwd: spec.cwd,
     env: spec.env,
   })
-  const coalesce = process.env.MINMUX_NO_COALESCE !== "1"
+  const coalesce = process.env.HEXMAP_NO_COALESCE !== "1"
   let markExited!: () => void
   const exited = new Promise<void>((res) => (markExited = res))
   const live: Drainable = {
@@ -1152,7 +1140,7 @@ function startPty(sender: Electron.WebContents, opts: SpawnOpts, spec: StartSpec
         booted: spec.remote.hello.booted,
         exitCode: e.exitCode,
         signal: e.signal ?? 0,
-        closedByMinmux: sessions.get(opts.id) !== rec || draining(),
+        closedByHexmap: sessions.get(opts.id) !== rec || draining(),
         livedMs: Date.now() - startedAt,
       })
     ) {
@@ -1195,7 +1183,7 @@ async function spawnRemote(
   // by a reloaded renderer.
   const meanwhile = outcome()
   if (meanwhile.killed) throw new Error("the pane was closed") // never an ssh with no pane
-  if (draining()) throw new Error("minmux is quitting")
+  if (draining()) throw new Error("hexmap is quitting")
   if ("error" in plan) throw new Error(plan.error)
   // The host opted in to shell integration: its command bootstraps our hooks there, and main
   // answers its hello with a fresh nonce (never on the command line — see remote-bootstrap).
@@ -1345,14 +1333,14 @@ function registerIpc() {
   // output to the new renderer and replay recent history, rather than respawn.
   ipcMain.handle("pty:spawn", async (event, opts: SpawnOpts): Promise<SpawnResult> => {
     // nothing new may outlive the drain (or start once a quit is under way)
-    if (draining()) throw new Error("minmux is quitting")
+    if (draining()) throw new Error("hexmap is quitting")
     // Still preparing (a reloaded renderer asking again): join that spawn — this renderer
     // takes over its output and size, and shares its result. Never a second spawn.
     const joined = pendingSpawns.join(opts.id, event.sender, opts.cols, opts.rows)
     if (joined) return joined as Promise<SpawnResult>
     const existing = sessions.get(opts.id)
     if (existing) return reattach(existing, event.sender, opts)
-    // A remote surface: another minmux's pane, relayed by the remote-client worker.
+    // A remote surface: another hexmap's pane, relayed by the remote-client worker.
     if (opts.peer !== undefined) {
       const ref = peerRefOf(opts.peer)
       if (!ref) throw new Error("not a remote pane")
@@ -1379,7 +1367,7 @@ function registerIpc() {
     const env = baseSpawnEnv(opts, inj?.env)
     // Arm every agent in this pane (Claude: the injected `claude` wrapper routes through our
     // scoped hook settings), and tag the pane so the agents board knows which pane each
-    // session runs in (M6). The hooks find the drop root in MINMUX_AGENT_EVENTS. WSL:
+    // session runs in (M6). The hooks find the drop root in HEXMAP_AGENT_EVENTS. WSL:
     // wslInjection forwards the paths over WSLENV with /p, so their Windows form is
     // translated for an agent inside WSL.
     if (agentEventsDir && armed.length)
@@ -1502,7 +1490,7 @@ function registerIpc() {
     return l.plan(resume, (id) => sessions.has(id), resumePreflight, allowBypass === true)
   })
 
-  // Sessions tab (docs/design/AGENT_SESSIONS.md): every enabled agent's past sessions, read
+  // Sessions tab (docs/architecture/features/AGENT_SESSIONS.md): every enabled agent's past sessions, read
   // only when the tab asks. Not on Windows yet (the transcripts live inside WSL).
   ipcMain.handle("agents:sessions", async () => {
     if (process.platform === "win32") return { sessions: [], failed: [] }
@@ -1563,7 +1551,7 @@ function registerIpc() {
   ipcMain.on("agents:sessions-search-cancel", (_e, id: unknown) => {
     if (sessionSearch && sessionSearch.id === id) sessionSearch.cancel()
   })
-  // What each agent session runs (docs/design/AGENT_PROCESSES.md), asked for while a list is
+  // What each agent session runs (docs/architecture/features/AGENT_PROCESSES.md), asked for while a list is
   // shown: the panes' shells and the agents' commands from here, the snapshot in the worker.
   ipcMain.handle("agents:processes", async (_e, open: unknown): Promise<AgentProcsResult> => {
     if (process.platform === "win32") return { panes: {} }
@@ -1580,7 +1568,7 @@ function registerIpc() {
     }
   })
 
-  // The Fleet inventory's history (docs/design/FLEET_GRAPH.md, step 6): scanned in the worker,
+  // The Fleet inventory's history (docs/architecture/features/FLEET_GRAPH.md, step 6): scanned in the worker,
   // from where the cache file says the last scan stopped.
   ipcMain.handle("fleet:inventory", async () => {
     try {
@@ -1610,7 +1598,7 @@ function registerIpc() {
     }
     const plan = await planEntry(entry, agent.rules, false, resumePreflight)
     if (plan.status !== "resume" || confirmed === true) return plan
-    // Written just now and minmux doesn't see it running (the renderer would have gone to its
+    // Written just now and hexmap doesn't see it running (the renderer would have gone to its
     // pane): it may run in another terminal. Two copies would write one session: ask first. The
     // time is the transcript's, or (OpenCode) its database row's, read now.
     const transcript = listed.transcriptPath
@@ -1794,7 +1782,7 @@ function registerIpc() {
       memoryKB: m.memory?.workingSetSize ?? 0,
     })),
   )
-  ipcMain.handle("app:perf-mode", async () => process.env.MINMUX_PERF === "1")
+  ipcMain.handle("app:perf-mode", async () => process.env.HEXMAP_PERF === "1")
 
   // Version + best-effort update check for the status-bar badge (off any hot path).
   ipcMain.handle("app:version", async () => app.getVersion())
@@ -1846,9 +1834,9 @@ function registerIpc() {
     }
   })
 
-  // Remote control (electron/remote-control.ts; docs/design/REMOTE_CONTROL.md).
+  // Remote control (electron/remote-control.ts; docs/architecture/features/REMOTE_CONTROL.md).
   ipcMain.handle("remote:view", () => remoteControl?.view() ?? null) // null: not set up yet
-  // Machines: the user's other minmux on the tailnet (the sidebar's list, approvals).
+  // Machines: the user's other hexmap on the tailnet (the sidebar's list, approvals).
   ipcMain.on("machines:list", (_e, on: unknown) => machines().list(on === true))
   ipcMain.on("machines:pair", (_e, key: unknown) => {
     if (typeof key === "string") machines().pair(key)
@@ -2049,7 +2037,7 @@ function registerIpc() {
 
   const saves = new SaveLocks()
   // Save an edited file, in the save worker: only over the bytes it was edited from (`base`, the
-  // read's hash), in place, never re-sent (docs/design/FILE_EDITING.md, "Saving").
+  // read's hash), in place, never re-sent (docs/architecture/features/FILE_EDITING.md, "Saving").
   ipcMain.handle(
     "fs:write-file",
     async (
@@ -2310,54 +2298,14 @@ function openFile(cwd: string, file: string, line?: number, col?: number): void 
 // App identity. Packaged builds get this from the bundle (electron-builder productName),
 // but in dev the app runs from Electron.app, so the dock/menu read "Electron" unless we
 // set it here. AppUserModelId groups the taskbar + routes notifications on Windows.
-// Per profile (a dev build is `minmux-dev`): the user-data dir — and with it the
+// Per profile (a dev build is `hexmap-dev`): the user-data dir — and with it the
 // single-instance lock and localStorage — is the profile's own, unless the caller chose one.
 // The AppUserModelId stays shared: on Windows toasts only show for an id a Start Menu
-// shortcut registers, and only the installer's (com.minmux.app) exists.
-app.setName(displayName(PROFILE_NAMES)) // the menu / About name: "minmux (dev)", like the window
-app.setAppUserModelId("com.minmux.app")
+// shortcut registers, and only the installer's (com.hexmap.app) exists.
+app.setName(displayName(PROFILE_NAMES)) // the menu / About name: "hexmap (dev)", like the window
+app.setAppUserModelId("com.hexmap.app")
 if (!app.commandLine.hasSwitch("user-data-dir")) {
   app.setPath("userData", path.join(app.getPath("appData"), PROFILE_NAMES.appName))
-}
-
-// The app was called smterm: a profile's first minmux launch copies its old state over (settings,
-// layout, resume ledger, localStorage) — at ready, before anything reads it. (legacy-migrate.ts)
-const LEGACY_DIR_NAME = profileNames(PROFILE_CHOICE.profile, LEGACY_APP_NAME).appName
-const LEGACY_USER_DATA = path.join(app.getPath("appData"), LEGACY_DIR_NAME)
-// An explicit --user-data-dir (the test driver) is fresh on purpose: carry no user data, and
-// don't look for a running smterm there — on macOS appData ignores $HOME, so a fake-HOME run
-// would find the real one. The config dir still follows $HOME.
-const CUSTOM_USER_DATA = app.commandLine.hasSwitch("user-data-dir")
-const LEGACY_PAIRS: (readonly [string, string])[] = [
-  [configDir(), configDir(LEGACY_DIR_NAME)],
-  ...(CUSTOM_USER_DATA ? [] : [[app.getPath("userData"), LEGACY_USER_DATA] as const]),
-]
-
-/** Carry the smterm state over once — but never from a running smterm: its live ledger would
- *  resume its Claude sessions a second time here. Asks to quit it, or to start without it. */
-function migrateFromSmterm(): void {
-  if (!pendingLegacyDirs(LEGACY_PAIRS).length) return
-  while (!CUSTOM_USER_DATA && legacyInstanceRunning(LEGACY_USER_DATA)) {
-    const choice = dialog.showMessageBoxSync({
-      type: "info",
-      message: "Quit smterm to bring your sessions over",
-      detail:
-        "smterm is now minmux. On this first launch minmux brings over your smterm layout, " +
-        "settings and Claude sessions, but not while smterm is still running (its sessions " +
-        "would be resumed twice). Quit smterm, then choose Try Again.",
-      buttons: ["Try Again", "Start Without Them"],
-      defaultId: 0,
-      cancelId: 1,
-    })
-    if (choice === 1) {
-      markLegacyDirs(pendingLegacyDirs(LEGACY_PAIRS))
-      diag("legacy-migrate-declined")
-      return
-    }
-  }
-  const r = migrateLegacyDirs(LEGACY_PAIRS)
-  if (r.copied.length) diag("legacy-migrated", { copied: r.copied.join(", ") })
-  if (r.failed.length) diag("legacy-migrate-failed", { failed: r.failed.join("; ") })
 }
 
 // Single-instance guard. A second launch — an update-relaunch racing the old process, or
@@ -2376,7 +2324,6 @@ app.on("second-instance", () => {
 
 app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return // second instance — it's quitting; start nothing
-  migrateFromSmterm() // first thing: before any setting, layout or ledger is read or written
   // GUI-launched apps (Finder/Dock) inherit a bare launchd PATH, so shells can't find
   // Homebrew/cargo tools (starship, etc.). Import the login shell's real env before any
   // PTY spawns. Only when packaged — in dev the app is launched from a terminal that
@@ -2394,7 +2341,7 @@ app.whenReady().then(async () => {
   registerIpc()
   // Start the hook receiver BEFORE the window so the agents are armed before the renderer
   // can request the first pty:spawn — otherwise the initial pane launches without their env
-  // (MINMUX_CLAUDE_SETTINGS, MINMUX_AGENT_EVENTS) and the `claude` wrapper never arms (M6).
+  // (HEXMAP_CLAUDE_SETTINGS, HEXMAP_AGENT_EVENTS) and the `claude` wrapper never arms (M6).
   await startAgentObservability()
   if (process.platform === "darwin") {
     const closeWindow = (focused?: Electron.BaseWindow) => {

@@ -1,4 +1,4 @@
-// Attaching an image to a message: the phone uploads it to its minmux (same origin, the device's
+// Attaching an image to a message: the phone uploads it to its hexmap (same origin, the device's
 // cookie), which saves it on the computer and answers its path; the message carries that path.
 import { isUploadType, UPLOAD_MAX } from "../lib/remote-protocol"
 
@@ -31,7 +31,7 @@ export async function uploadImage(file: File, fetchFn: typeof fetch = fetch): Pr
     j.error === "too-big"
       ? "That image is too big."
       : j.error === "not-image"
-        ? "That file isn't an image minmux takes."
+        ? "That file isn't an image hexmap takes."
         : j.error === "not-allowed"
           ? "This device can only view."
           : j.error === "busy"

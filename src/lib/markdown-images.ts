@@ -1,4 +1,4 @@
-// Images in a rendered markdown view (docs/design/MARKDOWN.md, step 4): each `.md-img` the
+// Images in a rendered markdown view (docs/architecture/features/MARKDOWN.md, step 4): each `.md-img` the
 // renderer wrote (its `data-src`) becomes the image, as a data: URL (the page's policy refuses
 // anything else). A relative one, in a file tab, is read through the fs worker as it scrolls into
 // view. A web one is fetched by main: on a click by default (it can track whoever opens the

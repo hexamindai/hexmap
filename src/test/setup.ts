@@ -2,14 +2,14 @@
 import "@testing-library/jest-dom/vitest"
 import { vi } from "vitest"
 
-// The renderer talks to the main process only through `window.minmux` (see
+// The renderer talks to the main process only through `window.hexmap` (see
 // src/lib/ipc.ts, which captures it at import time). Under jsdom there is no
 // preload, so install a stub of the whole surface with sane defaults. Tests
 // override individual methods via `vi.mocked(ipc.x).mockResolvedValue(...)`.
 const noop = () => {}
 const unsub = () => noop
 
-const minmuxStub = {
+const hexmapStub = {
   ptySpawn: vi.fn(async () => {}),
   onPtyData: vi.fn(unsub),
   onPtyNonce: vi.fn(unsub),
@@ -34,7 +34,7 @@ const minmuxStub = {
   listShells: vi.fn(async () => []),
   readSettings: vi.fn(async () => ""),
   writeSettings: vi.fn(async () => {}),
-  settingsPath: vi.fn(async () => "/tmp/minmux/settings.json"),
+  settingsPath: vi.fn(async () => "/tmp/hexmap/settings.json"),
   onSettingsChanged: vi.fn(unsub),
   onAgentEvents: vi.fn(unsub),
   onAgentMeta: vi.fn(unsub),
@@ -160,7 +160,7 @@ const minmuxStub = {
 // A main-process test that runs under Node (`@vitest-environment node`, e.g. node:sqlite) has
 // no window.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-if (typeof window !== "undefined") (window as any).minmux = minmuxStub
+if (typeof window !== "undefined") (window as any).hexmap = hexmapStub
 
 // jsdom lacks ResizeObserver (used by TerminalPane).
 if (!("ResizeObserver" in globalThis)) {

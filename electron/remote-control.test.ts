@@ -112,7 +112,7 @@ describe("setupRemoteControl", () => {
       detail: string
       message: string
     }
-    expect(opts.message).toBe("iphone-15 wants to control minmux")
+    expect(opts.message).toBe("iphone-15 wants to control hexmap")
     await vi.waitFor(async () => expect((await rc.view()).devices).toHaveLength(1))
     expect(reply.result.result.id).toMatch(/^[0-9a-f]{32}$/)
     expect(opts.detail).toMatch(/code [A-Z0-9]{4}/)

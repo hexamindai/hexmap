@@ -83,7 +83,7 @@ describe("RemoteSettings", () => {
     fireEvent.change(input, { target: { value: "654321" } })
     vi.mocked(ipc.remoteSetPin).mockResolvedValueOnce("readonly")
     fireEvent.keyDown(input, { key: "Enter" })
-    await screen.findByText(/newer minmux/)
+    await screen.findByText(/newer hexmap/)
   })
 
   it.each([
@@ -104,7 +104,7 @@ describe("RemoteSettings", () => {
     enable()
     vi.mocked(ipc.remoteView).mockResolvedValue(view({ newerFile: true, pinUnlockOff: true }))
     render(<RemoteSettings />)
-    await screen.findByText(/A newer minmux saved the device list/)
+    await screen.findByText(/A newer hexmap saved the device list/)
     expect(screen.getByText(/off after too many wrong PINs/)).toBeInTheDocument()
   })
 })

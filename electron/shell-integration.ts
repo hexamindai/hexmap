@@ -19,37 +19,37 @@ const AGENT_WSLENV = AGENT_SHELL.flatMap((a) => a.wslenv)
 const MOUSE_RESET = "\\033[?1000l\\033[?1002l\\033[?1003l\\033[?1006l"
 
 export const ZSH_ZSHENV = [
-  "# minmux shell integration — zsh .zshenv (loaded for every zsh invocation).",
-  'if [[ -f "${MINMUX_USER_ZDOTDIR:-$HOME}/.zshenv" ]]; then',
-  '  source "${MINMUX_USER_ZDOTDIR:-$HOME}/.zshenv"',
+  "# hexmap shell integration — zsh .zshenv (loaded for every zsh invocation).",
+  'if [[ -f "${HEXMAP_USER_ZDOTDIR:-$HOME}/.zshenv" ]]; then',
+  '  source "${HEXMAP_USER_ZDOTDIR:-$HOME}/.zshenv"',
   "fi",
-  '[[ -n "$MINMUX_ZDOTDIR" ]] && ZDOTDIR="$MINMUX_ZDOTDIR"',
+  '[[ -n "$HEXMAP_ZDOTDIR" ]] && ZDOTDIR="$HEXMAP_ZDOTDIR"',
   "",
 ].join("\n")
 
 /** zsh's prompt hooks (OSC 133 marks, OSC 7, mouse reset): shared by local and remote rcs. */
 export const ZSH_HOOKS = [
-  "# Emit OSC 133 marks so minmux can track command start/finish.",
-  'if [[ -o interactive && -z "${__MINMUX_ZSH_HOOKS-}" ]]; then',
-  "  __MINMUX_ZSH_HOOKS=1",
+  "# Emit OSC 133 marks so hexmap can track command start/finish.",
+  'if [[ -o interactive && -z "${__HEXMAP_ZSH_HOOKS-}" ]]; then',
+  "  __HEXMAP_ZSH_HOOKS=1",
   "  autoload -Uz add-zsh-hook 2>/dev/null",
-  "  __minmux_preexec() { printf '\\033]133;C\\007'; }",
-  "  __minmux_precmd() {",
+  "  __hexmap_preexec() { printf '\\033]133;C\\007'; }",
+  "  __hexmap_precmd() {",
   "    local ret=$?",
   "    printf '\\033]133;D;%s\\007' \"$ret\"",
   '    printf \'\\033]7;file://%s%s\\007\' "${HOST:-localhost}" "$PWD"',
   "    printf '" + MOUSE_RESET + "' # heal a crashed TUI's leftover mouse mode",
   "  }",
-  "  add-zsh-hook preexec __minmux_preexec 2>/dev/null",
-  "  add-zsh-hook precmd __minmux_precmd 2>/dev/null",
+  "  add-zsh-hook preexec __hexmap_preexec 2>/dev/null",
+  "  add-zsh-hook precmd __hexmap_precmd 2>/dev/null",
   "fi",
   "",
 ].join("\n")
 
 export const ZSH_ZSHRC = [
-  "# minmux shell integration — zsh .zshrc",
+  "# hexmap shell integration — zsh .zshrc",
   "# Restore the user's ZDOTDIR and load their real interactive config first.",
-  'ZDOTDIR="${MINMUX_USER_ZDOTDIR:-$HOME}"',
+  'ZDOTDIR="${HEXMAP_USER_ZDOTDIR:-$HOME}"',
   'if [[ -f "$ZDOTDIR/.zshrc" ]]; then',
   '  source "$ZDOTDIR/.zshrc"',
   "fi",
@@ -57,19 +57,19 @@ export const ZSH_ZSHRC = [
   "# Repoint HISTFILE to the user's real location (correctness — runs even if shared",
   "# history is opted out). We inject ZDOTDIR to load this rc, and a system zshrc runs",
   "# BEFORE us (e.g. macOS /etc/zshrc: `HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history`), pointing",
-  "# HISTFILE INTO our temp ZDOTDIR — siloing minmux history from every other terminal.",
+  "# HISTFILE INTO our temp ZDOTDIR — siloing hexmap history from every other terminal.",
   "# Undo it whenever HISTFILE landed inside our dir (any filename), preserving the",
   "# basename so we match what other terminals use. Never touches a HISTFILE elsewhere.",
-  'if [[ -o interactive && -n "${MINMUX_ZDOTDIR-}" && "${HISTFILE-}" == "${MINMUX_ZDOTDIR-}"/* ]]; then',
-  '  HISTFILE="${MINMUX_USER_ZDOTDIR:-$HOME}/${HISTFILE:t}"',
+  'if [[ -o interactive && -n "${HEXMAP_ZDOTDIR-}" && "${HISTFILE-}" == "${HEXMAP_ZDOTDIR-}"/* ]]; then',
+  '  HISTFILE="${HEXMAP_USER_ZDOTDIR:-$HOME}/${HISTFILE:t}"',
   "fi",
   "",
   "# Shared, incrementally-written history across panes (cmux-like) unless opted out",
-  "# (MINMUX_SHARE_HISTORY=0). After the user's rc so our setopt wins; fills sane",
+  "# (HEXMAP_SHARE_HISTORY=0). After the user's rc so our setopt wins; fills sane",
   "# HISTFILE/SAVEHIST/HISTSIZE only when unset. SHARE_HISTORY writes each command",
   "# immediately, so history also survives an abrupt close (not just a clean exit).",
-  'if [[ -o interactive && "${MINMUX_SHARE_HISTORY:-1}" != "0" ]]; then',
-  '  [[ -z "${HISTFILE-}" ]] && HISTFILE="${MINMUX_USER_ZDOTDIR:-$HOME}/.zsh_history"',
+  'if [[ -o interactive && "${HEXMAP_SHARE_HISTORY:-1}" != "0" ]]; then',
+  '  [[ -z "${HISTFILE-}" ]] && HISTFILE="${HEXMAP_USER_ZDOTDIR:-$HOME}/.zsh_history"',
   "  (( ${SAVEHIST:-0} < 1 )) && SAVEHIST=10000",
   "  (( ${HISTSIZE:-0} < 1 )) && HISTSIZE=10000",
   "  setopt SHARE_HISTORY",
@@ -81,17 +81,17 @@ export const ZSH_ZSHRC = [
 ].join("\n")
 
 export const ZSH_ZPROFILE = [
-  "# minmux shell integration — zsh .zprofile (login shells)",
-  'if [[ -f "${MINMUX_USER_ZDOTDIR:-$HOME}/.zprofile" ]]; then',
-  '  source "${MINMUX_USER_ZDOTDIR:-$HOME}/.zprofile"',
+  "# hexmap shell integration — zsh .zprofile (login shells)",
+  'if [[ -f "${HEXMAP_USER_ZDOTDIR:-$HOME}/.zprofile" ]]; then',
+  '  source "${HEXMAP_USER_ZDOTDIR:-$HOME}/.zprofile"',
   "fi",
   "",
 ].join("\n")
 
 const ZSH_ZLOGIN = [
-  "# minmux shell integration — zsh .zlogin (login shells)",
-  'if [[ -f "${MINMUX_USER_ZDOTDIR:-$HOME}/.zlogin" ]]; then',
-  '  source "${MINMUX_USER_ZDOTDIR:-$HOME}/.zlogin"',
+  "# hexmap shell integration — zsh .zlogin (login shells)",
+  'if [[ -f "${HEXMAP_USER_ZDOTDIR:-$HOME}/.zlogin" ]]; then',
+  '  source "${HEXMAP_USER_ZDOTDIR:-$HOME}/.zlogin"',
   "fi",
   "",
 ].join("\n")
@@ -99,7 +99,7 @@ const ZSH_ZLOGIN = [
 // Everything below runs AFTER the user's rc — which may `set -u` / `setopt nounset`: every
 // variable we read there is expanded as ${X-} so an unset one can't abort our integration.
 const BASH_LOCAL_PRELUDE = [
-  "# minmux shell integration — bash (loaded via bash --rcfile).",
+  "# hexmap shell integration — bash (loaded via bash --rcfile).",
   "if [[ -f /etc/bash.bashrc ]]; then source /etc/bash.bashrc; fi",
   'if [[ -f "$HOME/.bashrc" ]]; then source "$HOME/.bashrc"; fi',
   "",
@@ -109,50 +109,50 @@ const BASH_LOCAL_PRELUDE = [
 export const BASH_HOOKS = [
   "# Only instrument interactive shells, once.",
   'case "$-" in *i*) ;; *) return ;; esac',
-  '[[ -n "${__MINMUX_BASH_HOOKS-}" ]] && return',
-  "__MINMUX_BASH_HOOKS=1",
+  '[[ -n "${__HEXMAP_BASH_HOOKS-}" ]] && return',
+  "__HEXMAP_BASH_HOOKS=1",
   "",
-  "# Shared history across panes (cmux-like) unless opted out (MINMUX_SHARE_HISTORY=0):",
+  "# Shared history across panes (cmux-like) unless opted out (HEXMAP_SHARE_HISTORY=0):",
   "# append this session's new lines to HISTFILE and re-read others' before each prompt.",
-  'if [[ "${MINMUX_SHARE_HISTORY:-1}" != "0" ]]; then shopt -s histappend; __minmux_share_hist=1; else __minmux_share_hist=0; fi',
+  'if [[ "${HEXMAP_SHARE_HISTORY:-1}" != "0" ]]; then shopt -s histappend; __hexmap_share_hist=1; else __hexmap_share_hist=0; fi',
   "",
   "# Start ARMED: the DEBUG trap also fires for this rc's own remaining lines — those must not",
-  "# emit a C before the first prompt. __minmux_pc_end (end of the first prompt) disarms it.",
-  "__minmux_armed=1",
-  "__minmux_in_pc=0",
+  "# emit a C before the first prompt. __hexmap_pc_end (end of the first prompt) disarms it.",
+  "__hexmap_armed=1",
+  "__hexmap_in_pc=0",
   "",
   "# DEBUG fires for EVERY simple command, including each piece of PROMPT_COMMAND (starship,",
   "# direnv, VTE…). Only a command the user runs from the prompt is a 'command start' (C):",
-  "# skip our own functions and anything between __minmux_precmd (first in PROMPT_COMMAND)",
-  "# and __minmux_pc_end (last) — else every prompt would emit a spurious C after its D.",
-  "__minmux_preexec() {",
+  "# skip our own functions and anything between __hexmap_precmd (first in PROMPT_COMMAND)",
+  "# and __hexmap_pc_end (last) — else every prompt would emit a spurious C after its D.",
+  "__hexmap_preexec() {",
   '  [[ "$BASH_COMMAND" == "$PROMPT_COMMAND" ]] && return',
-  '  [[ "$BASH_COMMAND" == __minmux_* ]] && return',
-  "  [[ $__minmux_in_pc == 1 ]] && return",
-  "  [[ $__minmux_armed == 1 ]] && return",
-  "  __minmux_armed=1",
+  '  [[ "$BASH_COMMAND" == __hexmap_* ]] && return',
+  "  [[ $__hexmap_in_pc == 1 ]] && return",
+  "  [[ $__hexmap_armed == 1 ]] && return",
+  "  __hexmap_armed=1",
   "  printf '\\033]133;C\\007'",
   "}",
   "",
-  "__minmux_precmd() {",
+  "__hexmap_precmd() {",
   "  local ret=$?",
-  "  __minmux_in_pc=1",
-  "  [[ $__minmux_share_hist == 1 ]] && { history -a; history -n; }",
+  "  __hexmap_in_pc=1",
+  "  [[ $__hexmap_share_hist == 1 ]] && { history -a; history -n; }",
   "  printf '\\033]133;D;%s\\007' \"$ret\"",
   '  printf \'\\033]7;file://%s%s\\007\' "${HOSTNAME:-localhost}" "$PWD"',
   "  printf '" + MOUSE_RESET + "' # heal a crashed TUI's leftover mouse mode",
   "}",
-  "__minmux_pc_end() { __minmux_in_pc=0; __minmux_armed=0; }",
+  "__hexmap_pc_end() { __hexmap_in_pc=0; __hexmap_armed=0; }",
   "",
   "# Wrap the user's PROMPT_COMMAND between our markers. NEWLINE-joined, not '; ': a value",
   "# ending in ';' / '&' / a newline (e.g. \"history -a; $PROMPT_COMMAND\") would make '; ;'",
   "# a syntax error at every prompt. bash 5.1+ may hold it as an ARRAY: wrap every element.",
   'if [[ "$(declare -p PROMPT_COMMAND 2>/dev/null)" == "declare -a"* ]]; then',
-  '  PROMPT_COMMAND=(__minmux_precmd "${PROMPT_COMMAND[@]}" __minmux_pc_end)',
+  '  PROMPT_COMMAND=(__hexmap_precmd "${PROMPT_COMMAND[@]}" __hexmap_pc_end)',
   "else",
-  "  PROMPT_COMMAND=$'__minmux_precmd\n'\"${PROMPT_COMMAND-}\"$'\n__minmux_pc_end'",
+  "  PROMPT_COMMAND=$'__hexmap_precmd\n'\"${PROMPT_COMMAND-}\"$'\n__hexmap_pc_end'",
   "fi",
-  "trap '__minmux_preexec' DEBUG",
+  "trap '__hexmap_preexec' DEBUG",
   "",
 ].join("\n")
 
@@ -178,7 +178,7 @@ export interface Injection {
 
 // Per profile (main sets it at startup): each instance rewrites these scripts on every spawn,
 // so a dev build on another branch must never write the scripts an installed app's shells read.
-let integrationDirName = "minmux"
+let integrationDirName = "hexmap"
 export function setIntegrationDirName(name: string): void {
   integrationDirName = name
 }
@@ -215,16 +215,16 @@ export function buildInjection(shell: string): Injection | null {
     return {
       env: {
         ZDOTDIR: ours,
-        MINMUX_ZDOTDIR: ours,
-        MINMUX_USER_ZDOTDIR: user,
-        MINMUX_SHELL_INTEGRATION: "1",
+        HEXMAP_ZDOTDIR: ours,
+        HEXMAP_USER_ZDOTDIR: user,
+        HEXMAP_SHELL_INTEGRATION: "1",
       },
       args: [],
     }
   }
   if (name === "bash") {
     return {
-      env: { MINMUX_SHELL_INTEGRATION: "1" },
+      env: { HEXMAP_SHELL_INTEGRATION: "1" },
       args: ["--rcfile", path.join(base, "bash", "bashrc")],
     }
   }
@@ -269,40 +269,40 @@ export function wslInjection(
   const name = loginShell.split("/").pop() ?? ""
   if (name === "bash") {
     // --rcfile takes a literal path (already WSL-translated); it sources ~/.bashrc.
-    // Forward MINMUX_SHARE_HISTORY so the shared-history opt-out crosses into WSL.
+    // Forward HEXMAP_SHARE_HISTORY so the shared-history opt-out crosses into WSL.
     return {
       args: ["--", "bash", "--rcfile", `${wslBase}/bash/bashrc`, "-i"],
       env: {},
       // /p path-translates the (Windows) agent paths and drop root for agents in WSL.
       // COLORFGBG crosses so agents in WSL can detect our light/dark theme.
       wslenv: [
-        "MINMUX_SHARE_HISTORY",
+        "HEXMAP_SHARE_HISTORY",
         ...AGENT_WSLENV,
-        "MINMUX_AGENT_EVENTS/p", // the agents' drop root, path-translated like the settings
-        "MINMUX_PANE_ID",
+        "HEXMAP_AGENT_EVENTS/p", // the agents' drop root, path-translated like the settings
+        "HEXMAP_PANE_ID",
         "COLORFGBG",
       ],
     }
   }
   if (name === "zsh") {
     // zsh finds our .zshrc via $ZDOTDIR; it restores ZDOTDIR to $HOME + sources ~/.zshrc.
-    // MINMUX_ZDOTDIR lets the rc detect + undo a HISTFILE a system zshrc pointed into our
+    // HEXMAP_ZDOTDIR lets the rc detect + undo a HISTFILE a system zshrc pointed into our
     // injected ZDOTDIR (same history-siloing fix as local shells — see ZSH_ZSHRC). We do
-    // NOT forward MINMUX_USER_ZDOTDIR (the distro-side ZDOTDIR is unknown at inject time),
+    // NOT forward HEXMAP_USER_ZDOTDIR (the distro-side ZDOTDIR is unknown at inject time),
     // so the repoint target falls back to $HOME — matching this path's existing behaviour
     // of sourcing ~/.zshrc. Known limitation: a custom in-WSL ZDOTDIR isn't honoured here.
     const zdir = `${wslBase}/zsh`
     return {
       args: ["--", "zsh", "-i"],
-      env: { ZDOTDIR: zdir, MINMUX_ZDOTDIR: zdir, MINMUX_SHELL_INTEGRATION: "1" },
+      env: { ZDOTDIR: zdir, HEXMAP_ZDOTDIR: zdir, HEXMAP_SHELL_INTEGRATION: "1" },
       wslenv: [
         "ZDOTDIR",
-        "MINMUX_ZDOTDIR",
-        "MINMUX_SHELL_INTEGRATION",
-        "MINMUX_SHARE_HISTORY",
+        "HEXMAP_ZDOTDIR",
+        "HEXMAP_SHELL_INTEGRATION",
+        "HEXMAP_SHARE_HISTORY",
         ...AGENT_WSLENV, // each agent's paths (/p: translated for the agent inside WSL)
-        "MINMUX_AGENT_EVENTS/p", // the agents' drop root (hooks write there from WSL)
-        "MINMUX_PANE_ID",
+        "HEXMAP_AGENT_EVENTS/p", // the agents' drop root (hooks write there from WSL)
+        "HEXMAP_PANE_ID",
         "COLORFGBG", // so agents in WSL can detect our light/dark theme
       ],
     }

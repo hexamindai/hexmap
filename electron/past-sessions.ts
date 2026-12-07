@@ -1,4 +1,4 @@
-// The Sessions tab's list (docs/design/AGENT_SESSIONS.md): every enabled agent's past sessions,
+// The Sessions tab's list (docs/architecture/features/AGENT_SESSIONS.md): every enabled agent's past sessions,
 // merged newest first, each folder checked once (bounded: a hung mount never holds the list).
 // The last listing stays here, so a resume uses main's own record of a session (its folder and
 // transcript), never what the renderer sends back.

@@ -1,4 +1,4 @@
-// Messages between main and the remote-host worker (docs/design/REMOTE_CONTROL.md). The worker
+// Messages between main and the remote-host worker (docs/architecture/features/REMOTE_CONTROL.md). The worker
 // asks; main decides (devices, tokens, PIN) and answers by request id.
 
 import type { AnswerRefusal, RemotePanes, SendRefusal } from "../../src/lib/remote-protocol"
@@ -12,7 +12,7 @@ export type { ClientInfo, HostStatus }
 export interface HostConfig {
   port: number
   staticDir: string // the built web app (out/renderer)
-  uploadDir?: string // where images devices attach are saved (one folder per run of minmux)
+  uploadDir?: string // where images devices attach are saved (one folder per run of hexmap)
   devUrl?: string // dev builds: proxy the web app to the Vite dev server
 }
 
@@ -25,7 +25,7 @@ export type PendingAnswer =
 /** Requests the worker makes of main (answered with the matching `RpcResult`). */
 export type RpcCall =
   | { op: "auth"; token: string | null; nodeId: string }
-  | { op: "approve"; nodeId: string; name: string; machine?: boolean } // machine: another minmux
+  | { op: "approve"; nodeId: string; name: string; machine?: boolean } // machine: another hexmap
   | { op: "pending"; id: string; nodeId: string }
   | { op: "unlock"; token: string | null; nodeId: string; pin: string }
   | { op: "send"; deviceId: string; pane: string; text: string; id: string }
@@ -59,7 +59,7 @@ export type FromHost =
   | { t: "clients"; clients: ClientInfo[] }
   | { t: "touch"; deviceId: string }
   | { t: "untap"; pane: string } // nobody watches its terminal any more
-  // Another minmux sets a pane's size (keys devices), or stops (pane omitted: all of its panes).
+  // Another hexmap sets a pane's size (keys devices), or stops (pane omitted: all of its panes).
   | { t: "drive"; deviceId: string; name: string; pane: string; cols: number; rows: number }
   | { t: "release"; deviceId: string; pane?: string }
   | { t: "rpc"; id: number; call: RpcCall }

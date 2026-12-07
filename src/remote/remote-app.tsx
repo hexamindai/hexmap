@@ -97,7 +97,7 @@ function Approval({ id, onDone }: { id: string; onDone: () => void }) {
     return (
       <Screen title={`Approve on ${s.machine}`} art={<PairArt />} center>
         <p className="lead">
-          minmux there is asking whether to let this device in. Check it shows the same code.
+          hexmap there is asking whether to let this device in. Check it shows the same code.
         </p>
         <Code code={s.code} />
         <p className="waiting">
@@ -110,7 +110,7 @@ function Approval({ id, onDone }: { id: string; onDone: () => void }) {
     return (
       <Screen title="Can't add devices">
         <p>
-          The computer's device list was saved by a newer minmux. Update minmux there, then ask
+          The computer's device list was saved by a newer hexmap. Update hexmap there, then ask
           again.
         </p>
       </Screen>
@@ -204,7 +204,7 @@ function Connected() {
     case "removed":
       return (
         <Screen title="This device was removed">
-          <p>It was removed in minmux's settings.</p>
+          <p>It was removed in hexmap's settings.</p>
           <AskButton label="Ask for access again" />
         </Screen>
       )
@@ -219,7 +219,7 @@ function Connected() {
       )
     case "version":
       return (
-        <Screen title="minmux was updated">
+        <Screen title="hexmap was updated">
           <button className="button" onClick={() => location.reload()}>
             Reload
           </button>
@@ -232,7 +232,7 @@ function Connected() {
       {link.state === "reconnecting" && (
         <div className="banner">
           {link.unreachable
-            ? "Can't reach the computer. Is it awake, with minmux running and Tailscale on?"
+            ? "Can't reach the computer. Is it awake, with hexmap running and Tailscale on?"
             : "Connection lost. Reconnecting…"}
         </div>
       )}
@@ -308,7 +308,7 @@ function Locked({
   return (
     <Screen title="Locked">
       <p>
-        {state.device} wasn't used for 24 hours. Enter the PIN you set in minmux on {state.machine}.
+        {state.device} wasn't used for 24 hours. Enter the PIN you set in hexmap on {state.machine}.
       </p>
       <form onSubmit={(e) => void submit(e)} className="pin">
         <input
@@ -362,13 +362,13 @@ function PaneList({
     <div className="list">
       <header className="list-head">
         <div className="list-top">
-          <span className="logo">minmux</span>
+          <span className="logo">hexmap</span>
           <span className={`conn ${online ? "ok" : "down"}`}>
             <span className={`dot ${online ? "run" : "wait"}`} />
             {online ? "live" : "reconnecting…"}
           </span>
         </div>
-        <h1 className="machine">{machine || "minmux"}</h1>
+        <h1 className="machine">{machine || "hexmap"}</h1>
         {panes && (
           <p className="counts">
             {groups.length} {groups.length === 1 ? "tab" : "tabs"} · {count}{" "}
@@ -594,7 +594,7 @@ function Screen({
 }) {
   return (
     <div className="screen">
-      <div className="logo">minmux</div>
+      <div className="logo">hexmap</div>
       <div className={`screen-body${center ? " center" : ""}`}>
         {art}
         <h1>{title}</h1>

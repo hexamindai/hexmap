@@ -24,7 +24,7 @@ import { ClaudeMcpConfig } from "./agents/claude-toolbox"
 import { SessionsOps, type SessionsReply } from "./sessions-ops"
 import type { Uses } from "../src/lib/fleet-inventory"
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "minmux-inv-"))
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-inv-"))
 const j = (o: unknown) => JSON.stringify(o)
 const use = (name: string, day: string, input: unknown = {}) =>
   `${j({ type: "assistant", timestamp: `${day}T10:00:00Z`, message: { content: [{ type: "tool_use", name, input }] } })}\n`

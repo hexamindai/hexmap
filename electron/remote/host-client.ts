@@ -37,7 +37,7 @@ export interface RemoteHostDeps {
   snapshot?: (pane: string) => TermSnapshot | null | "failed"
   keys?: (deviceId: string, pane: string, data: string) => Promise<boolean>
   untap?: (pane: string) => void
-  /** Another minmux sets a pane's size while you work there; release ends it (all its panes). */
+  /** Another hexmap sets a pane's size while you work there; release ends it (all its panes). */
   drive?: (deviceId: string, name: string, pane: string, cols: number, rows: number) => void
   release?: (deviceId: string, pane?: string) => void
   answerable?: (pane: string) => boolean

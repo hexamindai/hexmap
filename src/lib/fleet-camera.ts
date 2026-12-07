@@ -1,4 +1,4 @@
-// The fleet graph's camera input (docs/design/FLEET_GRAPH.md, "The graph"): how a wheel, a key or a
+// The fleet graph's camera input (docs/architecture/features/FLEET_GRAPH.md, "The graph"): how a wheel, a key or a
 // focused card moves the camera. Pure; the view wires them to its events.
 import { toScreen, type Camera, type FleetNode } from "./fleet-layout"
 

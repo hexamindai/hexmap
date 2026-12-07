@@ -4,7 +4,7 @@ Design canvas (mock-ups): https://claude.ai/artifact/McERCEE9twrhr5M2vY3Q2i
 
 ## Problem
 
-The pull requests dialog (`docs/design/PR_DASHBOARD.md`) lists PRs with stacks indented under
+The pull requests dialog (`docs/architecture/features/PR_DASHBOARD.md`) lists PRs with stacks indented under
 their base PR, and its detail says which panes have a PR checked out. Three things are hard to
 see from it:
 

@@ -1,6 +1,6 @@
 // SSH remotes: the ~/.ssh/config host list and the exact argv a remote session spawns with
-// (docs/design/SSH_REMOTES.md §3–§5). Pure — main supplies the platform and the ssh
-// binary. minmux runs plain `ssh -t -- <alias>`: ssh applies the user's config exactly as in any terminal. A
+// (docs/architecture/features/SSH_REMOTES.md §3–§5). Pure — main supplies the platform and the ssh
+// binary. hexmap runs plain `ssh -t -- <alias>`: ssh applies the user's config exactly as in any terminal. A
 // RemoteRef from the renderer is untrusted: trustedRemote() takes the host from main's own
 // list before anything is spawned.
 

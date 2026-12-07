@@ -1,4 +1,4 @@
-// Local checkouts for the pull requests dialog (docs/design/PR_GRAPH.md, step 2): the linked
+// Local checkouts for the pull requests dialog (docs/architecture/features/PR_GRAPH.md, step 2): the linked
 // worktrees of the repos the panes are in, read in main with `git worktree list`, and which PR
 // each one has checked out. Shared with main; pure.
 import type { PrRow } from "./pr-dashboard"

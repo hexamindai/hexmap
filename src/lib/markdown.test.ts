@@ -120,7 +120,7 @@ describe("math", () => {
       "$5, or $10",
       "export PATH=$PATH:$HOME/bin",
       "set $HOME and $PATH",
-      "$MINMUX_PROFILE, then $HOME",
+      "$HEXMAP_PROFILE, then $HOME",
     ]) {
       const r = await renderMarkdown(s)
       expect(r.math, s).toBe(false)

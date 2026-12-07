@@ -1,4 +1,4 @@
-// What each file tab shows, kept outside React (docs/design/WORKDIR_OBJECTS.md, step 3a): its
+// What each file tab shows, kept outside React (docs/architecture/features/WORKDIR_OBJECTS.md, step 3a): its
 // last read, its highlighted lines, where it was scrolled and the line it last went to. A tab
 // switch unmounts the view; coming back shows this at once, then re-reads with the stamp (a file
 // that didn't change costs a stat in the fs worker). The store runs the reads: one in flight per

@@ -1,6 +1,6 @@
 // The coding agents running in each pane, by their own process, so closing the pane (or quitting)
 // makes sure they end. A hang-up reaches the shell and the kernel passes it on, but an agent that
-// ignores it (OpenCode stuck in a busy loop ignores everything but SIGKILL) would outlive minmux,
+// ignores it (OpenCode stuck in a busy loop ignores everything but SIGKILL) would outlive hexmap,
 // re-parented to init. Only agents whose drops carry their own pid (`liveByPid`: Codex, OpenCode)
 // are known here; anything else in a terminal is left to the hang-up, as in any terminal.
 // POSIX only: on Windows the pids are WSL's.

@@ -1,4 +1,4 @@
-// The Codex CLI adapter (docs/design/MULTI_AGENT.md; spike S1). Codex speaks Claude's hook
+// The Codex CLI adapter (docs/architecture/features/MULTI_AGENT.md; spike S1). Codex speaks Claude's hook
 // contract (same event names and fields), so its hooks reuse Claude's normaliser. They are
 // added per launch with `codex -c hooks.<Event>=[…]` from an rc wrapper: a layer of its own,
 // on top of the user's hooks (S1-a), and approved once in Codex's `/hooks` — approval is keyed
@@ -334,38 +334,38 @@ const CODEX_MARKER = [
   "    [[ -n $tui && -t 1 ]] && printf '\\033]6974;agent;codex\\007'",
 ]
 
-/** Adds our hooks to `codex` while minmux provides the args file (one argument per line, so
+/** Adds our hooks to `codex` while hexmap provides the args file (one argument per line, so
  *  quotes and spaces reach Codex intact). Line arrays, reviewed as shell. */
 export const codexShell: AgentShell = {
   zsh: [
-    "# Add minmux's hooks to `codex` (agents board): one argument per line in the file.",
-    'if [[ -o interactive && -n "${MINMUX_CODEX_ARGS-}" ]]; then',
+    "# Add hexmap's hooks to `codex` (agents board): one argument per line in the file.",
+    'if [[ -o interactive && -n "${HEXMAP_CODEX_ARGS-}" ]]; then',
     "  function codex {", // not `codex()`: a user alias `codex` would break the rc
     // Its hook runs `node`: a file on this PATH (not a function: nvm lazy-load), else plain Codex.
-    '    [[ -r "$MINMUX_CODEX_ARGS" ]] && whence -p node >/dev/null || { MINMUX_AGENT=codex command codex "$@"; return }',
-    // A display-only launch marker for minmux's approval hint: only for Codex's interactive UI
+    '    [[ -r "$HEXMAP_CODEX_ARGS" ]] && whence -p node >/dev/null || { HEXMAP_AGENT=codex command codex "$@"; return }',
+    // A display-only launch marker for hexmap's approval hint: only for Codex's interactive UI
     // (not `exec`, `login`, …) and only onto a terminal, never into a pipe or `$(…)`.
     ...CODEX_MARKER,
-    '    MINMUX_AGENT=codex command codex "${(@f)"$(<"$MINMUX_CODEX_ARGS")"}" "$@"',
+    '    HEXMAP_AGENT=codex command codex "${(@f)"$(<"$HEXMAP_CODEX_ARGS")"}" "$@"',
     "  }",
     "fi",
   ],
   bash: [
-    "# Add minmux's hooks to `codex` (agents board): one argument per line in the file.",
-    'if [[ $- == *i* && -n "${MINMUX_CODEX_ARGS-}" ]]; then',
+    "# Add hexmap's hooks to `codex` (agents board): one argument per line in the file.",
+    'if [[ $- == *i* && -n "${HEXMAP_CODEX_ARGS-}" ]]; then',
     "  function codex {",
-    '    [[ -r "$MINMUX_CODEX_ARGS" ]] && type -P node >/dev/null || { MINMUX_AGENT=codex command codex "$@"; return; }',
-    "    local -a __minmux_a=()",
-    "    local __minmux_l",
-    '    while IFS= read -r __minmux_l || [[ -n "$__minmux_l" ]]; do',
-    '      __minmux_a+=("$__minmux_l")',
-    '    done < "$MINMUX_CODEX_ARGS"',
+    '    [[ -r "$HEXMAP_CODEX_ARGS" ]] && type -P node >/dev/null || { HEXMAP_AGENT=codex command codex "$@"; return; }',
+    "    local -a __hexmap_a=()",
+    "    local __hexmap_l",
+    '    while IFS= read -r __hexmap_l || [[ -n "$__hexmap_l" ]]; do',
+    '      __hexmap_a+=("$__hexmap_l")',
+    '    done < "$HEXMAP_CODEX_ARGS"',
     ...CODEX_MARKER,
-    '    MINMUX_AGENT=codex command codex ${__minmux_a[@]+"${__minmux_a[@]}"} "$@"',
+    '    HEXMAP_AGENT=codex command codex ${__hexmap_a[@]+"${__hexmap_a[@]}"} "$@"',
     "  }",
     "fi",
   ],
-  env: ["MINMUX_CODEX_ARGS"],
+  env: ["HEXMAP_CODEX_ARGS"],
   wslenv: [], // not on Windows (so never in a WSL pane) yet: see codexSpec.windows
 }
 
@@ -393,7 +393,7 @@ export function createCodexAdapter(): AgentAdapter {
       trust = codexTrustHashes(drop)
       argsPath = args
     },
-    env: (): Record<string, string> => (argsPath ? { MINMUX_CODEX_ARGS: argsPath } : {}),
+    env: (): Record<string, string> => (argsPath ? { HEXMAP_CODEX_ARGS: argsPath } : {}),
     normalize: normalizeCodexEvent,
     // Stop → the session's rollout; SubagentStop → the sub-agent's (its hook names it).
     usage: (batch, resolve) => {

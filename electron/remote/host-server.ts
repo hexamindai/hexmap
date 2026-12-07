@@ -1,4 +1,4 @@
-// The remote-host server (docs/design/REMOTE_CONTROL.md): the phone's web app and its WebSocket
+// The remote-host server (docs/architecture/features/REMOTE_CONTROL.md): the phone's web app and its WebSocket
 // on this machine's Tailscale addresses only, every connection checked with `tailscale whois`,
 // devices decided by main (it holds no authority). Run by the remote-host worker; tests start it
 // on loopback with a fake CLI.
@@ -76,7 +76,7 @@ export function createHostServer(d: HostServerDeps) {
   const run = d.run ?? runCli
   // Cookies are scoped by host, not port: one name per port, so the installed app and a dev build
   // on the same machine keep their own tokens.
-  const cookieName = () => `minmux_remote_${config?.port ?? 0}`
+  const cookieName = () => `hexmap_remote_${config?.port ?? 0}`
   const tokenSetCookie = (token: string) =>
     `${cookieName()}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${30 * 24 * 3600}`
   const RECHECK_MS = d.timing?.recheck ?? 30_000
@@ -303,7 +303,7 @@ export function createHostServer(d: HostServerDeps) {
   async function onRequest(req: http.IncomingMessage, res: http.ServerResponse) {
     if (!self || !hostAllowed(req.headers, hosts)) return send(res, 421, "wrong host")
     const peer = await peerOf(req.socket)
-    if (!peer) return send(res, 403, "This minmux only answers to its owner's devices.")
+    if (!peer) return send(res, 403, "This hexmap only answers to its owner's devices.")
     const url = new URL(req.url ?? "/", "http://x")
     const p = url.pathname
     const machine = self.label
@@ -331,7 +331,7 @@ export function createHostServer(d: HostServerDeps) {
     }
     if (req.method === "POST" && p === "/api/approve") {
       if (!fromOwnPage(req.headers)) return send(res, 403, "cross-site")
-      // Another minmux says so (it shows the code in its own window; the dialog says what it gets).
+      // Another hexmap says so (it shows the code in its own window; the dialog says what it gets).
       let machine = false
       try {
         machine =
@@ -418,7 +418,7 @@ export function createHostServer(d: HostServerDeps) {
       }
     }
     if (req.method === "GET" && p === "/hello")
-      return json(res, 200, { minmux: true, v: PROTOCOL_VERSION, machine })
+      return json(res, 200, { hexmap: true, v: PROTOCOL_VERSION, machine })
     if (req.method !== "GET") return send(res, 405, "method not allowed")
     if (config?.devUrl) return proxyDev(req, res, config.devUrl)
     return serveStatic(req, res, p)
@@ -634,7 +634,7 @@ export function createHostServer(d: HostServerDeps) {
     }
   }
 
-  // ── Chat feeds (docs/design/REMOTE_CONTROL.md, "Chat view") ───────────────────────────────
+  // ── Chat feeds (docs/architecture/features/REMOTE_CONTROL.md, "Chat view") ───────────────────────────────
   // One reader per watched pane's lead session, polled while watched and read at once on main's
   // nudge (a hook event from that pane). Closed a while after the last watcher leaves.
   interface Feed {
@@ -796,7 +796,7 @@ export function createHostServer(d: HostServerDeps) {
     for (const c of clients) yield* c.watching
   }
 
-  // ── Terminal feeds (docs/design/REMOTE_CONTROL.md, "Terminal view") ─────────────────────────
+  // ── Terminal feeds (docs/architecture/features/REMOTE_CONTROL.md, "Terminal view") ─────────────────────────
   // One mirror per watched pane, fed by main's tap. Each device gets output batched every
   // TERM_FLUSH_MS; one that falls behind (its socket's buffer over TERM_BEHIND) is skipped, then
   // sent a fresh screen once it drains. The PTY is never paused for anyone.

@@ -13,7 +13,7 @@ import { emptyKit, toToolbox } from "./toolbox"
 import type { AgentEvent } from "../../src/lib/agent-graph"
 
 const j = (o: unknown) => JSON.stringify(o)
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "minmux-tb-"))
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-tb-"))
 const use = (name: string, input: unknown = {}) =>
   `${j({ type: "assistant", message: { usage: { input_tokens: 10, output_tokens: 1 }, content: [{ type: "tool_use", name, input }] } })}\n`
 const toolboxOf = (out: AgentEvent[]) => out.find((e) => e.event === "Toolbox")?.toolbox

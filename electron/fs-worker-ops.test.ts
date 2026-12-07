@@ -14,7 +14,7 @@ import {
 
 let tmp = ""
 beforeAll(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "minmux-fsw-")))
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-fsw-")))
   fs.mkdirSync(path.join(tmp, "sub"))
   fs.writeFileSync(path.join(tmp, "a.txt"), "")
 })

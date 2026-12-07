@@ -25,8 +25,8 @@ describe("agent registry", () => {
   })
 
   it("declares every per-pane env name an adapter sets or WSL forwards", () => {
-    expect(AGENT_ENV_VARS).toContain("MINMUX_CLAUDE_SETTINGS")
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-reg-"))
+    expect(AGENT_ENV_VARS).toContain("HEXMAP_CLAUDE_SETTINGS")
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-reg-"))
     try {
       for (const spec of AGENTS) {
         const a = spec.create()

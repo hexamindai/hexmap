@@ -1,4 +1,4 @@
-// The "approve minmux's hooks" hint's own memory (MULTI_AGENT.md F18): "Not now" counts and
+// The "approve hexmap's hooks" hint's own memory (MULTI_AGENT.md F18): "Not now" counts and
 // "Don't ask again", per agent, in the config dir. Whether the hooks ARE approved is the
 // agent's to say (AgentAdapter.approved: Codex's own trust records), never guessed here.
 // Async I/O: it runs on the main process, which also forwards terminal output.

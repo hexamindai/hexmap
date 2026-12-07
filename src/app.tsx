@@ -101,7 +101,7 @@ function App() {
     [],
   )
 
-  // Machines: the user's other minmux on the tailnet, as main's remote-client finds them.
+  // Machines: the user's other hexmap on the tailnet, as main's remote-client finds them.
   useEffect(() => ipc.onMachines((list) => useMachines.getState().set(list)), [])
 
   // Remote control: the pane list goes to main only while a remote client is connected.
@@ -169,7 +169,7 @@ function App() {
         }
         if (cancelled) return
         if (restored) {
-          // Panes that were inside a Claude session when minmux quit/crashed: ask main what
+          // Panes that were inside a Claude session when hexmap quit/crashed: ask main what
           // to resume BEFORE restoring, so those shells spawn in the session's own cwd.
           const plans =
             loaded.resumeAgents === "off"
@@ -687,7 +687,7 @@ function App() {
     void ipc.editorInfo().then((e) => useStore.getState().setEditor(e))
   }, [])
 
-  // Load-test mode (MINMUX_PERF=1): run the perf suite once, then report.
+  // Load-test mode (HEXMAP_PERF=1): run the perf suite once, then report.
   useEffect(() => {
     void ipc.perfMode().then((on) => {
       if (on) void import("./lib/perf").then((m) => m.runPerfSuite())

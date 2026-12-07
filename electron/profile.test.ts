@@ -17,12 +17,12 @@ describe("resolveProfile", () => {
     expect(dev("  ")).toEqual({ profile: "dev" })
   })
 
-  it("an installed app ignores MINMUX_PROFILE entirely — even an invalid one", () => {
+  it("an installed app ignores HEXMAP_PROFILE entirely — even an invalid one", () => {
     expect(installed("qa")).toEqual({ profile: DEFAULT_PROFILE })
     expect(installed("wt_1")).toEqual({ profile: DEFAULT_PROFILE })
   })
 
-  it("a dev build takes MINMUX_PROFILE", () => {
+  it("a dev build takes HEXMAP_PROFILE", () => {
     expect(dev("wt-ssh-2")).toEqual({ profile: "wt-ssh-2" })
     expect(dev(" Dev ")).toEqual({ profile: "dev" }) // trimmed, case-folded
   })
@@ -43,7 +43,7 @@ describe("resolveProfile", () => {
   it("an invalid name is an error naming its source — never a silent fallback", () => {
     for (const bad of ["../x", "a/b", "a b", "-x", "x".repeat(40), "é", "a.b", "wt_1"]) {
       const fromEnv = dev(bad)
-      expect("error" in fromEnv && fromEnv.error).toContain("MINMUX_PROFILE=")
+      expect("error" in fromEnv && fromEnv.error).toContain("HEXMAP_PROFILE=")
       for (const r of [dev(undefined, bad), installed(undefined, bad)]) {
         expect("error" in r && r.error).toContain("--profile=")
       }
@@ -59,42 +59,42 @@ describe("resolveProfile", () => {
 describe("profileNames / displayName", () => {
   it("the default profile keeps the installed app's names", () => {
     const n = profileNames(DEFAULT_PROFILE)
-    expect(n).toEqual({ appName: "minmux", label: "" })
-    expect(displayName(n)).toBe("minmux")
+    expect(n).toEqual({ appName: "hexmap", label: "" })
+    expect(displayName(n)).toBe("hexmap")
   })
 
   it("another profile gets its own dir name and a label", () => {
     const n = profileNames("dev")
-    expect(n).toEqual({ appName: "minmux-dev", label: "dev" })
-    expect(displayName(n)).toBe("minmux (dev)")
+    expect(n).toEqual({ appName: "hexmap-dev", label: "dev" })
+    expect(displayName(n)).toBe("hexmap (dev)")
   })
 })
 
 describe("scrubParentInstanceEnv", () => {
-  it("drops what a parent minmux set for its own pane, and nothing else", () => {
+  it("drops what a parent hexmap set for its own pane, and nothing else", () => {
     const env: Record<string, string | undefined> = {
-      MINMUX_PROFILE: "dev",
-      MINMUX_CLAUDE_SETTINGS: "/home/me/.config/minmux/claude-hooks.json",
-      MINMUX_AGENT_EVENTS: "/home/me/.config/minmux/hook-events/n",
-      MINMUX_PANE_ID: "p1",
-      MINMUX_SHARE_HISTORY: "0",
-      MINMUX_ZDOTDIR: "/tmp/minmux/shell-integration/zsh",
-      MINMUX_PERF: "1", // a user knob: kept
+      HEXMAP_PROFILE: "dev",
+      HEXMAP_CLAUDE_SETTINGS: "/home/me/.config/hexmap/claude-hooks.json",
+      HEXMAP_AGENT_EVENTS: "/home/me/.config/hexmap/hook-events/n",
+      HEXMAP_PANE_ID: "p1",
+      HEXMAP_SHARE_HISTORY: "0",
+      HEXMAP_ZDOTDIR: "/tmp/hexmap/shell-integration/zsh",
+      HEXMAP_PERF: "1", // a user knob: kept
       PATH: "/usr/bin",
     }
     expect(scrubParentInstanceEnv(env).sort()).toEqual([
-      "MINMUX_AGENT_EVENTS",
-      "MINMUX_CLAUDE_SETTINGS",
-      "MINMUX_PANE_ID",
-      "MINMUX_PROFILE",
-      "MINMUX_SHARE_HISTORY",
-      "MINMUX_ZDOTDIR",
+      "HEXMAP_AGENT_EVENTS",
+      "HEXMAP_CLAUDE_SETTINGS",
+      "HEXMAP_PANE_ID",
+      "HEXMAP_PROFILE",
+      "HEXMAP_SHARE_HISTORY",
+      "HEXMAP_ZDOTDIR",
     ])
-    expect(env).toEqual({ MINMUX_PERF: "1", PATH: "/usr/bin" })
+    expect(env).toEqual({ HEXMAP_PERF: "1", PATH: "/usr/bin" })
   })
 
   it("takes a parent's OpenCode plugin out of the user's inline config, keeping theirs", () => {
-    const ours = "file:///home/me/.config/minmux/agents/minmux-opencode.js"
+    const ours = "file:///home/me/.config/hexmap/agents/hexmap-opencode.js"
     const env: Record<string, string | undefined> = {
       OPENCODE_CONFIG_CONTENT: JSON.stringify({ model: "m", plugin: ["mine", ours] }),
     }
@@ -106,17 +106,24 @@ describe("scrubParentInstanceEnv", () => {
     scrubParentInstanceEnv(onlyOurs)
     expect(onlyOurs).toEqual({})
     const theirs = { OPENCODE_CONFIG_CONTENT: '{"plugin":["mine"]}' }
-    expect(scrubParentInstanceEnv(theirs)).toEqual([]) // nothing of a minmux's: untouched
+    expect(scrubParentInstanceEnv(theirs)).toEqual([]) // nothing of a hexmap's: untouched
     expect(theirs.OPENCODE_CONFIG_CONTENT).toBe('{"plugin":["mine"]}')
   })
 
-  it("also drops them under the old smterm names (started from an smterm pane)", () => {
+  it("also drops minmux's and smterm's vars (started from a minmux pane)", () => {
     const env: Record<string, string | undefined> = {
+      MINMUX_PANE_ID: "p2",
+      MINMUX_AGENT_EVENTS: "/home/me/.config/minmux/events",
       SMTERM_PANE_ID: "p1",
       SMTERM_CLAUDE_SETTINGS: "/home/me/.config/smterm/claude-hooks.json",
       SMTERM_PERF: "1",
     }
-    expect(scrubParentInstanceEnv(env).sort()).toEqual(["SMTERM_CLAUDE_SETTINGS", "SMTERM_PANE_ID"])
+    expect(scrubParentInstanceEnv(env).sort()).toEqual([
+      "MINMUX_AGENT_EVENTS",
+      "MINMUX_PANE_ID",
+      "SMTERM_CLAUDE_SETTINGS",
+      "SMTERM_PANE_ID",
+    ])
     expect(env).toEqual({ SMTERM_PERF: "1" })
   })
 })

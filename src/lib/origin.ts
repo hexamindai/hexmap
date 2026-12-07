@@ -1,6 +1,6 @@
-// Which machine a terminal runs on: this computer, an ssh host, or another minmux (remote
+// Which machine a terminal runs on: this computer, an ssh host, or another hexmap (remote
 // control). A tab holds terminals of one origin only, so the sidebar can list each machine's
-// tabs under it (docs/design/REMOTE_CONTROL.md, "Remote in the sidebar"). Folder and file
+// tabs under it (docs/architecture/features/REMOTE_CONTROL.md, "Remote in the sidebar"). Folder and file
 // entries are views, not processes: they have no origin and go anywhere. Pure.
 import { allSessionIds } from "./pane-tree"
 import type { Session, ShellOption, Tab } from "../types"

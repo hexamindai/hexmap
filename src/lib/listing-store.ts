@@ -1,4 +1,4 @@
-// Folder listings shared by every folder view (docs/design/WORKDIR_OBJECTS.md): two views on
+// Folder listings shared by every folder view (docs/architecture/features/WORKDIR_OBJECTS.md): two views on
 // one folder read it once and show the same listing. Bounded: past `cap` folders, the least
 // recently updated go. A scope keeps a WSL distro's Linux paths apart from the host's.
 import type { DirListing } from "./dir-listing"

@@ -1,4 +1,4 @@
-// The Claude Code adapter (docs/design/MULTI_AGENT.md §4.2): how a pane arms `claude`
+// The Claude Code adapter (docs/architecture/features/MULTI_AGENT.md §4.2): how a pane arms `claude`
 // (scoped `--settings` hook file, the rc wrapper), how its hook JSON becomes AgentEvents,
 // where its tokens come from, and its resume / lead rules. Everything Claude-specific in the
 // main process lives here.
@@ -39,7 +39,7 @@ const EVENTS = [
 const TOOL_EVENTS = new Set(["PreToolUse", "PostToolUse", "PostToolUseFailure"])
 
 /** Claude Code hook-settings JSON that drops each event as a file into
- *  `$MINMUX_AGENT_EVENTS/claude/` via the inline `node -e` writer. Holds no path, so the same
+ *  `$HEXMAP_AGENT_EVENTS/claude/` via the inline `node -e` writer. Holds no path, so the same
  *  file serves native and WSL panes. Pure — unit-tested. */
 export function buildHookSettings(): string {
   // async: don't block the agent's tool loop waiting on the drop; timeout: a hard backstop
@@ -155,26 +155,26 @@ export const claudeSessionRules: SessionRules = {
   isSwitch: (ev) => ev.source === "clear" || ev.source === "fork",
 }
 
-/** Routes `claude` through our hook settings while minmux provides them (line arrays). */
+/** Routes `claude` through our hook settings while hexmap provides them (line arrays). */
 export const claudeShell: AgentShell = {
   zsh: [
-    "# Route `claude` through minmux's scoped hook settings so the agents board can",
-    "# observe its sessions/sub-agents. Only when minmux provides the file; the user's",
-    "# global ~/.claude config is untouched. (M6 — docs/design/AGENT_OBSERVABILITY.md)",
-    'if [[ -o interactive && -n "${MINMUX_CLAUDE_SETTINGS-}" ]]; then',
+    "# Route `claude` through hexmap's scoped hook settings so the agents board can",
+    "# observe its sessions/sub-agents. Only when hexmap provides the file; the user's",
+    "# global ~/.claude config is untouched. (M6 — docs/architecture/features/AGENT_OBSERVABILITY.md)",
+    'if [[ -o interactive && -n "${HEXMAP_CLAUDE_SETTINGS-}" ]]; then',
     // `function name`, not `name()`: a user alias of the same name would be expanded inside
     // `name() {` and fail the whole rc with a parse error.
-    '  function claude { MINMUX_AGENT=claude command claude --settings "$MINMUX_CLAUDE_SETTINGS" "$@" }',
+    '  function claude { HEXMAP_AGENT=claude command claude --settings "$HEXMAP_CLAUDE_SETTINGS" "$@" }',
     "fi",
   ],
   bash: [
-    "# Route `claude` through minmux's scoped hook settings (agents board — M6).",
-    'if [[ $- == *i* && -n "${MINMUX_CLAUDE_SETTINGS-}" ]]; then',
-    '  function claude { MINMUX_AGENT=claude command claude --settings "$MINMUX_CLAUDE_SETTINGS" "$@"; }',
+    "# Route `claude` through hexmap's scoped hook settings (agents board — M6).",
+    'if [[ $- == *i* && -n "${HEXMAP_CLAUDE_SETTINGS-}" ]]; then',
+    '  function claude { HEXMAP_AGENT=claude command claude --settings "$HEXMAP_CLAUDE_SETTINGS" "$@"; }',
     "fi",
   ],
-  env: ["MINMUX_CLAUDE_SETTINGS"],
-  wslenv: ["MINMUX_CLAUDE_SETTINGS/p"], // /p path-translates it for claude-in-WSL to read
+  env: ["HEXMAP_CLAUDE_SETTINGS"],
+  wslenv: ["HEXMAP_CLAUDE_SETTINGS/p"], // /p path-translates it for claude-in-WSL to read
 }
 
 /** One read of a transcript: its token totals and its MCP servers and skills. */
@@ -205,7 +205,7 @@ export function createClaudeAdapter(): AgentAdapter {
       settingsPath = p
     },
     env: (): Record<string, string> =>
-      settingsPath ? { MINMUX_CLAUDE_SETTINGS: settingsPath } : {},
+      settingsPath ? { HEXMAP_CLAUDE_SETTINGS: settingsPath } : {},
     normalize: normalizeClaudeEvent,
     usage: (batch, resolve) => {
       for (const ev of batch) subs.root(ev.sessionId, ev.cwd)

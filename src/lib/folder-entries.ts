@@ -1,4 +1,4 @@
-// Folder entries (docs/design/WORKDIR_OBJECTS.md, step 2): a pane tab showing a folder on a
+// Folder entries (docs/architecture/features/WORKDIR_OBJECTS.md, step 2): a pane tab showing a folder on a
 // fixed path. The entry itself lives in the store's `objects`, keyed by its `obj-` id; what the
 // view has open lives in `folderViews`, apart from `tabs` (a toggle mustn't re-run the WebGL
 // reconcile and the layout save that every `tabs` change does). Pure.

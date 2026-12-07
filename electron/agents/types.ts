@@ -1,4 +1,4 @@
-// What one coding agent plugs into the main process (docs/design/MULTI_AGENT.md §4.2). Each
+// What one coding agent plugs into the main process (docs/architecture/features/MULTI_AGENT.md §4.2). Each
 // agent is one spec + adapter in this folder; nothing agent-specific in main lives elsewhere.
 
 import type { AgentEvent, AgentKind } from "../../src/lib/agent-graph"
@@ -29,9 +29,9 @@ export interface SessionRules {
 export interface AgentShell {
   zsh: string[]
   bash: string[]
-  env: string[] // every minmux env name that may reach the agent (arming, resume): scrubbed from children
+  env: string[] // every hexmap env name that may reach the agent (arming, resume): scrubbed from children
   wslenv: string[] // the ones WSL must forward, with their WSLENV flags
-  /** The user's own vars the adapter adds to, each with how to take a minmux's part back out
+  /** The user's own vars the adapter adds to, each with how to take a hexmap's part back out
    *  (undefined: nothing of theirs left). Cleaned, never scrubbed: theirs is in it. */
   merged?: Record<string, (value: string) => string | undefined>
 }
@@ -61,7 +61,7 @@ export interface AgentAdapter {
   approved?(): Promise<boolean | null>
 }
 
-/** The sessions an agent keeps on disk, for the Sessions tab (docs/design/AGENT_SESSIONS.md). */
+/** The sessions an agent keeps on disk, for the Sessions tab (docs/architecture/features/AGENT_SESSIONS.md). */
 export interface SessionHistory {
   /** Newest first, read off the hot path (cached per file); rejects if none can be read. */
   list(): Promise<ListedSession[]>

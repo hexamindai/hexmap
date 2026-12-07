@@ -1,4 +1,4 @@
-// The phone page's link to minmux (docs/design/REMOTE_CONTROL.md, "Connection loss and
+// The phone page's link to hexmap (docs/architecture/features/REMOTE_CONTROL.md, "Connection loss and
 // expiry"): one WebSocket, reconnected with backoff, at once when the page comes back to the
 // front or the network returns. Before reconnecting it asks /api/session, which tells a dropped
 // network from a locked or removed device (a refused socket looks the same as a lost one).
@@ -19,7 +19,7 @@ export type LinkState =
   | { state: "locked"; pin: boolean; machine: string; device: string }
   | { state: "no-access"; machine: string }
   | { state: "removed" } // revoked while connected
-  | { state: "version" } // this page and minmux disagree: reload
+  | { state: "version" } // this page and hexmap disagree: reload
   | { state: "disconnected"; machine: string } // "Disconnect all" on the computer
 
 export interface SocketLike {
@@ -37,7 +37,7 @@ export interface LinkDeps {
   onMessage: (m: HostMessage) => void
   /** Is the page in front of its user? While it is, the link says so (counts as use). */
   visible?: () => boolean
-  client?: "web" | "minmux" // who says hello (another minmux uses this link too)
+  client?: "web" | "hexmap" // who says hello (another hexmap uses this link too)
   now?: () => number
   setTimer?: (fn: () => void, ms: number) => unknown
   clearTimer?: (t: unknown) => void
@@ -182,7 +182,7 @@ export class Link {
     }, 5000)
   }
 
-  /** Tells minmux the page is in use (at most once a minute, or now when it comes back). */
+  /** Tells hexmap the page is in use (at most once a minute, or now when it comes back). */
   private seen(now: boolean): void {
     if (!this.ws || this.lastTick === 0 || !(this.d.visible?.() ?? true)) return
     if (!now && this.now() - this.lastSeen < SEEN_EVERY_MS) return

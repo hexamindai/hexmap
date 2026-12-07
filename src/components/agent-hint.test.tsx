@@ -21,7 +21,7 @@ describe("AgentHint", () => {
     expect(container).toBeEmptyDOMElement()
     render(<AgentHint sessionId={pane()} />)
     const text = screen.getByRole("status").textContent!
-    expect(text).toContain("Approve minmux in Codex")
+    expect(text).toContain("Approve hexmap in Codex")
     expect(text).toContain("/hooks")
     expect(screen.queryByText("Don't ask again")).toBeNull() // not before a few dismissals
   })

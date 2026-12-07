@@ -1,4 +1,4 @@
-// An edited file's text on its way in and out of the editor (docs/design/FILE_EDITING.md): BOM
+// An edited file's text on its way in and out of the editor (docs/architecture/features/FILE_EDITING.md): BOM
 // and line endings, the cleanup on save, and the indentation a file already uses. Pure.
 
 export type Eol = "\n" | "\r\n" | "\r" // "\r": classic Mac

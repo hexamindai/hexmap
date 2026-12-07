@@ -29,7 +29,7 @@ export type SessionsRequest =
       op: "procs"
       panes: PaneRoots[] // every local pane (what's in a pane's tree isn't detached)
       open: string[] // the panes whose lists are shown
-      owned: string[] // every pane this minmux opened: only their leftovers are this one's
+      owned: string[] // every pane this hexmap opened: only their leftovers are this one's
       uid: number
       agentNames: string[]
     }
@@ -139,7 +139,7 @@ export class SessionsOps {
   // One snapshot at a time: a poll asked for while one runs shares it (never stacked).
   private snapshot: Promise<Scan> | null = null
 
-  /** Per pane: the processes its agents run (docs/design/AGENT_PROCESSES.md). */
+  /** Per pane: the processes its agents run (docs/architecture/features/AGENT_PROCESSES.md). */
   private async procs(req: Extract<SessionsRequest, { op: "procs" }>): Promise<AgentProcsResult> {
     const { snap, markers } = await this.fresh()
     const { rows, leftovers } = attributeAll(

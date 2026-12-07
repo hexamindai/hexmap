@@ -80,7 +80,7 @@ function setup(o: { session?: () => SessionState; peers?: TailnetPeer[]; hello?:
     get: async (url) => {
       if (url.endsWith("/hello")) {
         if (!hello) throw new Error("refused")
-        return ok({ minmux: true, v: 1, machine: "linux" })
+        return ok({ hexmap: true, v: 1, machine: "linux" })
       }
       if (url.endsWith("/api/session")) return ok(session())
       if (url.includes("/api/pending/")) {
@@ -141,13 +141,13 @@ describe("peer client", () => {
     await until(() => t.machine()?.state === "new")
     t.setPending([
       { state: "pending", code: "AB12" },
-      { state: "approved", cookie: "minmux_remote_7420=tok; HttpOnly" },
+      { state: "approved", cookie: "hexmap_remote_7420=tok; HttpOnly" },
     ])
     t.c.handle({ t: "pair", key: KEY })
     await until(() => t.got.some((m) => m.t === "machines" && m.machines[0]?.code === "AB12"))
     await until(() => t.got.some((m) => m.t === "token" && m.token === "tok"))
     const s = await t.welcome("view")
-    expect(s.sent[0]).toMatchObject({ t: "hello", client: "minmux" })
+    expect(s.sent[0]).toMatchObject({ t: "hello", client: "hexmap" })
     await until(() => t.machine()?.state === "connected")
     s.host({ t: "panes", panes: { tabs: [], panes: [], stale: false } })
     await until(() => !!t.machine()?.panes)
@@ -330,7 +330,7 @@ describe("peer client", () => {
     expect(s3.sent.some((m) => (m as { t: string }).t === "drive")).toBe(false)
   })
 
-  it("this minmux's own port, once main says it, is never listed", async () => {
+  it("this hexmap's own port, once main says it, is never listed", async () => {
     const t = setup({ peers: [{ ...LINUX, self: true, label: "me" }] })
     stops.push(t.c.stop)
     t.c.handle({ t: "list", on: true })

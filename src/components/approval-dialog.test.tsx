@@ -8,8 +8,8 @@ const machine: ApprovalRequest = { id: 4, name: "linux", code: "ACDE", machine: 
 
 function mount(list: ApprovalRequest[]) {
   let push: (l: ApprovalRequest[]) => void = () => {}
-  vi.mocked(window.minmux.remoteApprovals).mockResolvedValueOnce(list)
-  vi.mocked(window.minmux.onRemoteApprovals).mockImplementationOnce((cb) => {
+  vi.mocked(window.hexmap.remoteApprovals).mockResolvedValueOnce(list)
+  vi.mocked(window.hexmap.onRemoteApprovals).mockImplementationOnce((cb) => {
     push = cb
     return () => {}
   })
@@ -22,24 +22,24 @@ describe("ApprovalDialog", () => {
     mount([phone])
     // Generous waits: the whole suite runs in parallel and can starve this file for a while.
     expect(
-      await screen.findByText("iphone wants to use minmux", {}, { timeout: 5000 }),
+      await screen.findByText("iphone wants to use hexmap", {}, { timeout: 5000 }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText("Code K 7 Q M")).toBeInTheDocument()
-    expect(window.minmux.remoteApprovalShown).toHaveBeenCalledWith(3)
+    expect(window.hexmap.remoteApprovalShown).toHaveBeenCalledWith(3)
     expect(screen.getByRole("radio", { name: "Send" })).toHaveAttribute("aria-checked", "true")
     // The dialog takes focus, not a button: a Space or Enter typed for the terminal answers nothing.
     await waitFor(() => expect(screen.getByRole("alertdialog")).toHaveFocus(), { timeout: 5000 })
     fireEvent.click(screen.getByRole("radio", { name: "Type keys" }))
     expect(screen.getByText(/type into terminals/)).toBeInTheDocument()
     fireEvent.click(screen.getByText("Allow"))
-    expect(window.minmux.remoteApprove).toHaveBeenCalledWith(3, "keys")
+    expect(window.hexmap.remoteApprove).toHaveBeenCalledWith(3, "keys")
   })
 
   it("another machine: Watch or Type keys, Type keys first; Escape denies", async () => {
     mount([machine])
     expect(
       await screen.findByText(
-        "minmux on linux wants to open your terminals",
+        "hexmap on linux wants to open your terminals",
         {},
         { timeout: 5000 },
       ),
@@ -61,31 +61,31 @@ describe("ApprovalDialog", () => {
     fireEvent.keyDown(window, { key: "Escape" })
     window.removeEventListener("keydown", other)
     expect(other).not.toHaveBeenCalled()
-    expect(window.minmux.remoteApprove).toHaveBeenCalledWith(4, "deny")
+    expect(window.hexmap.remoteApprove).toHaveBeenCalledWith(4, "deny")
   })
 
   it("follows the list main sends: the next request, then nothing", async () => {
     const { push } = mount([])
-    await waitFor(() => expect(window.minmux.remoteApprovals).toHaveBeenCalled())
+    await waitFor(() => expect(window.hexmap.remoteApprovals).toHaveBeenCalled())
     expect(screen.queryByRole("alertdialog")).toBeNull()
     push([phone, machine])
-    expect(screen.getByText("iphone wants to use minmux")).toBeInTheDocument()
-    expect(window.minmux.remoteApprovalShown).toHaveBeenCalledWith(4) // queued: shown next
+    expect(screen.getByText("iphone wants to use hexmap")).toBeInTheDocument()
+    expect(window.hexmap.remoteApprovalShown).toHaveBeenCalledWith(4) // queued: shown next
     push([machine])
-    expect(screen.getByText(/minmux on linux/)).toBeInTheDocument()
+    expect(screen.getByText(/hexmap on linux/)).toBeInTheDocument()
     push([])
     expect(screen.queryByRole("alertdialog")).toBeNull()
   })
 
   it("a late reply to the first fetch never overrides a newer push", async () => {
     let reply: (l: ApprovalRequest[]) => void = () => {}
-    vi.mocked(window.minmux.remoteApprovals).mockReturnValueOnce(
+    vi.mocked(window.hexmap.remoteApprovals).mockReturnValueOnce(
       new Promise((r) => {
         reply = r
       }),
     )
     let push: (l: ApprovalRequest[]) => void = () => {}
-    vi.mocked(window.minmux.onRemoteApprovals).mockImplementationOnce((cb) => {
+    vi.mocked(window.hexmap.onRemoteApprovals).mockImplementationOnce((cb) => {
       push = cb
       return () => {}
     })
@@ -101,7 +101,7 @@ describe("ApprovalDialog", () => {
       return 0
     })
     const { push } = mount([])
-    await waitFor(() => expect(window.minmux.remoteApprovals).toHaveBeenCalled())
+    await waitFor(() => expect(window.hexmap.remoteApprovals).toHaveBeenCalled())
     push([phone])
     expect(screen.getByRole("alertdialog")).toHaveFocus()
     raf.mockClear()

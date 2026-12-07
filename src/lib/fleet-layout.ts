@@ -1,4 +1,4 @@
-// The fleet graph's layout (docs/design/FLEET_GRAPH.md, "The graph"): the repos on a ring, or one
+// The fleet graph's layout (docs/architecture/features/FLEET_GRAPH.md, "The graph"): the repos on a ring, or one
 // repo opened as a radial tree. Each child of the repo (a PR, a branch with no PR, an agent on the
 // default branch) gets a slice of the circle sized by the agents under it; PRs sit on an inner
 // ring, agents on an outer ring inside their PR's slice and close to it, sub-agents just beyond

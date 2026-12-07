@@ -1,7 +1,7 @@
-// What each agent session is running (docs/design/AGENT_PROCESSES.md): one `ps` snapshot of every
+// What each agent session is running (docs/architecture/features/AGENT_PROCESSES.md): one `ps` snapshot of every
 // process, attributed to the pane whose agent started it: under that agent in the pane's tree (the
-// first process down it that minmux's wrapper marked), or, for one that detached, by the
-// MINMUX_PANE_ID it inherited.
+// first process down it that hexmap's wrapper marked), or, for one that detached, by the
+// HEXMAP_PANE_ID it inherited.
 // Pure: the sessions worker runs `ps` and feeds the output here.
 
 import type { AgentProc } from "../src/lib/agent-processes"
@@ -60,15 +60,15 @@ export function parsePs(out: string): Snapshot {
   return snap
 }
 
-const PANE = /(?:^|\s)MINMUX_PANE_ID=([A-Za-z0-9_-]+)(?=\s|$)/
-// Set by minmux's agent wrappers on the agent they start: everything the agent runs inherits it,
+const PANE = /(?:^|\s)HEXMAP_PANE_ID=([A-Za-z0-9_-]+)(?=\s|$)/
+// Set by hexmap's agent wrappers on the agent they start: everything the agent runs inherits it,
 // nothing the user runs in the pane does.
-const AGENT = /(?:^|\s)MINMUX_AGENT=([a-z]+)(?=\s|$)/
+const AGENT = /(?:^|\s)HEXMAP_AGENT=([a-z]+)(?=\s|$)/
 
 /** Where a process came from, as its environment says: its pane, and the agent if one started it. */
 export interface Marker {
-  pane?: string // MINMUX_PANE_ID
-  agent?: string // MINMUX_AGENT
+  pane?: string // HEXMAP_PANE_ID
+  agent?: string // HEXMAP_AGENT
 }
 
 /** `ps -axEww -o pid=,command=` output (environments appended after each command) → pid → its
@@ -99,7 +99,7 @@ export function attributeAll(
   panes: PaneRoots[],
   uid: number,
   agentNames: ReadonlySet<string>, // the agents' commands (claude, codex, opencode)
-  owned: ReadonlySet<string>, // every pane this minmux opened (another instance's never count)
+  owned: ReadonlySet<string>, // every pane this hexmap opened (another instance's never count)
   open?: ReadonlySet<string>, // the panes whose rows are wanted (default: all)
 ): { rows: Record<string, AgentProc[]>; leftovers: Record<string, AgentProc[]> } {
   const leftovers: Record<string, AgentProc[]> = {}
@@ -134,7 +134,7 @@ export function attributeAll(
     for (const p of tree) inSomePane.add(p.pid)
     inSomePane.add(pane.shellPid)
     // The agents in this pane: walking down from its shell, the first process on each branch that
-    // minmux's wrapper marked (MINMUX_AGENT: set on the agent, inherited by everything below it,
+    // hexmap's wrapper marked (HEXMAP_AGENT: set on the agent, inherited by everything below it,
     // never on anything above). Hidden environments only occur below an agent, where the walk has
     // already stopped. A branch with no mark: the first process running an agent's command (one
     // started outside the wrapper). Never a pid remembered from earlier: it may have been reused.

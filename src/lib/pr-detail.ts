@@ -1,4 +1,4 @@
-// The pull requests dialog's detail (docs/design/PR_DASHBOARD.md, step 2): one PR's body,
+// The pull requests dialog's detail (docs/architecture/features/PR_DASHBOARD.md, step 2): one PR's body,
 // conversation and review threads, parsed from one GraphQL query, plus pure helpers to show
 // them. Shared with main; parsing never throws (gh's JSON is an outside format).
 import { nodes, obj, str, type PrListsError } from "./pr-dashboard"

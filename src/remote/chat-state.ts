@@ -36,7 +36,7 @@ export function applyChat(s: ChatState, m: Extract<HostMessage, { t: "chat" }>):
   return { ...s, items }
 }
 
-/** A message from this page, until minmux says it was typed (or why not). */
+/** A message from this page, until hexmap says it was typed (or why not). */
 export interface Outgoing {
   id: string
   pane: string
@@ -71,7 +71,7 @@ export const acked = (out: Outgoing[], m: Extract<HostMessage, { t: "ack" }>): O
   )
 
 const REFUSALS: Record<NonNullable<Outgoing["reason"]>, string> = {
-  "not-allowed": "This device can only view. Change it in minmux's Settings.",
+  "not-allowed": "This device can only view. Change it in hexmap's Settings.",
   waiting: "The agent is asking something. Answer it on the computer first.",
   working: "The agent is working. Send once it finishes its turn.",
   held: "In the agent's input box, not sent: it started asking. Answer it, then press Enter on the computer.",

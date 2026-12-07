@@ -43,6 +43,6 @@ export interface ApprovalRequest {
   id: number
   name: string // the device (or the other machine)
   code: string
-  machine: boolean // another minmux, not a phone's browser
+  machine: boolean // another hexmap, not a phone's browser
   expires: number // ms epoch: the request is denied then
 }

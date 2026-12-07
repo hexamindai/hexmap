@@ -1,4 +1,4 @@
-// The page's side of the unsaved-file guards (docs/design/FILE_EDITING.md, "Unsaved changes"):
+// The page's side of the unsaved-file guards (docs/architecture/features/FILE_EDITING.md, "Unsaved changes"):
 // main hears which files are unsaved (to name them), the page holds its unload while any are, a
 // quit asks once and gets an answer settled first, and an OS file dropped where nothing takes it
 // doesn't navigate the page away.

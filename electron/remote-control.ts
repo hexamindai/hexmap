@@ -1,4 +1,4 @@
-// Remote control in main (docs/design/REMOTE_CONTROL.md): the device table, the remote-host
+// Remote control in main (docs/architecture/features/REMOTE_CONTROL.md): the device table, the remote-host
 // worker's lifecycle from settings, the approval dialog, and the renderer's IPC for Settings.
 
 import { dialog, utilityProcess, type BrowserWindow } from "electron"
@@ -47,7 +47,7 @@ export interface RemoteControlDeps {
   }
   /** Writes to a pane's PTY as typing would; false when there's no live one. */
   writePty?: (pane: string, data: string) => boolean
-  /** Another minmux sets a pane's size (its PTY and the desktop's view of it), or stops. */
+  /** Another hexmap sets a pane's size (its PTY and the desktop's view of it), or stops. */
   drive?: (pane: string, cols: number, rows: number, by: string, deviceId: string) => void
   release?: (deviceId?: string, pane?: string) => void // no device: every pane any drove
 }
@@ -103,8 +103,8 @@ export function setupRemoteControl(deps: RemoteControlDeps) {
       noLink: true,
       title: "Remote control",
       message: machine
-        ? `minmux on ${name} wants to open your terminals`
-        : `${name} wants to control minmux`,
+        ? `hexmap on ${name} wants to open your terminals`
+        : `${name} wants to control hexmap`,
       detail: machine
         ? `Check that ${name} shows the code ${code}.\n\nAllow lets it see your panes and type in them. View only lets it see them.`
         : `Check that the device shows the code ${code}.\n\nAllow lets it read your panes and send messages. View only lets it read them.`,
@@ -133,7 +133,7 @@ export function setupRemoteControl(deps: RemoteControlDeps) {
   const host = new RemoteHost({
     fork: () =>
       utilityProcess.fork(path.join(deps.dir, "remote-host.js"), [], {
-        serviceName: "minmux remote",
+        serviceName: "hexmap remote",
         stdio: "ignore",
       }) as unknown as HostProc,
     devices,

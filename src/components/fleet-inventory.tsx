@@ -1,4 +1,4 @@
-// The Fleet inventory (docs/design/FLEET_GRAPH.md, step 6): one column per agent kind, its MCP
+// The Fleet inventory (docs/architecture/features/FLEET_GRAPH.md, step 6): one column per agent kind, its MCP
 // servers and skills with their use counts over a window, then the loaded but unused ones.
 // Live adds up the open sessions; the other windows ask main's history scan (in the sessions
 // worker, cached on disk). A used row picks the open sessions that used it, for the graph.

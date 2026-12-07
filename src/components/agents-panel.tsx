@@ -3,7 +3,7 @@ import { useStore } from "../store"
 import { AgentsList } from "./agents-list"
 
 /** Right-side board of coding agents: the sessions in open panes, grouped like the sidebar,
- *  then every other past session (docs/design/AGENTS_PANEL.md). */
+ *  then every other past session (docs/architecture/features/AGENTS_PANEL.md). */
 export function AgentsPanel() {
   const close = () => useStore.getState().setRightView(null)
   return (

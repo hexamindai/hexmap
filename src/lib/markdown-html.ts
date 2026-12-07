@@ -1,4 +1,4 @@
-// Raw HTML inside markdown (docs/design/MARKDOWN.md, "Safety"): the renderer page can spawn
+// Raw HTML inside markdown (docs/architecture/features/MARKDOWN.md, "Safety"): the renderer page can spawn
 // processes, so a tag goes out only when it is on a short list and has no attributes (`open` on
 // <details> aside), written by us rather than copied. Everything else shows as text; comments
 // go. Works on the string alone (no DOM), so it runs in the markdown worker. Pure.

@@ -1,14 +1,14 @@
-// minmux's OpenCode plugin, as the source minmux writes into its config dir at launch and adds
+// hexmap's OpenCode plugin, as the source hexmap writes into its config dir at launch and adds
 // to OpenCode through OPENCODE_CONFIG_CONTENT (MULTI_AGENT.md F1/F2, S2). Kept as reviewable
 // text: it runs INSIDE OpenCode, so it filters first, never awaits, and writes a projection
 // (ids, status, tool names, paths, title, a bounded last reply), never prompt, file or tool
-// content. Inert without minmux's pane env. Plain JS: no `${` or backticks below.
+// content. Inert without hexmap's pane env. Plain JS: no `${` or backticks below.
 
 /** Drop format version: the normaliser rejects others. */
 export const OPENCODE_DROP_VERSION = 1
 
-export const OPENCODE_PLUGIN = String.raw`// minmux's OpenCode plugin (written by minmux; see minmux's electron/agents/opencode-plugin.ts).
-// Reports this OpenCode's sessions to minmux's agents board. Does nothing outside a minmux pane.
+export const OPENCODE_PLUGIN = String.raw`// hexmap's OpenCode plugin (written by hexmap; see hexmap's electron/agents/opencode-plugin.ts).
+// Reports this OpenCode's sessions to hexmap's agents board. Does nothing outside a hexmap pane.
 import fs from "node:fs"
 import path from "node:path"
 
@@ -19,10 +19,10 @@ const MAX_PATH = 4096
 const MAX_SESSIONS = 256 // per process; the oldest go first
 const MAX_PATCH_SCAN = 256 * 1024
 const PATCH_FILE = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\r?$/gm
-// A bash call that starts "cd <absolute path> &&" (pinned to minmux's own CD_PREFIX by a test).
+// A bash call that starts "cd <absolute path> &&" (pinned to hexmap's own CD_PREFIX by a test).
 const CD_PREFIX = /^cd\s+(\/[^\s'"$~;&|<>()*?{}\\\x60]*)\s*&&/
 const MAX_CALLS = 256 // calls between their start and end, per process; the oldest go first
-const LOADED = Symbol.for("minmux.opencode")
+const LOADED = Symbol.for("hexmap.opencode")
 // Per process, across instances (OpenCode calls the factory per project and on a reload).
 let last = 0
 let seq = 0
@@ -59,19 +59,19 @@ const workDirOf = (args) => {
   return wd && wd.startsWith("/") ? wd : undefined
 }
 
-export const MinmuxPlugin = async (ctx) => {
-  const root = process.env.MINMUX_AGENT_EVENTS
-  const pane = process.env.MINMUX_PANE_ID
+export const HexmapPlugin = async (ctx) => {
+  const root = process.env.HEXMAP_AGENT_EVENTS
+  const pane = process.env.HEXMAP_PANE_ID
   if (!root || !pane || !/^[A-Za-z0-9_-]+$/.test(pane)) return {}
-  // One copy per process: another minmux's (a different file, inherited) stays quiet. This
+  // One copy per process: another hexmap's (a different file, inherited) stays quiet. This
   // copy may be called again (another project, a reload): each call gets its own hooks.
   if (globalThis[LOADED] && globalThis[LOADED] !== import.meta.url) return {}
   globalThis[LOADED] = import.meta.url
   const dir = path.join(root, "opencode")
   const base = str(ctx && ctx.directory, MAX_PATH)
-  // Fire and forget: temp + rename (minmux only reads *.json), never awaited by a handler.
+  // Fire and forget: temp + rename (hexmap only reads *.json), never awaited by a handler.
   const drop = (o) => {
-    const ts = Math.max(Date.now(), last + 1) // strictly increasing: minmux orders drops by it
+    const ts = Math.max(Date.now(), last + 1) // strictly increasing: hexmap orders drops by it
     last = ts
     const name = pane + "." + process.pid + "." + ts + "." + (seq++).toString(36)
     const tmp = path.join(dir, "." + name + ".tmp")
@@ -259,12 +259,12 @@ export const MinmuxPlugin = async (ctx) => {
   }
 
   drop({ e: "started", directory: base })
-  // A resume (minmux typed MINMUX_RESUME_SESSION=<id> opencode --session <id>): OpenCode reports
+  // A resume (hexmap typed HEXMAP_RESUME_SESSION=<id> opencode --session <id>): OpenCode reports
   // nothing until the first prompt, so ask it whether that session exists and start it now —
   // OpenCode's own answer, not a guess (a wrong id: no such session, and OpenCode exits 1).
   // Not awaited; the TUI's worker doesn't see --session in its argv, hence the env.
-  const resumed = process.env.MINMUX_RESUME_SESSION
-  delete process.env.MINMUX_RESUME_SESSION // not for what it runs (a nested opencode run)
+  const resumed = process.env.HEXMAP_RESUME_SESSION
+  delete process.env.HEXMAP_RESUME_SESSION // not for what it runs (a nested opencode run)
   const client = ctx && ctx.client && ctx.client.session
   if (resumed && /^ses_[A-Za-z0-9]{20,40}$/.test(resumed) && client && client.get) {
     Promise.resolve(client.get({ path: { id: resumed } }))

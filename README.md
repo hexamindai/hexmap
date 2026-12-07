@@ -7,4 +7,4 @@ requests and agent sessions, and checks each action an agent takes (commands, fi
 calls) against your rules: allow it, block it, or ask you first. Start sessions from it too,
 and read each one as a chat or as its own terminal.
 
-Status: design and prototype. See [docs/DESIGN.md](docs/DESIGN.md) and the plan, [docs/PLAN.md](docs/PLAN.md).
+Status: design and prototype. See [docs/architecture/DESIGN.md](docs/architecture/DESIGN.md) and the plan, [docs/plan/active/PROTOTYPE.md](docs/plan/active/PROTOTYPE.md).

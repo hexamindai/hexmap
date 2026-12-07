@@ -31,7 +31,7 @@ import type { EditorInfo } from "./file-actions"
 import type { PreviewData } from "./file-preview"
 import type { UpdateStatus } from "./version"
 
-// The typed surface the preload exposes on window.minmux. Every renderer→main
+// The typed surface the preload exposes on window.hexmap. Every renderer→main
 // call goes through this one seam (keeps components portable + is the insulation
 // point for a future out-of-process session daemon — see ARCHITECTURE Appendix A).
 export type { SpawnOpts } from "../types"
@@ -61,7 +61,7 @@ export interface Ipc {
   peerDrive: (id: string, cols: number, rows: number) => void
   peerUndrive: (id: string) => void // no longer in use: not asked again on a reconnect
   ptyTakeBack: (id: string) => void // typed here: the size another machine set ends
-  // Machines: the user's other minmux on the tailnet (listed while the sidebar shows them).
+  // Machines: the user's other hexmap on the tailnet (listed while the sidebar shows them).
   machinesList: (on: boolean) => void
   machinesPair: (key: string) => void
   machinesForget: (key: string) => void
@@ -261,8 +261,8 @@ export interface DiffLine {
 
 declare global {
   interface Window {
-    minmux: Ipc
+    hexmap: Ipc
   }
 }
 
-export const ipc: Ipc = window.minmux
+export const ipc: Ipc = window.hexmap

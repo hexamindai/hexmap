@@ -1,4 +1,4 @@
-// The Fleet inventory (docs/design/FLEET_GRAPH.md, step 6): per agent kind, each MCP server and
+// The Fleet inventory (docs/architecture/features/FLEET_GRAPH.md, step 6): per agent kind, each MCP server and
 // skill with its use count over a window, then the loaded but unused ones. The windows past
 // Live come from main's history scan as day buckets; Live adds up the open sessions. Pure.
 import type { AgentKind, Toolbox } from "./agent-graph"

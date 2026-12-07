@@ -4,7 +4,7 @@
 // against real captured hook streams (see agent-graph.test.ts). No I/O, no time —
 // the receiver normalises raw hook JSON into AgentEvent and calls reduceAgentEvent.
 //
-// Correlation model (validated by the 6a spike — see docs/design/AGENT_OBSERVABILITY.md):
+// Correlation model (validated by the 6a spike — see docs/architecture/features/AGENT_OBSERVABILITY.md):
 //   - root agent  = events with NO agent_id (the session itself)
 //   - sub-agent   = events carrying an agent_id (attach to their session's root, or to
 //                   `parentAgentId` when the agent reports one — OpenCode's child sessions)
@@ -28,7 +28,7 @@ export interface TokenUsage {
 }
 
 /** A session's MCP servers and skills: what it had loaded and what it used (main reads them off
- *  the hot path, from the agent's own records; docs/design/FLEET_GRAPH.md, step 5). */
+ *  the hot path, from the agent's own records; docs/architecture/features/FLEET_GRAPH.md, step 5). */
 export interface Toolbox {
   mcp: Record<string, number> // server → calls
   mcpFailed?: Record<string, number> // server → calls that failed (Codex: refused, errored)
@@ -72,7 +72,7 @@ export interface AgentEvent {
   agent?: AgentKind // the adapter that produced it; absent ⇒ "claude" (older drops, fixtures)
   event: AgentEventName | (string & {}) // unknown names pass through and change nothing
   sessionId: string
-  paneId?: string // the minmux pane (session id) this agent session runs in
+  paneId?: string // the hexmap pane (session id) this agent session runs in
   agentId?: string // absent ⇒ the session root; present ⇒ a sub-agent
   parentAgentId?: string // a sub-agent's parent sub-agent (absent ⇒ the session root)
   pid?: number // the agent process that ran the hook (the drop's filename) — Codex's lead rule
@@ -108,7 +108,7 @@ export interface AgentNode {
   id: string // agent_id, or `root:<sessionId>` for a session root
   agent: AgentKind
   sessionId: string
-  paneId?: string // the minmux pane this session runs in (roots) — for focus/grouping
+  paneId?: string // the hexmap pane this session runs in (roots) — for focus/grouping
   agentType: string // "root" for the session root, else the sub-agent type
   status: AgentStatus
   currentTool?: string // in-flight tool (set on PreToolUse, cleared on PostToolUse)

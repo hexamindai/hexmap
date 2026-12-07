@@ -101,7 +101,7 @@ const serversIn = (o: unknown): string[] => {
     : []
 }
 
-/** What minmux needs from `~/.claude.json`: the user's servers and, per project, its servers
+/** What hexmap needs from `~/.claude.json`: the user's servers and, per project, its servers
  *  and the switches that turn them on or off. Small, whatever the file's size. */
 export interface ClaudeDigest {
   user: string[]

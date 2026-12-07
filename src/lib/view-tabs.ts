@@ -1,4 +1,4 @@
-// View tabs (docs/design/FLEET_GRAPH.md, "View tabs"): top-bar tabs that hold a view instead of
+// View tabs (docs/architecture/features/FLEET_GRAPH.md, "View tabs"): top-bar tabs that hold a view instead of
 // panes. Terminal tabs stay in `tabs`; view tabs sit after them, in the order opened, at most
 // one per kind. `activeView` says a view covers the pane area; `activeTabId` keeps meaning the
 // terminal tab in context (the one shown when the view goes away). Pure.

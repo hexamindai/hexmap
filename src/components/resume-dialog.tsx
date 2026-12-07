@@ -13,7 +13,7 @@ export interface ResumeAsk {
   busy?: string // main says it may be running elsewhere: why (the button resumes anyway)
 }
 
-/** "Resume this session?" before a click starts an agent again (docs/design/AGENTS_PANEL.md). */
+/** "Resume this session?" before a click starts an agent again (docs/architecture/features/AGENTS_PANEL.md). */
 export function ResumeDialog({
   ask,
   onResume,

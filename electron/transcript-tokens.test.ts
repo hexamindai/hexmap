@@ -36,7 +36,7 @@ describe("TranscriptTokens", () => {
   let dir: string
   let file: string
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-tt-"))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-tt-"))
     file = path.join(dir, "t.jsonl")
   })
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }))

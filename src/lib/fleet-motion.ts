@@ -1,4 +1,4 @@
-// The fleet graph's motion (docs/design/FLEET_GRAPH.md, "Motion"): the open repo's slow turn, the
+// The fleet graph's motion (docs/architecture/features/FLEET_GRAPH.md, "Motion"): the open repo's slow turn, the
 // grow-out when it opens, the dots on working agents' edges, and when the loop may run at all.
 // Pure; the view's one loop calls them.
 import { FLEET, type FleetNode } from "./fleet-layout"

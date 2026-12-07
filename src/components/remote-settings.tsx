@@ -46,7 +46,7 @@ function QrCode({ text }: { text: string }) {
   )
 }
 
-/** Settings → Remote control (docs/design/REMOTE_CONTROL.md). */
+/** Settings → Remote control (docs/architecture/features/REMOTE_CONTROL.md). */
 export function RemoteSettings() {
   const settings = useStore((s) => s.settings)
   const [view, setView] = useState<RemoteView | null>(null)
@@ -77,7 +77,7 @@ export function RemoteSettings() {
         : r === "invalid"
           ? "Use 6 to 32 digits."
           : r === "readonly"
-            ? "A newer minmux saved the device list: the PIN can't be changed here."
+            ? "A newer hexmap saved the device list: the PIN can't be changed here."
             : "The PIN couldn't be saved.",
     )
     if (r === "ok") setPin("")
@@ -92,8 +92,8 @@ export function RemoteSettings() {
     <>
       <h3 className="settings-section">Remote control</h3>
       <label className="settings-row">
-        <span title="Use minmux from your phone's browser or from minmux on another computer, over your Tailscale network. Only your own devices, and only ones you approve here, can connect.">
-          Allow my devices to control minmux
+        <span title="Use hexmap from your phone's browser or from hexmap on another computer, over your Tailscale network. Only your own devices, and only ones you approve here, can connect.">
+          Allow my devices to control hexmap
         </span>
         <input
           type="checkbox"
@@ -108,7 +108,7 @@ export function RemoteSettings() {
           {problem && <p className="remote-note warn">{problem}</p>}
           {view?.newerFile && (
             <p className="remote-note warn">
-              A newer minmux saved the device list. Devices can't be added or changed here.
+              A newer hexmap saved the device list. Devices can't be added or changed here.
             </p>
           )}
           {url && (

@@ -1,4 +1,4 @@
-// When to show an agent's "approve minmux's hooks" hint (MULTI_AGENT.md F18). Pure, so the
+// When to show an agent's "approve hexmap's hooks" hint (MULTI_AGENT.md F18). Pure, so the
 // rule is tested; terminal-manager applies it.
 
 import type { AgentKind } from "./agent-graph"

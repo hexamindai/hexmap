@@ -1,11 +1,11 @@
 {
-  "name": "minmux",
-  "productName": "minmux",
+  "name": "hexmap",
+  "productName": "hexmap",
   "private": true,
-  "version": "0.1.76",
+  "version": "0.1.0",
   "type": "module",
   "description": "Cross-platform terminal for running coding agents — tabs, split panes, agent-aware notifications.",
-  "author": "minmux authors",
+  "author": "hexmap authors",
   "license": "MIT",
   "main": "./out/main/main.js",
   "scripts": {

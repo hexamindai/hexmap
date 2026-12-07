@@ -1,4 +1,4 @@
-// The Fleet tab's view (docs/design/FLEET_GRAPH.md, "The graph"): the repos with a live agent
+// The Fleet tab's view (docs/architecture/features/FLEET_GRAPH.md, "The graph"): the repos with a live agent
 // session on a ring; one opened as a radial tree (PRs, their agents, sub-agents) with the others
 // docked in a strip, and a side panel for the selection. Cards are DOM, placed in world
 // coordinates (lib/fleet-layout) on one layer; a camera (the world point in the middle) pans it

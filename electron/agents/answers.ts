@@ -1,4 +1,4 @@
-// Answering an agent's dialog from a phone (docs/design/REMOTE_CONTROL.md, "Answering"): what the
+// Answering an agent's dialog from a phone (docs/architecture/features/REMOTE_CONTROL.md, "Answering"): what the
 // dialog on the pane's screen asks and offers, and the key that picks an option. Read from the
 // screen itself (the remote-host worker's mirror of the pane), never assumed: an answer is only
 // typed when the option it names is on screen right now. Agent specifics stay here.

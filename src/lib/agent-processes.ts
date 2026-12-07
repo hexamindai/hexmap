@@ -1,4 +1,4 @@
-// What each agent session is running (docs/design/AGENT_PROCESSES.md): the rows main sends for a
+// What each agent session is running (docs/architecture/features/AGENT_PROCESSES.md): the rows main sends for a
 // pane's agent processes, and how the Live tab shows them.
 
 /** One process an agent started (or started from its pane and detached). */

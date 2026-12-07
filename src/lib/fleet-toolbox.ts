@@ -1,4 +1,4 @@
-// What the Fleet panel lists for a session's MCP servers and skills (docs/design/FLEET_GRAPH.md,
+// What the Fleet panel lists for a session's MCP servers and skills (docs/architecture/features/FLEET_GRAPH.md,
 // "Side panel"): used first (most calls first), then the ones that failed, then loaded but
 // unused. Pure.
 import type { Toolbox } from "./agent-graph"

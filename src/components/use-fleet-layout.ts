@@ -1,4 +1,4 @@
-// Where the Fleet view's cards are (docs/design/FLEET_GRAPH.md, "Motion", "Performance budget"):
+// Where the Fleet view's cards are (docs/architecture/features/FLEET_GRAPH.md, "Motion", "Performance budget"):
 // the open repo's angle, its grow-out, the cards pinned by a drag, and the one function that lays
 // it all out for React and the motion loop alike. Refs, so the loop moves cards without a render.
 import { useCallback, useRef, useState } from "react"

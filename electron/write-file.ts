@@ -1,4 +1,4 @@
-// Save an edited file (docs/design/FILE_EDITING.md, "Saving"). Runs in the save worker (its own
+// Save an edited file (docs/architecture/features/FILE_EDITING.md, "Saving"). Runs in the save worker (its own
 // utility process, so a read stuck on a dead mount never takes a save down with it). Writes only
 // over the bytes the editor started from (its base hash), in place: the file keeps its inode,
 // owner, mode, hard links, and a symlink stays a symlink.

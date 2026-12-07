@@ -33,7 +33,7 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
 
 const panes: RemotePanes = {
   tabs: [
-    { id: "t1", title: "minmux" },
+    { id: "t1", title: "hexmap" },
     { id: "t2", title: "rts" },
   ],
   panes: [
@@ -146,7 +146,7 @@ describe("RemoteApp", () => {
     ws.recv({
       t: "panes",
       panes: {
-        tabs: [{ id: "t1", title: "minmux", sub: "main • ~/term", shell: "zsh" }],
+        tabs: [{ id: "t1", title: "hexmap", sub: "main • ~/term", shell: "zsh" }],
         panes: [
           {
             id: "x",
@@ -179,7 +179,7 @@ describe("RemoteApp", () => {
       t: "panes",
       panes: {
         tabs: [
-          { id: "t1", title: "minmux", sub: "main • ~/term" },
+          { id: "t1", title: "hexmap", sub: "main • ~/term" },
           { id: "t2", title: "other" },
         ],
         panes: [
@@ -311,7 +311,7 @@ describe("RemoteApp", () => {
   it.each([
     ["disconnected", "Disconnected"],
     ["revoked", "This device was removed"],
-    ["version", "minmux was updated"],
+    ["version", "hexmap was updated"],
   ])("bye %s", async (reason, title) => {
     const ws = await connect()
     ws.recv({ t: "bye", reason })

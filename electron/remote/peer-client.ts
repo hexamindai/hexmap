@@ -1,5 +1,5 @@
-// The remote-client worker's logic (docs/design/REMOTE_CONTROL.md, "minmux on another machine"):
-// finds the user's other minmux on the tailnet (each machine's `/hello`), asks one for access
+// The remote-client worker's logic (docs/architecture/features/REMOTE_CONTROL.md, "hexmap on another machine"):
+// finds the user's other hexmap on the tailnet (each machine's `/hello`), asks one for access
 // the way a phone does (its window shows a prompt with a code), and keeps one link per approved
 // machine while the sidebar lists machines or a surface shows one of its panes. A remote pane's
 // terminal comes in as a clean screen and then output, relayed to main by surface id.
@@ -29,10 +29,10 @@ export interface Found {
 
 export interface PeerClientDeps {
   post: (m: FromClient) => void
-  /** This machine and the tailnet's machines that may run a minmux (`tailscale status`). */
+  /** This machine and the tailnet's machines that may run a hexmap (`tailscale status`). */
   tailnet: () => Promise<{ self: SelfResult; peers: TailnetPeer[] }>
-  ports: number[] // where a minmux listens (release, dev, …)
-  ownPort: number // this minmux's own (never listed)
+  ports: number[] // where a hexmap listens (release, dev, …)
+  ownPort: number // this hexmap's own (never listed)
   timing?: { poll?: number; probe?: number; pendingPoll?: number }
   /** For tests: requests and sockets. */
   get?: (url: string, headers: Record<string, string>) => Promise<HttpReply>
@@ -81,7 +81,7 @@ function request(
   })
 }
 
-/** The machines a minmux answers on: each peer × port that says `/hello`, never our own port. */
+/** The machines a hexmap answers on: each peer × port that says `/hello`, never our own port. */
 export function candidates(peers: TailnetPeer[], ports: number[], ownPort: number): Found[] {
   const out: Found[] = []
   for (const p of peers)
@@ -98,7 +98,7 @@ export function candidates(peers: TailnetPeer[], ports: number[], ownPort: numbe
   return out
 }
 
-const cookieName = (port: number) => `minmux_remote_${port}`
+const cookieName = (port: number) => `hexmap_remote_${port}`
 
 /** The token a Set-Cookie hands out for this port's cookie, if any. */
 export function tokenFrom(cookies: string[], port: number): string | null {
@@ -192,7 +192,7 @@ export function createPeerClient(d: PeerClientDeps) {
   function connect(m: Machine) {
     m.state = "connecting"
     const link = new Link({
-      client: "minmux",
+      client: "hexmap",
       socket: () => socket(m.found.url.replace(/^http/, "ws") + "/ws", headersFor(m)),
       session: async () => {
         const r = await get(`${m.found.url}/api/session`, headersFor(m))
@@ -249,7 +249,7 @@ export function createPeerClient(d: PeerClientDeps) {
         note(
           m,
           s.state === "version"
-            ? "that minmux runs another version: update both"
+            ? "that hexmap runs another version: update both"
             : "disconnected from that computer: Connect in the sidebar",
         )
         break
@@ -324,8 +324,8 @@ export function createPeerClient(d: PeerClientDeps) {
       found.map(async (f) => {
         try {
           const r = await get(`${f.url}/hello`, { Origin: f.url })
-          const o = JSON.parse(r.body) as { minmux?: unknown; v?: unknown }
-          return r.status === 200 && o.minmux === true && o.v === PROTOCOL_VERSION
+          const o = JSON.parse(r.body) as { hexmap?: unknown; v?: unknown }
+          return r.status === 200 && o.hexmap === true && o.v === PROTOCOL_VERSION
         } catch {
           return false
         }

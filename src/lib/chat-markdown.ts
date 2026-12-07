@@ -1,4 +1,4 @@
-// An agent's reply as markdown, for the phone's chat (docs/design/REMOTE_CONTROL.md). Raw HTML is
+// An agent's reply as markdown, for the phone's chat (docs/architecture/features/REMOTE_CONTROL.md). Raw HTML is
 // never rendered (markdown-it escapes it), images show as their alt text (the page loads none from outside),
 // and only web and mail links become links, opened outside the page. Pure.
 import MarkdownIt from "markdown-it"

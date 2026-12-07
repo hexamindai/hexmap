@@ -172,7 +172,7 @@ describe("SessionLedger rules", () => {
 describe("SessionLedger — round-2 rules", () => {
   let dir: string
   beforeEach(() => {
-    dir = tmpDir("minmux-ledger2-")
+    dir = tmpDir("hexmap-ledger2-")
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -286,7 +286,7 @@ describe("SessionLedger.plan", () => {
   })
 
   it("consume is one-shot (the carried entry); prune drops panes no longer in the workspace", async () => {
-    const dir = tmpDir("minmux-ledger-c-")
+    const dir = tmpDir("hexmap-ledger-c-")
     const file = path.join(dir, "l.json")
     const a = new SessionLedger(file)
     a.apply(start())
@@ -319,7 +319,7 @@ describe("SessionLedger.plan", () => {
 describe("SessionLedger persistence", () => {
   let dir: string
   beforeEach(() => {
-    dir = tmpDir("minmux-ledger-")
+    dir = tmpDir("hexmap-ledger-")
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -497,7 +497,7 @@ describe("SessionLedger — the folder must be where Claude filed the session", 
   })
 
   it("an entry recorded with a mismatching folder (before this check) is skipped, never cd'd into", async () => {
-    const file = path.join(tmpDir("minmux-ledger-m-"), "l.json")
+    const file = path.join(tmpDir("hexmap-ledger-m-"), "l.json")
     fs.writeFileSync(
       file,
       JSON.stringify({ p1: { sessionId: ID, cwd: PAD, transcriptPath: T_DIMO } }),
@@ -535,7 +535,7 @@ describe("per-agent rules and files (multi-agent)", () => {
   let dir = ""
   let file = ""
   beforeEach(() => {
-    dir = tmpDir("minmux-ledger-")
+    dir = tmpDir("hexmap-ledger-")
     file = path.join(dir, "agent-sessions.json")
   })
   afterEach(() => rmLater(dir))
@@ -546,7 +546,7 @@ describe("per-agent rules and files (multi-agent)", () => {
     l.apply(start({ paneId: "p1" }))
     l.apply(codexStart({ paneId: "p2" }))
     l.flushSync()
-    expect(Object.keys(read("agent-sessions.json"))).toEqual(["p1", "__minmux"])
+    expect(Object.keys(read("agent-sessions.json"))).toEqual(["p1", "__hexmap"])
     expect(read("agent-sessions.json").p1).not.toHaveProperty("agent")
     expect(Object.keys(read("agent-sessions.codex.json"))).toEqual(["p2"])
     const back = new SessionLedger(file, Date.now, rules)
@@ -568,7 +568,7 @@ describe("per-agent rules and files (multi-agent)", () => {
 
   it("the newest entry wins when two files name the same pane", () => {
     const entry = (sessionId: string, updatedAt: number) => ({ sessionId, cwd: "/repo", updatedAt })
-    const marker = { __minmux: { v: 1 } } // written by this build, not an older one
+    const marker = { __hexmap: { v: 1 } } // written by this build, not an older one
     fs.writeFileSync(file, JSON.stringify({ p1: entry(ID, 100), ...marker }))
     fs.writeFileSync(
       path.join(dir, "agent-sessions.codex.json"),
@@ -591,7 +591,7 @@ describe("per-agent rules and files (multi-agent)", () => {
     l.apply(end())
     l.apply(codexStart())
     l.flushSync()
-    expect(Object.keys(read("agent-sessions.json"))).toEqual(["__minmux"])
+    expect(Object.keys(read("agent-sessions.json"))).toEqual(["__hexmap"])
     expect(Object.keys(read("agent-sessions.codex.json"))).toEqual(["p1"])
   })
 
@@ -676,9 +676,9 @@ describe("per-agent rules and files (multi-agent)", () => {
     const tmps = () => fs.readdirSync(dir).filter((f) => f.endsWith(".tmp"))
     await waitFor(
       () =>
-        Object.keys(read("agent-sessions.json")).join() === "p1,__minmux" && tmps().length === 0,
+        Object.keys(read("agent-sessions.json")).join() === "p1,__hexmap" && tmps().length === 0,
     )
-    expect(Object.keys(read("agent-sessions.json"))).toEqual(["p1", "__minmux"])
+    expect(Object.keys(read("agent-sessions.json"))).toEqual(["p1", "__hexmap"])
     expect(tmps()).toEqual([]) // tmp cleaned
   })
 
@@ -720,7 +720,7 @@ describe("OpenCode's lead rules", () => {
       status: "resume",
       cwd: "/repo",
       command: `opencode --session ${SES}`,
-      env: { MINMUX_RESUME_SESSION: SES }, // typed as a prefix in POSIX shells only
+      env: { HEXMAP_RESUME_SESSION: SES }, // typed as a prefix in POSIX shells only
     })
     expect(out.p2).toMatchObject({ status: "skip", reason: "unrecognised session id" })
   })

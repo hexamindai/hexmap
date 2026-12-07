@@ -2,7 +2,7 @@
 // into JS; if that lands while Electron is tearing Node down, node-pty throws a C++ exception
 // nobody catches → abort() (SIGABRT crash report on ⌘Q). So quitting waits for every PTY's
 // exit first — bounded, so a stuck child can never block the quit. A coding agent running in one
-// is made to end too: one that ignores the hang-up would outlive minmux (agent-procs.ts).
+// is made to end too: one that ignores the hang-up would outlive hexmap (agent-procs.ts).
 
 import { endProcs, noop, sleep, type Procs } from "./agent-procs"
 

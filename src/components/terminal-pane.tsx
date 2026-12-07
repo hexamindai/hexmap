@@ -530,7 +530,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
             {remoteWhere(session.remote, sshHosts)}
           </span>
         ) : session?.peer ? (
-          // Another minmux's pane: the machine it's on.
+          // Another hexmap's pane: the machine it's on.
           <span className="host-chip peer" title={`On ${session.peer.key}, over your tailnet`}>
             <Desktop size={11} aria-hidden />
             {session.peer.machine}

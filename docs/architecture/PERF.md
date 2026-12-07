@@ -1,6 +1,6 @@
 # minmux — Performance & Load Testing
 
-Companion to [ROADMAP.md](./ROADMAP.md) M3.6 Track B. This is the **methodology + baselines**;
+Companion to [ROADMAP.md](../plan/done/MINMUX_ROADMAP.md) M3.6 Track B. This is the **methodology + baselines**;
 optimizations land against these numbers (measure → fix → re-measure, never optimize blind).
 
 ## How to run

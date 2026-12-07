@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in minmux broke or behaved wrong
+description: Something in hexmap broke or behaved wrong
 labels: [bug]
 body:
   - type: markdown
@@ -26,7 +26,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: minmux version
+      label: hexmap version
       description: Shown in the status bar at the bottom of the window.
       placeholder: 0.1.49
     validations:

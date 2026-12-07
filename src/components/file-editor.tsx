@@ -1,4 +1,4 @@
-// A file entry in Edit (docs/design/FILE_EDITING.md): CodeMirror on the file's text. Loaded as
+// A file entry in Edit (docs/architecture/features/FILE_EDITING.md): CodeMirror on the file's text. Loaded as
 // its own chunk the first time a file tab enters Edit. Its state (text, selection, undo) lives in
 // lib/edit-store, so a surface switch unmounts this and coming back finds it as it was.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
@@ -151,7 +151,7 @@ function stopEditing(id: string): void {
   edits.stop(id)
 }
 
-// An agent writes the file while it's in Edit (docs/design/FILE_EDITING.md, "Files that change
+// An agent writes the file while it's in Edit (docs/architecture/features/FILE_EDITING.md, "Files that change
 // on disk while editing"). With nothing unsaved the editor follows it: the new text goes in as
 // one change covering only what differs, kept out of undo, so the cursor and scroll stay where
 // they were. With unsaved text it stops following and says so; a deleted file says so too.

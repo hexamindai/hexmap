@@ -174,7 +174,7 @@ const api = {
   editorInfo: () => ipcRenderer.invoke("editor:info"),
   notify: (title: string, body: string) => ipcRenderer.send("notify", title, body),
 
-  // Remote control (docs/design/REMOTE_CONTROL.md): Settings, and the pane list while clients
+  // Remote control (docs/architecture/features/REMOTE_CONTROL.md): Settings, and the pane list while clients
   // are connected.
   remoteView: () => ipcRenderer.invoke("remote:view") as Promise<RemoteView | null>,
   onRemoteChanged: (cb: () => void) => {
@@ -313,6 +313,6 @@ const api = {
   perfMode: () => ipcRenderer.invoke("app:perf-mode") as Promise<boolean>,
 }
 
-contextBridge.exposeInMainWorld("minmux", api)
+contextBridge.exposeInMainWorld("hexmap", api)
 
-export type MinmuxApi = typeof api
+export type HexmapApi = typeof api

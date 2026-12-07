@@ -205,7 +205,7 @@ export function TopBar() {
       </button>
       <div className="brand">
         <img className="brand-icon" src={brandIcon} alt="" width={18} height={18} />
-        <span className="brand-name">minmux</span>
+        <span className="brand-name">hexmap</span>
         {profile && (
           <span
             className="brand-profile"
@@ -447,7 +447,7 @@ export function TopBar() {
           <span className="kbd">⌘K</span>
         </button>
         {/* The right-side panel: the agents list (click again → hide). Folders and their git
-            changes are pane tabs now (docs/design/WORKDIR_OBJECTS.md). */}
+            changes are pane tabs now (docs/architecture/features/WORKDIR_OBJECTS.md). */}
         <button
           className={`iconbtn${rightView === "agents" && !activeView ? " on" : ""}`}
           data-tip="Agents"

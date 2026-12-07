@@ -1,4 +1,4 @@
-// Markdown → HTML for a file tab's Preview (docs/design/MARKDOWN.md): markdown-it with task
+// Markdown → HTML for a file tab's Preview (docs/architecture/features/MARKDOWN.md): markdown-it with task
 // lists, GitHub's math (KaTeX, loaded only when a document looks like it has math), our raw-HTML
 // allowlist (lib/markdown-html), links limited to http(s), mailto and relative ones, GitHub's
 // heading anchors and each top-level block's source line. Runs in lib/markdown.worker.
@@ -164,8 +164,8 @@ function base(): Md {
     if (depth > 0) return `<span class="md-img" ${data}>${alt}</span>`
     return `<a class="md-img" href="${escapeHtml(src)}" ${data}>${alt}</a>`
   }
-  md.core.ruler.push("minmux_refs", refs)
-  md.core.ruler.push("minmux_marks", marks)
+  md.core.ruler.push("hexmap_refs", refs)
+  md.core.ruler.push("hexmap_marks", marks)
   return md
 }
 

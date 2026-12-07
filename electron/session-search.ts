@@ -1,4 +1,4 @@
-// Searching past sessions' conversations for exact words, ignoring case (docs/design/
+// Searching past sessions' conversations for exact words, ignoring case (docs/architecture/features/
 // AGENT_SESSIONS.md). Runs in the sessions worker, never main. `rg` finds candidate lines fast; each
 // is parsed and counts only if the words are in what the user or the agent wrote (never tool
 // output, file contents or JSON keys). Without `rg`, the files are streamed line by line.

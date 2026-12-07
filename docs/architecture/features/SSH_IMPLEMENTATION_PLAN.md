@@ -154,11 +154,11 @@ reconnect only re-requests the PTY. `settings-panel` gains an SSH section (resto
 
 - README: feature bullet + "SSH hosts" section (reads `~/.ssh/config`; the ControlMaster
   snippet for prompt-free splits; keepalive; WSL).
-- `docs/ARCHITECTURE.md`: SSH section (trusted host list, plain ssh, pending spawns).
-- `docs/GOTCHAS.md`: `#ssh` anchor (remote sessions never set a local cwd; the WSL spawn
+- `docs/architecture/ARCHITECTURE.md`: SSH section (trusted host list, plain ssh, pending spawns).
+- `docs/architecture/GOTCHAS.md`: `#ssh` anchor (remote sessions never set a local cwd; the WSL spawn
   path skips shell integration; one spawn per pane; typed-ahead keys dropped).
-- `docs/ROADMAP.md`: milestone row. `CLAUDE.md`: structure lines + a one-line gotcha.
-- Move `SSH_REMOTES.md` / this plan to `docs/design/` once phase 1 ships; tick phase 1.
+- `docs/plan/done/MINMUX_ROADMAP.md`: milestone row. `CLAUDE.md`: structure lines + a one-line gotcha.
+- Move `SSH_REMOTES.md` / this plan to `docs/architecture/features/` once phase 1 ships; tick phase 1.
 
 - [x] Step 7 done
 

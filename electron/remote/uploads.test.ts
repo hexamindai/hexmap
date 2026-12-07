@@ -109,9 +109,9 @@ describe("uploads for a WSL pane", () => {
   it("any run's image paths become /mnt paths; nothing else changes", () => {
     expect(toWslPath("C:\\Users\\me\\a.png")).toBe("/mnt/c/Users/me/a.png")
     expect(toWslPath("/home/me")).toBeNull()
-    const root = "C:\\Users\\me\\AppData\\Roaming\\minmux\\remote-uploads"
+    const root = "C:\\Users\\me\\AppData\\Roaming\\hexmap\\remote-uploads"
     const name = "0123456789abcdef01234567.png"
-    const wsl = "/mnt/c/Users/me/AppData/Roaming/minmux/remote-uploads"
+    const wsl = "/mnt/c/Users/me/AppData/Roaming/hexmap/remote-uploads"
     expect(
       wslUploads(
         `look ${root}\\2026-11-28-ab12\\${name}, ${root}\\2026-11-20-cd34\\${name} and C:\\other.png`,

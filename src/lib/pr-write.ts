@@ -1,4 +1,4 @@
-// Writing to a PR from the pull requests dialog (docs/design/PR_DASHBOARD.md, step 6): a comment
+// Writing to a PR from the pull requests dialog (docs/architecture/features/PR_DASHBOARD.md, step 6): a comment
 // on its conversation, or a review (approve / request changes). Shared with main; pure.
 import { nodes, obj, prErrorText, str, type PrListsError, type PrRow } from "./pr-dashboard"
 import type { PrEnv } from "./pr-reviewers"

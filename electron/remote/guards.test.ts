@@ -48,8 +48,8 @@ describe("fromOwnPage", () => {
 
 describe("tokenCookie", () => {
   it("reads one cookie", () => {
-    expect(tokenCookie({ cookie: "a=1; minmux_remote=abc=; b=2" }, "minmux_remote")).toBe("abc=")
-    expect(tokenCookie({ cookie: "a=1" }, "minmux_remote")).toBeNull()
-    expect(tokenCookie({}, "minmux_remote")).toBeNull()
+    expect(tokenCookie({ cookie: "a=1; hexmap_remote=abc=; b=2" }, "hexmap_remote")).toBe("abc=")
+    expect(tokenCookie({ cookie: "a=1" }, "hexmap_remote")).toBeNull()
+    expect(tokenCookie({}, "hexmap_remote")).toBeNull()
   })
 })

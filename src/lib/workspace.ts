@@ -36,7 +36,7 @@ interface PersistedSession {
   // An ssh session's verified folder, reopened after a relaunch (integrated hosts only).
   // Older builds ignore it.
   reopen?: ReopenCwd
-  // A remote surface (another minmux's pane). Older builds ignore it and open a local shell.
+  // A remote surface (another hexmap's pane). Older builds ignore it and open a local shell.
   peer?: PeerRef
 }
 

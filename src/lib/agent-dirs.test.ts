@@ -44,7 +44,7 @@ describe("agentWorkDirs", () => {
 
   it("no entry without a pane or a known cwd; memoized per graph", () => {
     const g = graph([
-      { event: "SessionStart", sessionId: "a" }, // outside minmux's panes
+      { event: "SessionStart", sessionId: "a" }, // outside hexmap's panes
       { event: "Stop", sessionId: "b", paneId: "p" }, // root without a cwd yet
     ])
     expect(agentWorkDirs(g)).toEqual({})

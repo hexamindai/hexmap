@@ -305,7 +305,7 @@ describe("TerminalManager — what a dropped connection leaves behind", () => {
     term.buffer.active.type = "alternate"
     exitHandlers[id]!({ code: 255, signal: 0 })
     expect(term.written).toContain("\x1b[?1049l")
-    expect(term.written.indexOf("\x1b[?1049l")).toBeLessThan(term.written.indexOf("[minmux]"))
+    expect(term.written.indexOf("\x1b[?1049l")).toBeLessThan(term.written.indexOf("[hexmap]"))
   })
 
   it("ends a 'running' status (nothing runs in a closed pane)", async () => {
@@ -1102,7 +1102,7 @@ describe("TerminalManager — typing a resume", () => {
     sessionId: "ses_a",
     cwd: "/tmp/p",
     command: "opencode --session ses_a",
-    env: { MINMUX_RESUME_SESSION: "ses_a" },
+    env: { HEXMAP_RESUME_SESSION: "ses_a" },
   }
   /** A restored pane of `shell` whose first prompt types the resume. */
   const typedIn = async (shell: string) => {
@@ -1118,7 +1118,7 @@ describe("TerminalManager — typing a resume", () => {
 
   it("a POSIX shell gets the folder and the env with it", async () => {
     expect(await typedIn("/bin/zsh")).toBe(
-      "\x15cd -- '/tmp/p' && MINMUX_RESUME_SESSION='ses_a' opencode --session ses_a\r",
+      "\x15cd -- '/tmp/p' && HEXMAP_RESUME_SESSION='ses_a' opencode --session ses_a\r",
     )
   })
 
@@ -1412,7 +1412,7 @@ describe("TerminalManager — a parked terminal behind a folder tab", () => {
   })
 })
 
-describe("TerminalManager — a remote surface (another minmux's pane)", () => {
+describe("TerminalManager — a remote surface (another hexmap's pane)", () => {
   it("asks main for that pane, takes its grid instead of fitting, never resizes it", async () => {
     st().newTab(testShell)
     const tab = st().tabs[0]!

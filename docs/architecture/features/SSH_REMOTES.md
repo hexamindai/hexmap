@@ -5,7 +5,7 @@ machine. Split or add a tab from that pane and the new terminal opens on the sam
 Same idea as VS Code's Remote-SSH host list, scoped to terminals.
 
 Status: **phase 1 in review** (PRs #63 → B → C → D on `epic/ssh-remotes`). Revised 2026-09-27: hosts from `~/.ssh/config` only, no automatic connection reuse, keepalive added. Update the checklists in §10 as work lands.
-Once this ships, move the stable parts into `docs/ARCHITECTURE.md` and a ROADMAP milestone.
+Once this ships, move the stable parts into `docs/architecture/ARCHITECTURE.md` and a ROADMAP milestone.
 Companion: [`SESSION_DAEMON.md`](./SESSION_DAEMON.md) (local sessions surviving an app quit).
 
 ---

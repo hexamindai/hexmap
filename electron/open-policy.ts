@@ -1,4 +1,4 @@
-// Which files the OS's default app may open on a click (docs/design/WORKDIR_OBJECTS.md, "Never
+// Which files the OS's default app may open on a click (docs/architecture/features/WORKDIR_OBJECTS.md, "Never
 // execute"). An agent can write any file into a folder, and for some types the default action
 // runs them; so only an allowlist of types each platform opens as data goes through, after
 // symlinks are resolved. Anything else is revealed in the file manager instead. Pure.

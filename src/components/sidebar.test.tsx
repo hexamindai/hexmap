@@ -25,7 +25,7 @@ const showHosts = (hosts: SshHost[]) => {
 }
 
 /** The Remote section's remembered choice: most tests look inside it, so they start it open. */
-const REMOTE_KEY = "minmux.sidebar.remoteOpen"
+const REMOTE_KEY = "hexmap.sidebar.remoteOpen"
 
 beforeEach(() => {
   resetStore()

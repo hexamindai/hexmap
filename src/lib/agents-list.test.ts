@@ -52,7 +52,7 @@ describe("agentsList", () => {
     { event: "SessionStart", sessionId: "b", paneId: "p1", cwd: "/w" },
     { event: "SessionStart", sessionId: "c", paneId: "p2", cwd: "/w" },
     { event: "SessionEnd", sessionId: "c", paneId: "p2" },
-    { event: "SessionStart", sessionId: "x", cwd: "/w" }, // no pane: run outside minmux
+    { event: "SessionStart", sessionId: "x", cwd: "/w" }, // no pane: run outside hexmap
   ])
 
   it("groups by tab, the current one first; running before ended; elsewhere last", () => {

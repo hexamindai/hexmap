@@ -31,16 +31,16 @@ bundle; times are medians on this Mac under Node 22.
 | Temml alone                           | 212 KB   | 59 KB  |
 | KaTeX fonts (20 woff2)                | 296 KB   |        |
 
-| work                                             | time    |
-| ------------------------------------------------ | ------- |
-| load markdown-it                                 | 5.9 ms  |
-| load the KaTeX plugin on top                     | 16.4 ms |
-| first render with math (KaTeX cold)              | 32 ms   |
-| `docs/ARCHITECTURE.md`, 31 KB: markdown-it       | 3.3 ms  |
-| same file: marked                                | 2.9 ms  |
-| every `docs/**/*.md` joined, 412 KB: markdown-it | 28 ms   |
-| same text: marked                                | 26 ms   |
-| 7 KB with 100 formulas: markdown-it + KaTeX      | 9.0 ms  |
+| work                                                    | time    |
+| ------------------------------------------------------- | ------- |
+| load markdown-it                                        | 5.9 ms  |
+| load the KaTeX plugin on top                            | 16.4 ms |
+| first render with math (KaTeX cold)                     | 32 ms   |
+| `docs/architecture/ARCHITECTURE.md`, 31 KB: markdown-it | 3.3 ms  |
+| same file: marked                                       | 2.9 ms  |
+| every `docs/**/*.md` joined, 412 KB: markdown-it        | 28 ms   |
+| same text: marked                                       | 26 ms   |
+| 7 KB with 100 formulas: markdown-it + KaTeX             | 9.0 ms  |
 
 Parsing speed doesn't separate the two parsers. What costs time is loading KaTeX the first time
 and inserting a large document's DOM, so the design is about when things load and how much DOM
@@ -184,7 +184,7 @@ images, an open `<details>`, the scroll position). A whole write happens once, w
 opens. Past 50 KB of HTML, off-screen blocks skip layout (`content-visibility`).
 
 The `MINMUX_PERF=1` harness types into a real shell while a Preview re-renders beside it
-(`docs/PERF.md`): with a 100 KB plan every 200 ms, keystrokes are as fast as with the terminal
+(`docs/architecture/PERF.md`): with a 100 KB plan every 200 ms, keystrokes are as fast as with the terminal
 alone; with a 900 KB one every 2 s, each update costs about 20 ms on the main thread and opening it
 about 110 ms, once.
 

@@ -1,4 +1,4 @@
-// A watched pane's screen in the remote-host worker (docs/design/REMOTE_CONTROL.md, "Terminal
+// A watched pane's screen in the remote-host worker (docs/architecture/features/REMOTE_CONTROL.md, "Terminal
 // view"): a headless xterm fed from main's snapshot, then from the tap's batches in order. Each
 // batch carries the epoch (a reattach drops in-flight bytes: new epoch) and its offset in the pane's
 // output; anything that doesn't follow on exactly asks for a new snapshot. serialize() gives a

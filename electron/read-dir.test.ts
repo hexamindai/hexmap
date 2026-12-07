@@ -8,7 +8,7 @@ const posix = process.platform !== "win32" // symlinks need privileges on Window
 
 let tmp = ""
 beforeAll(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "minmux-readdir-")))
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-readdir-")))
 })
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }))
 afterEach(() => vi.restoreAllMocks())

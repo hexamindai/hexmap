@@ -91,7 +91,7 @@ export function ResumeBanner({ sessionId }: { sessionId: string }) {
           <span>
             Resuming {agent.label} session <b>{label}</b>…{" "}
             {agent.confirmsOnPrompt
-              ? `${agent.label} confirms when you send a message${agent.hookApproval ? " (if minmux's hooks are approved)" : ""}.`
+              ? `${agent.label} confirms when you send a message${agent.hookApproval ? " (if hexmap's hooks are approved)" : ""}.`
               : `${agent.label} hasn't confirmed yet: it may be showing a screen of its own.`}
           </span>
           <span className="resume-actions">{btn("Dismiss", close, false, false)}</span>

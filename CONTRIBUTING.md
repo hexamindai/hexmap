@@ -35,10 +35,10 @@ installed minmux without touching your settings or layout. `make help` lists eve
 ### Before you open the PR
 
 - `make fmt` then `make check` pass (the pre-commit hook runs the same lint).
-- Logic goes in small pure functions with tests next to them; see [docs/TESTING.md](docs/TESTING.md).
+- Logic goes in small pure functions with tests next to them; see [docs/architecture/TESTING.md](docs/architecture/TESTING.md).
 - If you touched terminals, panes, focus, rendering or an agent integration, try it in the app —
   unit tests can't load node-pty or WebGL.
-- Keep work off the terminal hot path (PTY → renderer → xterm). See [docs/PERF.md](docs/PERF.md).
+- Keep work off the terminal hot path (PTY → renderer → xterm). See [docs/architecture/PERF.md](docs/architecture/PERF.md).
 
 ### Conventions
 
@@ -48,7 +48,7 @@ installed minmux without touching your settings or layout. `make help` lists eve
   e.g. `fix(sidebar): keep the branch name when a pane is renamed`.
 
 Design and decisions live in [`docs/`](docs/); start with
-[ARCHITECTURE.md](docs/ARCHITECTURE.md) and [GOTCHAS.md](docs/GOTCHAS.md).
+[ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) and [GOTCHAS.md](docs/architecture/GOTCHAS.md).
 
 ## License
 
