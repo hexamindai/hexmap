@@ -1,0 +1,44 @@
+# PR 1: workspace reskin
+
+Steps 0, 2, 3, 6 and 5 of [PROTOTYPE.md](PROTOTYPE.md), one commit each. Branch
+`feat/workspace-reskin`. Status: prototype works, waiting for the user's test, then review rounds.
+
+## What changed
+
+| Step          | Commit                                | What works                                                                                                                                                                                                                                                                   |
+| ------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 rename      | `refactor!: rename minmux to hexmap…` | hexmap's own ids, dirs, `HEXMAP_*` env vars, hook markers, OpenCode plugin; a hexmap started from a minmux pane drops minmux's vars and plugin; smterm migration removed; docs in `architecture/` and `plan/`                                                                |
+| 2 reskin      | `feat(theme): reskin…`                | default theme `hexmap` (light first, violet-brown `--brand`), Inter for the chrome, Lucide icons behind the old names (`components/icons.tsx`), LobeHub agent icons in their own colours, nested-hexagon app icon, remote control hidden (`lib/features`)                    |
+| 3 map         | `feat(map): …` (two commits)          | the Fleet view is the **Map** tab, always first, can't close; honeycomb of hexagon tiles (name, owner, agents, status in words); open project: a hexagon in the centre, curved links (`softCurve`), agent cards with avatar and a status pill, PR status chips, hexagon dock |
+| 6 new session | `feat(new-session): …`                | dialog from the sidebar **+** and the new-tab menu: project, Claude / Codex / OpenCode / Terminal, open as Chat or Terminal, own git worktree (`<repo>/.hexmap/worktrees/`, excluded via `info/exclude`) or the project folder, branch name, first message                   |
+| 5 chat        | `feat(chat): …`                       | an agent pane shows a **Chat / Terminal** switch; Chat reads the transcript in the history worker (`chat:read`, polled only while on screen), folds runs of reads, sends the composer's text into the agent's terminal (bracketed paste, then Enter)                         |
+
+## How to try it
+
+`make run` (dev build, profile `dev`: its own config and user-data dirs, so it runs beside minmux).
+Start a session from the sidebar **+**; switch Chat / Terminal from the pane header; the **Map**
+tab is the first tab.
+
+## Shortcuts taken (prototype vs final)
+
+| Area                   | Prototype                                                                               | Final                                                                                               | Distance |
+| ---------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------- |
+| Map at launch          | a tab that's always there, not shown first (terminals start only when their tab mounts) | the Map as the window's home, terminals started in the background                                   | M        |
+| Chat feed              | polled every 1.2 s while on screen                                                      | pushed on hook events (the remote-control feed's nudge)                                             | S        |
+| Chat answers           | a waiting agent's question is answered in its terminal ("Answer in the terminal")       | answer cards in the chat (`answers.ts` parsing the TUI dialog), then the policy gate's Allow / Deny | M        |
+| Chat view choice       | in memory, not saved                                                                    | saved with the layout                                                                               | S        |
+| Chat agents            | Claude checked in the real app; Codex and OpenCode readers wired but not tried          | all three checked                                                                                   | S        |
+| OpenCode first message | not passed (the user pastes it)                                                         | its own flag or typed once it's ready                                                               | S        |
+| Worktrees              | created only, local repos (no WSL, no ssh)                                              | list, clean up when merged, setup scripts                                                           | M        |
+| Icons                  | Phosphor names mapped onto Lucide (adapter)                                             | Lucide names in the code                                                                            | S        |
+
+## Risks seen while building
+
+- **Keyboard behind the chat.** The terminal stays mounted under the chat; focus goes to the
+  composer (`focusEntry`), but any other path that focuses the terminal directly would type
+  into the hidden terminal. Watch for it in testing.
+- **Two banners hidden.** The resume banner and agent hints sit between the header and the
+  terminal: the chat covers them while shown.
+- **Transcript formats** change between agent versions: the readers parse best-effort (minmux
+  invariant), and Terminal is always one click away.
+- **Sidebar still groups by tab**: the projects tree is PR 2.
