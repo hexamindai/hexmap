@@ -274,6 +274,7 @@ describe("FleetView: camera, edges, panel", () => {
     await screen.findByRole("button", { name: "Open o/r" })
     // Open session: that pane, the Map left.
     const focus = vi.spyOn(useStore.getState(), "focusSession")
+    useStore.setState({ activeView: "fleet" }) // (Open session leaves the Map: it is on screen)
     const show = vi.spyOn(useStore.getState(), "showTerminals")
     fireEvent.click(screen.getByRole("button", { name: "Open session" }))
     expect(focus).toHaveBeenCalledWith("p2")
