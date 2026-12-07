@@ -7,7 +7,7 @@ import { resetStore, testHost, testShell as shell } from "./test/helpers"
 import { hostShellOption } from "./lib/ssh-hosts-ui"
 import { RIGHT_PANEL_MIN, RIGHT_PANEL_MAX } from "./lib/right-panel"
 import type { ShellOption } from "./types"
-import type { AgentEvent } from "./lib/agent-graph"
+import { useChats } from "./lib/chat-store"
 
 const st = () => useStore.getState()
 
@@ -2146,21 +2146,21 @@ describe("closing a headless chat at work", () => {
     const id = useStore
       .getState()
       .newChatTab({ kind: "chat", agent: "claude", cwd: "/w/shop", title: "Fix it" })!
-    const events: AgentEvent[] = [
-      { agent: "claude", event: "SessionStart", sessionId: "s1", paneId: id },
-    ]
-    if (status !== "idle")
-      events.push({ agent: "claude", event: "UserPromptSubmit", sessionId: "s1", paneId: id })
-    if (status === "waiting")
-      events.push({
-        agent: "claude",
-        event: "PermissionRequest",
-        sessionId: "s1",
-        paneId: id,
-        toolName: "Bash",
-        toolKey: "t1",
-      })
-    useStore.getState().applyAgentEvents(events)
+    // (busy is the chat host's own state: mid-turn, or an ask waiting)
+    useChats.setState((s) => ({
+      chats: {
+        ...s.chats,
+        [id]: {
+          items: [],
+          draft: "",
+          phase: status === "idle" ? "idle" : "working",
+          ask:
+            status === "waiting"
+              ? { id: "t1", kind: "permission", tool: "Bash", summary: "ls", always: true }
+              : null,
+        },
+      },
+    }))
     return { id, tabId: useStore.getState().activeTabId! }
   }
 

@@ -93,3 +93,15 @@ session's scratchpad `agent-protocols/REPORT.md`, summarised below.
     a new session"; after a renderer reload hexmap attaches to every chat main still runs; a new
     question card starts with nothing picked; chat item lists are capped; a failed start's event
     names its agent; a docstring on one line.
+- **Round 2** (2 severe, 7 nits; all fixed but one nit):
+  - Severe: the Agents list still offered to resume a session an open chat holds when no process
+    ran it (after a relaunch, or once it ended). Each chat entry's saved session now maps to the
+    chat (test).
+  - Severe: Open in terminal could start `claude --resume` before the headless process was gone,
+    and ended a working chat without asking. Closing a chat now resolves once its process exits
+    (bounded at 5 s; host test), and Open in terminal asks first while the chat works or waits.
+  - "Busy" (close confirms, Open in terminal) is the chat host's own state, not the hook board.
+  - Fixed: chat tabs can't be dragged; an ask already given up on is denied at once; a chat's
+    header shows its branch; an auth error stays in plain words; the SDK loads with the first
+    chat, not at startup; a docstring in its place.
+  - Left as a follow-up: a closed chat's git entry stays in the store until the app restarts.

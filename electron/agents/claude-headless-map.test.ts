@@ -296,3 +296,24 @@ describe("askFor / decide", () => {
     expect(decide(ask, input, { kind: "allow" })).toMatchObject({ behavior: "deny" })
   })
 })
+
+describe("ClaudeStream: errors in plain words", () => {
+  it("an auth error stays in plain words when the error result follows", () => {
+    const s = new ClaudeStream(PANE, SID)
+    s.sent("hi", "m1")
+    const a = s.take({
+      type: "assistant",
+      uuid: "a",
+      parent_tool_use_id: null,
+      error: "authentication_failed",
+      message: { id: "x", role: "assistant", content: [{ type: "text", text: "Invalid API key" }] },
+    })
+    const r = s.take({
+      type: "result",
+      subtype: "success",
+      is_error: true,
+      result: "Invalid API key",
+    })
+    expect(r.error).toBe(a.error)
+  })
+})

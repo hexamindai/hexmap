@@ -39,7 +39,7 @@ export interface DriverHooks {
 export interface ChatDriver {
   send(text: string): void
   interrupt(): void
-  close(): void
+  close(): void | Promise<void> // resolves once its process is gone
 }
 
 export type DriverFactory = (o: DriverOpts, hooks: DriverHooks) => ChatDriver
@@ -172,11 +172,12 @@ export class ChatHosts {
   }
 
   /** End chat `id`: its asks denied, its agent stopped. */
-  close(id: string): void {
+  /** End chat `id`: resolves once its agent's process is gone (or after a bounded wait). */
+  async close(id: string): Promise<void> {
     const h = this.hosts.get(id)
     if (!h) return
     this.denyAll(id, h)
-    h.driver?.close()
+    const gone = h.driver?.close()
     this.hosts.delete(id)
     this.outbox.delete(id)
     if (!h.ended) {
@@ -185,10 +186,11 @@ export class ChatHosts {
         { agent: h.agent, event: "SessionEnd", sessionId: h.sessionId, paneId: id },
       ])
     }
+    await gone
   }
 
   closeAll(): void {
-    for (const id of [...this.hosts.keys()]) this.close(id)
+    for (const id of [...this.hosts.keys()]) void this.close(id)
     this.flush()
   }
 
@@ -221,7 +223,8 @@ export class ChatHosts {
   }
 
   private waitAnswer(id: string, h: Host, ask: ChatAsk, signal: AbortSignal): Promise<ChatAnswer> {
-    if (h.ended || this.hosts.get(id) !== h) return Promise.resolve(DENY)
+    // (a call already given up on: its card would hold the chat with nothing to answer)
+    if (h.ended || this.hosts.get(id) !== h || signal.aborted) return Promise.resolve(DENY)
     return new Promise<ChatAnswer>((resolve) => {
       const entry = { ask, resolve }
       h.asks.push(entry)

@@ -16,6 +16,12 @@ import { setSessionTitle } from "./session-view-store"
 
 export const useChats = create<{ chats: Record<string, ChatState> }>(() => ({ chats: {} }))
 
+/** Is chat `id` at work: mid-turn, or waiting on the user's answer (its host says, not hooks)? */
+export const chatBusy = (id: string): boolean => {
+  const c = useChats.getState().chats[id]
+  return !!c && (c.phase === "working" || !!c.ask)
+}
+
 // Opened by this renderer (a reload opens again: main attaches to the live host). While the
 // open is under way its updates wait here, then go on top of the host's snapshot.
 const opening = new Map<string, ChatUpdate[]>()
@@ -28,7 +34,6 @@ const put = (id: string, fn: (s: ChatState) => ChatState) =>
     return next === cur && st.chats[id] ? st : { chats: { ...st.chats, [id]: next } }
   })
 
-/** Start (or resume, or attach to) chat `id`'s host; `message`: a new session's first one. */
 /** After a renderer reload: attach to every chat main still runs (never starts one). */
 export async function attachLiveChats(objects: Record<string, unknown>): Promise<void> {
   const ids = await ipc.chatLive().catch(() => [] as string[])
@@ -38,6 +43,7 @@ export async function attachLiveChats(objects: Record<string, unknown>): Promise
   }
 }
 
+/** Start (or resume, or attach to) chat `id`'s host; `message`: a new session's first one. */
 export function openChat(id: string, entry: ChatEntry, message?: string): void {
   if (opened.has(id) || opening.has(id)) return
   opening.set(id, [])

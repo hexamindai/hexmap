@@ -34,6 +34,7 @@ export class ClaudeStream {
   private lineNo = 0
   private tools = new Map<string, string>() // tool_use id → its tool's name
   private stopping = false // an interrupt was asked: the turn's end reads "Stopped"
+  private said = "" // this turn's error, in plain words (an auth or a rate limit)
   private queued = 0 // messages sent whose turn hasn't ended (one sent mid-turn runs next)
 
   constructor(
@@ -169,7 +170,7 @@ export class ClaudeStream {
       out.draft = ""
     }
     const err = str(m.error)
-    if (err) out.error = errorWords(err)
+    if (err) out.error = this.said = errorWords(err)
     return out
   }
 
@@ -215,8 +216,12 @@ export class ClaudeStream {
       out.items = this.log.takeChanged()
     } else if (m.is_error === true || (str(m.subtype) && m.subtype !== "success")) {
       const errors = Array.isArray(m.errors) ? m.errors.filter((e) => typeof e === "string") : []
-      out.error = (text || errors.join("\n") || `Claude stopped: ${str(m.subtype)}`).slice(0, 500)
+      // (the reply's own error said it plainly: the result's raw text doesn't replace it)
+      out.error =
+        this.said ||
+        (text || errors.join("\n") || `Claude stopped: ${str(m.subtype)}`).slice(0, 500)
     }
+    this.said = "" // (the turn is over)
     return out
   }
 }

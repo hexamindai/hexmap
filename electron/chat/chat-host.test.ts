@@ -22,7 +22,9 @@ function fake() {
     return {
       send: (t) => d.sent.push(t),
       interrupt: () => d.stopped++,
-      close: () => (d.closed = true),
+      close: () => {
+        d.closed = true
+      },
     }
   }
   return { made, factory }
@@ -182,5 +184,56 @@ describe("ChatHosts", () => {
       "UserPromptSubmit",
       "PermissionRequest",
     ])
+  })
+})
+
+describe("ChatHosts.close", () => {
+  it("resolves once the driver's process is gone", async () => {
+    let gone: () => void = () => {}
+    const hosts = new ChatHosts({
+      drivers: {
+        claude: () => ({
+          send: () => {},
+          interrupt: () => {},
+          close: () => new Promise<void>((ok) => (gone = ok)),
+        }),
+      },
+      executable: async () => "/bin/claude",
+      emit: () => {},
+      newId: () => "s1",
+    } as never)
+    await hosts.open({ id: "chat-1", agent: "claude", cwd: "/w" } as never)
+    let closed = false
+    const p = hosts.close("chat-1").then(() => (closed = true))
+    await Promise.resolve()
+    expect(closed).toBe(false)
+    gone()
+    await p
+    expect(closed).toBe(true)
+  })
+})
+
+describe("ChatHosts: an ask already given up on", () => {
+  it("is denied at once and never holds the chat", async () => {
+    let hooks: DriverHooks | null = null
+    const updates: ChatUpdate[] = []
+    const hosts = new ChatHosts({
+      drivers: {
+        claude: (_o: DriverOpts, h: DriverHooks): ChatDriver => {
+          hooks = h
+          return { send: () => {}, interrupt: () => {}, close: () => {} }
+        },
+      },
+      executable: async () => "/bin/claude",
+      emit: (u: ChatUpdate[]) => updates.push(...u),
+      newId: () => "s1",
+    } as never)
+    await hosts.open({ id: "chat-1", agent: "claude", cwd: "/w" } as never)
+    const gone = new AbortController()
+    gone.abort()
+    const ask: ChatAsk = { id: "t1", kind: "permission", tool: "Bash", summary: "ls", always: true }
+    await expect(hooks!.ask(ask, gone.signal)).resolves.toMatchObject({ kind: "deny" })
+    hosts.flush()
+    expect(updates.some((u) => u.ask?.id === "t1")).toBe(false)
   })
 })

@@ -1846,8 +1846,9 @@ function registerIpc() {
   // A reloaded renderer: the chats still running here (it attaches to each, so a background one
   // waiting on an ask shows on the Map and in the sidebar again).
   ipcMain.handle("chat:live", () => chatHosts.liveIds())
-  ipcMain.handle("chat:close", (_e, id: unknown) => {
-    if (typeof id === "string") chatHosts.close(id)
+  // (answers once the agent's process is gone: Open in terminal resumes the session only then)
+  ipcMain.handle("chat:close", async (_e, id: unknown) => {
+    if (typeof id === "string") await chatHosts.close(id)
   })
   // Where New session's worktrees go (configDir: the renderer never spells "hexmap" paths).
   ipcMain.handle("git:worktrees-dir", async () => {

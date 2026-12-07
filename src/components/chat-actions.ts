@@ -5,9 +5,10 @@ import { ipc } from "../lib/ipc"
 import { resolveDefaultShell } from "../lib/shells"
 import { resumeLine } from "../lib/new-session"
 import type { ChatEntry } from "../lib/folder-entries"
-import { closeChat, openChat, useChats } from "../lib/chat-store"
+import { chatBusy, closeChat, openChat, useChats } from "../lib/chat-store"
 import { setSessionTitle } from "../lib/session-view-store"
 import { TerminalManager } from "../terminal/terminal-manager"
+import { agentInfo } from "../lib/agent-kinds"
 
 /** A new chat session in a tab of its own, its first message sent: its entry id. */
 export function startChat(entry: ChatEntry, message: string): string {
@@ -37,7 +38,15 @@ export async function openChatInTerminal(tabId: string, id: string): Promise<str
   const agent = (await ipc.agentsInstalled().catch(() => [])).find((a) => a.kind === e.agent)
   const line = agent && resumeLine(agent, sid)
   if (!line) return "Its agent isn't installed on this computer."
-  await closeChat(id)
+  // (at work or waiting on you: ending it here stops that, so ask first, as closing does)
+  if (
+    chatBusy(id) &&
+    !window.confirm(
+      `${agentInfo(e.agent).label} is still working in this chat. Continue it in a terminal? Its current turn stops.`,
+    )
+  )
+    return ""
+  await closeChat(id) // (once its process is gone: the terminal's resume never writes beside it)
   useStore.getState().newTab(shell, e.cwd)
   const { tabs, activeTabId } = useStore.getState()
   const term = tabs.find((t) => t.id === activeTabId)?.activeSessionId

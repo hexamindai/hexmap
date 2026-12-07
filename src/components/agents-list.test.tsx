@@ -99,6 +99,22 @@ describe("AgentsList", () => {
     expect(ipc.resumeOne).not.toHaveBeenCalled()
   })
 
+  it("a chat entry holding a session with no process now (after a relaunch): goes to it", async () => {
+    const chat = useStore.getState().newChatTab({
+      kind: "chat",
+      agent: "codex",
+      cwd: "/w/other",
+      title: "fix",
+      sessionId: PAST,
+    })
+    const focus = vi.fn()
+    useStore.setState({ focusSession: focus })
+    render(<AgentsList />)
+    fireEvent.click(await screen.findByText("fix the quit drain"))
+    expect(focus).toHaveBeenCalledWith(chat)
+    expect(ipc.resumeOne).not.toHaveBeenCalled()
+  })
+
   it("another session: asks main for its plan and resumes it in a split", async () => {
     const plan: ResumePlan = {
       status: "resume",

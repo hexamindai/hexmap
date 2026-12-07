@@ -44,6 +44,7 @@ import {
   type ObjectEntry,
 } from "./lib/folder-entries"
 import { chatId, isChatEntry, isTerminalEntry } from "./lib/entries"
+import { chatBusy } from "./lib/chat-store"
 import { inheritShell, resolveDefaultShell } from "./lib/shells"
 import { hostShellOption, sameHosts } from "./lib/ssh-hosts-ui"
 import { pushRecent, toggleHidden, togglePinned } from "./lib/ssh-host-list"
@@ -69,7 +70,6 @@ import {
   emptyGraph,
   dropPaneSessions,
   agentByPane,
-  paneLeads,
   type AgentKind,
 } from "./lib/agent-graph"
 import {
@@ -396,13 +396,11 @@ const closing =
   }
 
 /** Chat entries whose agent is mid-turn or waiting on you: closing ends that work. */
+// (the chat's own host state, not the hook board: it knows a turn or an ask exactly)
 function busyChats(state: AppState, entryIds: string[]): TerminalState[] {
-  const leads = paneLeads(state.agents)
   return entryIds.flatMap((id) => {
-    const n = isChatEntry(id) ? leads[id] : undefined
-    return n && (n.status === "working" || n.status === "waiting")
-      ? [{ id, running: true, agent: n.agent }]
-      : []
+    const o = isChatEntry(id) ? state.objects[id] : undefined
+    return o?.kind === "chat" && chatBusy(id) ? [{ id, running: true, agent: o.agent }] : []
   })
 }
 

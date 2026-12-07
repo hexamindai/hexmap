@@ -57,7 +57,7 @@ import { FileView } from "./file-view"
 import { ContextMenu } from "./context-menu"
 import { focusEntry, isFocusedEntry } from "./refocus-terminal"
 import { UnsavedMark } from "./unsaved-mark"
-import { isTerminalEntry } from "../lib/entries"
+import { isChatEntry, isTerminalEntry } from "../lib/entries"
 import { folderChoices, type FolderChoice } from "../lib/folder-entries"
 import { agentWorkDirs } from "../lib/agent-dirs"
 import { baseName } from "../lib/file-tree"
@@ -127,8 +127,10 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   // An agent in the shown terminal: it reads as a chat unless switched to its terminal.
   const activeAgent = (agentFlags[pane.entryIds.indexOf(activeId)] || "") as AgentKind | ""
   // The session header (one terminal in the pane): its name, agent, project and branch.
-  const branch = useStore((s) => (isTerm ? s.paneGit[activeId]?.branch : undefined))
-  const gitRoot = useStore((s) => (isTerm ? s.paneGit[activeId]?.root : undefined))
+  // (a chat entry is polled for git too: its branch shows like a terminal's)
+  const gitToo = isTerm || isChatEntry(activeId)
+  const branch = useStore((s) => (gitToo ? s.paneGit[activeId]?.branch : undefined))
+  const gitRoot = useStore((s) => (gitToo ? s.paneGit[activeId]?.root : undefined))
   const worktrees = useNewSession((s) => s.worktrees)
   const leadSession = useStore((s) => paneLeads(s.agents)[activeId]?.sessionId)
   const firstMessage = useSessionView((v) =>
@@ -559,7 +561,8 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                 style={{ "--title-ch": [...label].length } as React.CSSProperties}
                 onDoubleClick={() => objAt(i).peek && useStore.getState().keepEntry(id)}
                 // Drag a surface to another pane's edge (split), centre (join) or strip slot.
-                draggable
+                // (a chat entry stays where it is: moving its session between panes is to come)
+                draggable={!isChatEntry(id)}
                 onDragStart={(e) => {
                   e.dataTransfer.effectAllowed = "move"
                   e.dataTransfer.setData(SURFACE_DRAG_TYPE, id)

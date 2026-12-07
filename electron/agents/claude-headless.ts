@@ -4,7 +4,8 @@
 // owns the wire. Everything Claude-specific about a chat session lives here.
 
 import path from "node:path"
-import { query, type CanUseTool, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
+// (the SDK, ~1.5 MB, loads with the first chat: never at startup)
+import type { CanUseTool, Query, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
 import { claudeProjectDirName } from "../../src/lib/claude-project"
 import type { ChatItem } from "../../src/lib/remote-chat"
 import type { ChatDriver, DriverHooks, DriverOpts } from "../chat/chat-host"
@@ -64,7 +65,7 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
   const abort = new AbortController()
   let stderr = ""
   let closed = false
-  let q: ReturnType<typeof query> | null = null
+  let q: Query | null = null
 
   const canUseTool: CanUseTool = async (toolName, input, opts) => {
     const ask = askFor(toolName, input, opts.toolUseID, {
@@ -85,6 +86,7 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
       for (const it of past) stream.log.upsert(it)
       hooks.out({ items: stream.log.takeChanged(), reset: true })
     }
+    const { query } = await import("@anthropic-ai/claude-agent-sdk")
     q = query({
       prompt: inbox,
       options: {
@@ -118,7 +120,7 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
     } as SDKUserMessage)
   }
 
-  void run().then(
+  const done = run().then(
     () => hooks.ended(stream.end()),
     (err: unknown) => {
       if (closed) return hooks.ended(stream.end())
@@ -134,8 +136,10 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
       stream.interrupting()
       void q?.interrupt().catch(() => {})
     },
+    // (resolves once the query is over and its process gone, at most CLOSE_WAIT_MS: a session's
+    // next process, a terminal's `claude --resume`, must never write beside this one)
     close: () => {
-      if (closed) return
+      if (closed) return closeWait(done)
       closed = true
       inbox.close()
       try {
@@ -144,6 +148,19 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
         // already over
       }
       abort.abort()
+      return closeWait(done)
     },
   }
 }
+
+const CLOSE_WAIT_MS = 5000
+
+/** `done`, or CLOSE_WAIT_MS, whichever comes first. */
+const closeWait = (done: Promise<unknown>): Promise<void> =>
+  Promise.race([
+    done.then(
+      () => {},
+      () => {},
+    ),
+    new Promise<void>((ok) => setTimeout(ok, CLOSE_WAIT_MS)),
+  ])

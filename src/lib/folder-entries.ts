@@ -144,3 +144,11 @@ export function chatSessions(
   chatMemo.set(objects, out)
   return out
 }
+
+/** Each open chat entry's saved session as `agent:sessionId` → entry id, flat (a selector's). */
+export function chatEntryPairs(objects: Record<string, ObjectEntry>): string[] {
+  const out: string[] = []
+  for (const [id, o] of Object.entries(objects))
+    if (o.kind === "chat" && o.sessionId) out.push(`${o.agent}:${o.sessionId}`, id)
+  return out
+}
