@@ -1,4 +1,4 @@
-// Reading past agent sessions off disk (docs/design/AGENT_SESSIONS.md): only a transcript's head
+// Reading past agent sessions off disk (docs/architecture/features/AGENT_SESSIONS.md): only a transcript's head
 // and tail (a Claude transcript can be 200 MB), each file at most once per change, a few at a time.
 
 import fs from "node:fs"

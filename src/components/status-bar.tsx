@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { HardDrives, Bell, GitBranch, DeviceMobile } from "@phosphor-icons/react"
+import { HardDrives, Bell, GitBranch, DeviceMobile } from "./icons"
 import { focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { applyUpdateResult, type UpdateStatus } from "../lib/version"
@@ -101,8 +101,8 @@ export function StatusBar() {
             <span className="dot accent pulse" />v{update.latest}
           </button>
         ) : (
-          <span className="sb-version status-faint" title={`minmux v${version}`}>
-            minmux {version}
+          <span className="sb-version status-faint" title={`hexmap v${version}`}>
+            hexmap {version}
           </span>
         ))}
     </div>

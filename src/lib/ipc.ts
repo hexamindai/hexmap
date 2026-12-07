@@ -1,3 +1,4 @@
+import type { ChatItem } from "./remote-chat"
 import type { FileData, FileStamp, SaveResult } from "./file-tab"
 import type { Permission, RemotePanes } from "./remote-protocol"
 import type { MachineView } from "./remote-machines"
@@ -31,7 +32,7 @@ import type { EditorInfo } from "./file-actions"
 import type { PreviewData } from "./file-preview"
 import type { UpdateStatus } from "./version"
 
-// The typed surface the preload exposes on window.minmux. Every renderer→main
+// The typed surface the preload exposes on window.hexmap. Every renderer→main
 // call goes through this one seam (keeps components portable + is the insulation
 // point for a future out-of-process session daemon — see ARCHITECTURE Appendix A).
 export type { SpawnOpts } from "../types"
@@ -61,7 +62,7 @@ export interface Ipc {
   peerDrive: (id: string, cols: number, rows: number) => void
   peerUndrive: (id: string) => void // no longer in use: not asked again on a reconnect
   ptyTakeBack: (id: string) => void // typed here: the size another machine set ends
-  // Machines: the user's other minmux on the tailnet (listed while the sidebar shows them).
+  // Machines: the user's other hexmap on the tailnet (listed while the sidebar shows them).
   machinesList: (on: boolean) => void
   machinesPair: (key: string) => void
   machinesForget: (key: string) => void
@@ -189,6 +190,26 @@ export interface Ipc {
   onFullScreenChange: (cb: (full: boolean) => void) => () => void
   platformInfo: () => Promise<PlatformInfo>
   gitStatus: (cwd: string, wsl?: WslContext) => Promise<GitStatus>
+  chatRelease: (pane: string) => void // a chat view closed: the worker drops its reader
+  worktreesDir: () => Promise<string> // where New session's worktrees go (configDir-based)
+  mainRepo: (dir: string) => Promise<string | null> // a hexmap worktree's project (else null)
+  // the desktop chat view: a pane's lead conversation (its newest items), or null (no agent)
+  // (known: what the view has; the answer is "unchanged" when nothing moved since)
+  chatRead: (
+    pane: string,
+    known?: { key: string; rev: number },
+  ) => Promise<
+    | { key: string; rev: number; items: ChatItem[]; more: boolean }
+    | { key: string; rev: number; unchanged: true }
+    | { unavailable: "error" }
+    | null
+  >
+  // a new session's own git worktree of `root` on a new `branch` (New session dialog)
+  worktreeAdd: (
+    root: string,
+    branch: string,
+    unique?: boolean, // a suggested name: the next free one when it's taken
+  ) => Promise<{ ok: true; path: string; branch: string } | { ok: false; error: string }>
   paneGitInfo: (reqs: PaneGitRequest[]) => Promise<Record<string, PaneGitInfo>> // sidebar PRs
   prLists: (req: PrListsRequest) => Promise<PrListsResult> // the pull requests dialog
   prAccounts: (wsl?: WslContext) => Promise<GhAccount[]> // gh's accounts (slow: a network check)
@@ -261,8 +282,8 @@ export interface DiffLine {
 
 declare global {
   interface Window {
-    minmux: Ipc
+    hexmap: Ipc
   }
 }
 
-export const ipc: Ipc = window.minmux
+export const ipc: Ipc = window.hexmap

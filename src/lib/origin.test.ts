@@ -27,7 +27,7 @@ const tab = (id: string, entry: string): Tab => ({
 })
 
 describe("origin", () => {
-  it("names where a terminal runs: here, an ssh host, another minmux", () => {
+  it("names where a terminal runs: here, an ssh host, another hexmap", () => {
     expect(sessionOrigin(sessions.l!)).toBe(LOCAL)
     expect(sessionOrigin(sessions.h!)).toBe("ssh:prod")
     expect(sessionOrigin(sessions.p!)).toBe("peer:mini:7420")

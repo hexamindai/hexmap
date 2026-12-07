@@ -86,14 +86,14 @@ describe("parseSettings", () => {
 
   it("theme is a family: a legacy name maps, an unknown one falls back", () => {
     expect(mergeSettings({ theme: "minimal-dark" }).theme).toBe("minimal")
-    expect(mergeSettings({ theme: "solarized" }).theme).toBe("minimal")
+    expect(mergeSettings({ theme: "solarized" }).theme).toBe("hexmap")
   })
 
-  it("appearance accepts dark/light/system and defaults to dark", () => {
-    expect(defaultSettings.appearance).toBe("dark")
-    expect(mergeSettings({ appearance: "light" }).appearance).toBe("light")
+  it("appearance accepts dark/light/system and defaults to light", () => {
+    expect(defaultSettings.appearance).toBe("light")
+    expect(mergeSettings({ appearance: "dark" }).appearance).toBe("dark")
     expect(mergeSettings({ appearance: "system" }).appearance).toBe("system")
-    expect(mergeSettings({ appearance: "sepia" }).appearance).toBe("dark")
+    expect(mergeSettings({ appearance: "sepia" }).appearance).toBe("light")
   })
 
   it("a variant name selects its family and scheme (explicit appearance wins)", () => {

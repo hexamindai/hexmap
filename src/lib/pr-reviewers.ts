@@ -1,4 +1,4 @@
-// The pull requests dialog's reviewer picker (docs/design/PR_DASHBOARD.md, step 3): who can
+// The pull requests dialog's reviewer picker (docs/architecture/features/PR_DASHBOARD.md, step 3): who can
 // review a PR (GitHub's suggestions, the repo's assignable people, the org's teams), and adding
 // or removing a request. Shared with main; parsing never throws (gh's JSON is an outside format).
 import { nodes, obj, str, type PrListsError, type PrRow } from "./pr-dashboard"

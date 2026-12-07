@@ -1,11 +1,12 @@
-// The Fleet tab's view (docs/design/FLEET_GRAPH.md, "The graph"): the repos with a live agent
+// The Fleet tab's view (docs/architecture/features/FLEET_GRAPH.md, "The graph"): the repos with a live agent
 // session on a ring; one opened as a radial tree (PRs, their agents, sub-agents) with the others
 // docked in a strip, and a side panel for the selection. Cards are DOM, placed in world
 // coordinates (lib/fleet-layout) on one layer; a camera (the world point in the middle) pans it
 // with a transform: no native scrolling. The edges are one viewport-sized 2D canvas under the
 // cards. The open repo turns slowly while the mouse is still (lib/fleet-motion).
+import { HexRings } from "./hex-rings"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { Graph, Minus, Plus, PushPinSlash } from "@phosphor-icons/react"
+import { Graph, Minus, Plus, PushPinSlash } from "./icons"
 import { useStore, activeTheme } from "../store"
 import { useFleetModel } from "./use-fleet-data"
 import {
@@ -17,6 +18,7 @@ import {
   cubicAt,
   edgeEnd,
   linkCurve,
+  softCurve,
   type Camera,
   type FleetNode,
 } from "../lib/fleet-layout"
@@ -334,11 +336,11 @@ export function FleetView() {
         if (!p) continue
         const stack = n.kind === "pr" && p.kind === "pr"
         // (a link, or a stack's edge, curves round the centre: across the graph, a line would
-        // cut through the root)
+        // cut through the root; every other edge is a gentle arc, hexmap's links never run straight)
         edges.push({
           n,
           p,
-          ...(to !== n.parent || stack ? { c: linkCurve(n, p) } : {}),
+          c: to !== n.parent || stack ? linkCurve(n, p) : softCurve(n, p),
           ...(stack ? { arrow: true } : {}),
         })
       }
@@ -938,7 +940,12 @@ export function FleetView() {
                 title={`Open ${r.label}`}
               >
                 <span className="fleet-dock-dot">
-                  {(r.label.split("/").pop() ?? r.label).charAt(0).toUpperCase()}
+                  <HexRings
+                    status={r.counts.waiting ? "waiting" : r.counts.working ? "working" : "idle"}
+                    w={26}
+                    h={30}
+                  />
+                  <span>{(r.label.split("/").pop() ?? r.label).charAt(0).toUpperCase()}</span>
                 </span>
                 <span className="fleet-dock-name">{r.label}</span>
                 <RepoCounts repo={r} />

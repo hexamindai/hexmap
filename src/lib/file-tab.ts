@@ -1,4 +1,4 @@
-// A file tab (docs/design/WORKDIR_OBJECTS.md, step 3a): what it reads, and which files open in
+// A file tab (docs/architecture/features/WORKDIR_OBJECTS.md, step 3a): what it reads, and which files open in
 // one at all (the rest go to the editor or the OS app). Pure.
 import type { PreviewData } from "./file-preview"
 
@@ -39,7 +39,7 @@ export type FileData =
 
 // `changed`: its bytes aren't the editor's base any more. `unknown`: the write hung, lost its
 // worker or failed part way, so it may have landed (re-read to know). `missing`: no file there.
-/** What saving an edited file gives (docs/design/FILE_EDITING.md, "Saving"). */
+/** What saving an edited file gives (docs/architecture/features/FILE_EDITING.md, "Saving"). */
 export type SaveResult =
   | { kind: "saved"; stamp: FileStamp; hash: string }
   | { kind: "changed" }
@@ -75,7 +75,7 @@ const ext = (p: string) => {
   return i > 0 ? name.slice(i + 1).toLowerCase() : ""
 }
 
-/** The image type of a file minmux shows as a picture, if it is one. */
+/** The image type of a file hexmap shows as a picture, if it is one. */
 export const imageMime = (p: string): string | undefined => IMAGES[ext(p)]
 
 /** Opens in a file tab: text (sniffed when read) or an image; not a known document or binary. */

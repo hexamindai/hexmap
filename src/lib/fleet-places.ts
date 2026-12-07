@@ -1,4 +1,4 @@
-// Where each agent session works, for the fleet graph (docs/design/FLEET_GRAPH.md, "Data"): a
+// Where each agent session works, for the fleet graph (docs/architecture/features/FLEET_GRAPH.md, "Data"): a
 // ledger kept per session, one slot per checkout the sidebar looks up (`edits`, `in`, `from`).
 // A slot changes only when its lookup has answered for the session's current folder; while an
 // answer is on the way the slot keeps what it had, so the graph never shows a half-answered

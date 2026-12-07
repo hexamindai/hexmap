@@ -1,4 +1,4 @@
-import { X } from "@phosphor-icons/react"
+import { X } from "./icons"
 import { useStore } from "../store"
 import { openSettingsFile, settingsPath } from "../settings/io"
 import { mergeSettings } from "../settings/schema"
@@ -7,6 +7,7 @@ import { useEffect, useState } from "react"
 import { ThemePicker } from "./theme-picker"
 import { agentInfo, agentsOn } from "../lib/agent-kinds"
 import { RemoteSettings } from "./remote-settings"
+import { REMOTE_CONTROL } from "../lib/features"
 
 export function SettingsPanel() {
   const settings = useStore((s) => s.settings)
@@ -208,7 +209,7 @@ export function SettingsPanel() {
         </label>
 
         <label className="settings-row">
-          <span title="Runs minmux's prompt hooks on the host, so splits, reconnects and relaunches open in the same folder and status is exact. Nothing is installed there.">
+          <span title="Runs hexmap's prompt hooks on the host, so splits, reconnects and relaunches open in the same folder and status is exact. Nothing is installed there.">
             Shell integration
           </span>
           <select
@@ -248,7 +249,7 @@ export function SettingsPanel() {
           />
         </label>
 
-        <RemoteSettings />
+        {REMOTE_CONTROL && <RemoteSettings />}
 
         <div className="settings-footer">
           <button className="btn" onClick={() => void openSettingsFile(settings)}>

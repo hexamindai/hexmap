@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowCounterClockwise, Check, GitBranch, XCircle } from "@phosphor-icons/react"
+import { ArrowCounterClockwise, Check, GitBranch, XCircle } from "./icons"
 import { chipTone, statusParts, type PrRow } from "../lib/pr-dashboard"
 import type { PrEnv } from "../lib/pr-reviewers"
 import {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowCounterClockwise, X } from "@phosphor-icons/react"
+import { ArrowCounterClockwise, X } from "./icons"
 import type { PrRow } from "../lib/pr-dashboard"
 import {
   branchError,

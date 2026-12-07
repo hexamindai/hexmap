@@ -1,4 +1,4 @@
-// The pull requests dialog (docs/design/PR_DASHBOARD.md): the GraphQL query, its answer parsed
+// The pull requests dialog (docs/architecture/features/PR_DASHBOARD.md): the GraphQL query, its answer parsed
 // into rows with their status, and pure helpers for the dialog. Shared with main (the query
 // and parser run there); parsing never throws — gh's JSON is an outside format.
 

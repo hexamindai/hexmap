@@ -1,5 +1,12 @@
 import { create, type StateCreator } from "zustand"
-import { leavingView, withView, withoutView, type ViewKind } from "./lib/view-tabs"
+import {
+  HOME_VIEWS,
+  leavingView,
+  withHome,
+  withView,
+  withoutView,
+  type ViewKind,
+} from "./lib/view-tabs"
 import { moveTo } from "./lib/tab-order"
 import { moveTerminal as moveTerminalPure, type GroupDrop } from "./lib/group-move"
 import { fits, fitsTab, sessionOrigin, shellOrigin } from "./lib/origin"
@@ -254,7 +261,7 @@ export interface AppState {
   paneWork: Record<string, PaneWork> // per terminal: the folders its agent worked in (`edits`)
   dirRoots: Record<string, DirRoot> // folder → its checkout root, from lookups (all panes)
   resume: Record<string, ResumeState> // per terminal: agent-session resume banner
-  // per terminal: the "approve minmux's hooks" hint for the agent launched there (Codex)
+  // per terminal: the "approve hexmap's hooks" hint for the agent launched there (Codex)
   agentHint: Record<string, { kind: AgentKind; dismissals: number }>
 
   setHome: (home: string) => void
@@ -322,7 +329,7 @@ export interface AppState {
   setRemotePhase: (sessionId: string, phase: RemotePhase, detail?: string) => void
   restoreWorkspace: (ws: WorkspaceState, livePtys?: string[]) => void
   setRightPanelWidth: (px: number, maxAvail?: number) => void
-  newTab: (shell: ShellOption) => void
+  newTab: (shell: ShellOption, cwd?: string) => void // cwd: a local folder (New session)
   splitWith: (direction: "row" | "column", shell: ShellOption) => void // a new tab if none
   closeTab: (tabId: string) => void
   moveTab: (tabId: string, insertAt: number) => void // reorder (drag & drop; lands before insertAt)
@@ -337,7 +344,7 @@ export interface AppState {
   openFolderInSplit: (cwd: string, paneId?: string, host?: boolean) => void
   splitPaneAt: (paneId: string, cwd: string) => void // split beside that pane (its shell); not "seen"
   newSurface: (fallback?: ShellOption) => void // new terminal tab in the focused pane
-  // Another minmux's pane as a terminal tab in the focused pane (or the one already showing it).
+  // Another hexmap's pane as a terminal tab in the focused pane (or the one already showing it).
   openPeer: (peer: PeerRef, title: string) => void
   closeSurface: (tabId: string, sessionId: string) => void // one terminal; last one closes the pane
   closePane: (tabId: string, paneId: string) => void // the pane with all its terminals
@@ -577,7 +584,7 @@ function withoutTab(state: AppState, tabId: string): Pick<AppState, "tabs" | "ac
   return { tabs, activeTabId }
 }
 
-const RECENT_KEY = "minmux.ssh.recent"
+const RECENT_KEY = "hexmap.ssh.recent"
 
 // Recent hosts are a convenience: storage can be missing or throw (private mode, tests).
 function readRecent(): string[] {
@@ -673,7 +680,7 @@ export const useStore = create<AppState>()(
     sessions: {},
     tabs: [],
     activeTabId: null,
-    views: [],
+    views: withHome([]),
     activeView: null,
     shells: [],
     sshHosts: [],
@@ -1109,7 +1116,7 @@ export const useStore = create<AppState>()(
         tabs: ws.tabs,
         activeTabId: ws.activeTabId,
         // View tabs come back, never shown: the context tab must mount for its terminals to start.
-        views: ws.views ?? [],
+        views: withHome(ws.views ?? []),
         activeView: null,
         objects: ws.objects ?? {},
         folderViews: ws.folderViews ?? {},
@@ -1117,9 +1124,9 @@ export const useStore = create<AppState>()(
       }),
     setRightPanelWidth: (px, maxAvail) => set({ rightPanelWidth: clampPanelWidth(px, maxAvail) }),
 
-    newTab: (shell) =>
+    newTab: (shell, cwd) =>
       set((state) => {
-        const session = makeSession(shell, focusedCwd(state))
+        const session = makeSession(shell, cwd && !shell.remote ? cwd : focusedCwd(state))
         // Title unpinned: the display derives from the focused pane's live title.
         const tab: Tab = makeTab(newId(), "", makeLeaf(newId(), session.id), session.id)
         return {
@@ -1169,6 +1176,7 @@ export const useStore = create<AppState>()(
       ),
 
     closeView: (kind) => {
+      if (HOME_VIEWS.includes(kind)) return // the Map is home: always there
       const shown = get().activeView === kind
       set((state) => {
         const views = withoutView(state.views, kind)
@@ -1205,7 +1213,7 @@ export const useStore = create<AppState>()(
         // Inherit the source pane's shell + cwd (WSL → WSL), not the list's first entry.
         const src = state.sessions[tab.activeSessionId]
         // A focused folder: a terminal in that folder (newTerminalSource).
-        // (another minmux's pane focused: nothing starts over there, so a local terminal opens
+        // (another hexmap's pane focused: nothing starts over there, so a local terminal opens
         // in a tab of its own: addTerminal)
         const from = newTerminalSource(state, tab, fallback)
         if (!from) return {}
@@ -1372,7 +1380,7 @@ export const useStore = create<AppState>()(
       const tab = get().tabs.find((t) => t.id === tabId)
       const pane = tab && findPaneById(tab.root, paneId)
       if (!pane) return
-      // Another minmux's panes are views here, like folders: closing one only stops showing it
+      // Another hexmap's panes are views here, like folders: closing one only stops showing it
       // (it keeps running on its machine), so nothing to warn about.
       const ids = paneSessionIds(pane).filter((id) => !get().sessions[id]?.peer)
       // Its only entry an unsaved file: that file's own question (Save / Don't save / Cancel).
@@ -1413,7 +1421,7 @@ export const useStore = create<AppState>()(
           return get().requestCloseEntry(tabId, only)
       }
       const title = tabTitle(tab, s.sessions, s.home)
-      // Processes that closing stops: never another minmux's panes (they keep running there).
+      // Processes that closing stops: never another hexmap's panes (they keep running there).
       const ids = allSessionIds(tab.root).filter((id) => !s.sessions[id]?.peer)
       const unsaved = unsavedCloseConfirm(tabId, unsavedNames(allEntryIds(tab.root)), ids.length)
       if (unsaved) return set({ closeConfirm: unsaved })
@@ -1425,7 +1433,7 @@ export const useStore = create<AppState>()(
     requestCloseTerminal: (tabId, sessionId) => {
       const s = get()
       const session = s.sessions[sessionId]
-      // Another minmux's pane: closing only stops showing it here (it keeps running there).
+      // Another hexmap's pane: closing only stops showing it here (it keeps running there).
       if (session?.peer) return s.closeSurface(tabId, sessionId)
       const [t] = terminalStates(s, [sessionId])
       if (!session || !t) return

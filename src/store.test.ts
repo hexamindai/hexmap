@@ -1826,7 +1826,7 @@ describe("store — folder entries", () => {
   })
 })
 
-describe("store — view tabs (docs/design/FLEET_GRAPH.md)", () => {
+describe("store — view tabs (docs/architecture/features/FLEET_GRAPH.md)", () => {
   beforeEach(resetStore)
 
   const twoTabs = () => {
@@ -1897,13 +1897,13 @@ describe("store — view tabs (docs/design/FLEET_GRAPH.md)", () => {
     expect(st().activeTabId).toBe(firstTab().id)
   })
 
-  it("closeView removes the tab and shows the context tab again", () => {
-    const { b } = twoTabs()
+  it("the Map (fleet) is home: always in the bar, closeView leaves it there", () => {
+    twoTabs()
+    expect(st().views).toEqual(["fleet"])
     st().openView("fleet")
     st().closeView("fleet")
-    expect(st().views).toEqual([])
-    expect(st().activeView).toBeNull()
-    expect(st().activeTabId).toBe(b)
+    expect(st().views).toEqual(["fleet"])
+    expect(st().activeView).toBe("fleet")
   })
 
   it("nobody is looking at a terminal while a view is shown", () => {
@@ -2075,7 +2075,7 @@ describe("store — one machine per tab", () => {
     expect(allSessionIds(activeTab().root)).toHaveLength(2) // same host: a split
   })
 
-  it("another minmux's pane opens in a tab of its own, or beside one of that machine", () => {
+  it("another hexmap's pane opens in a tab of its own, or beside one of that machine", () => {
     st().newTab(shell)
     st().openPeer(peer, "api")
     expect(st().tabs).toHaveLength(2)
@@ -2084,7 +2084,7 @@ describe("store — one machine per tab", () => {
     expect(allEntryIds(activeTab().root)).toHaveLength(2)
   })
 
-  it("split or new terminal on another minmux's pane opens a local one in a tab of its own", () => {
+  it("split or new terminal on another hexmap's pane opens a local one in a tab of its own", () => {
     st().openPeer(peer, "api")
     const peerTab = activeTab()
     st().splitActive("row")
@@ -2120,7 +2120,7 @@ describe("store — one machine per tab", () => {
     expect(st().sessions[activeTab().activeSessionId]!.peer).toBeUndefined()
   })
 
-  it("closing another minmux's panes never warns about stopping processes (they keep running)", () => {
+  it("closing another hexmap's panes never warns about stopping processes (they keep running)", () => {
     st().openPeer(peer, "api")
     st().openPeer({ ...peer, pane: "x2" }, "web")
     const tab = activeTab()

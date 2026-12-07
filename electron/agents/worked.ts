@@ -1,4 +1,4 @@
-// Where a tool call worked (docs/design/AGENT_EDITED_CHECKOUTS.md §1): the folders of the files
+// Where a tool call worked (docs/architecture/features/AGENT_EDITED_CHECKOUTS.md §1): the folders of the files
 // an edit wrote, or the folder of a Bash call that starts `cd <absolute path> &&`. Shared by the
 // normalisers; each one decides by its own tool names. Pure, bounded, never throws.
 

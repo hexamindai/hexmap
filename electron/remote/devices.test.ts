@@ -259,7 +259,7 @@ describe("device file", () => {
   })
 })
 
-describe("another minmux asking", () => {
+describe("another hexmap asking", () => {
   it("Allow lets it type (keys); View only stays view", () => {
     const { table } = setup()
     const p = table.createPending("n1", "linux", true) as Pending
@@ -268,7 +268,7 @@ describe("another minmux asking", () => {
     const q = table.createPending("n2", "box", true) as Pending
     table.decide(q.id, "view")
     expect(table.list()[1]!.permission).toBe("view")
-    // Two minmux on one computer (installed + dev): each its own request, never joined.
+    // Two hexmap on one computer (installed + dev): each its own request, never joined.
     const a = table.createPending("n3", "mac", true) as Pending
     const b = table.createPending("n3", "mac", true) as Pending
     expect(b.id).not.toBe(a.id)

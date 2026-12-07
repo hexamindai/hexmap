@@ -377,7 +377,7 @@ describe("PaneView", () => {
       pane: "p",
       reset: true,
       items: [
-        { id: "s", kind: "tool", name: "Skill", summary: "run-minmux" },
+        { id: "s", kind: "tool", name: "Skill", summary: "run-hexmap" },
         { id: "a", kind: "tool", name: "Artifact", summary: "publish" },
       ],
     })

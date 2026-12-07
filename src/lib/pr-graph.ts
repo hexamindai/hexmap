@@ -1,4 +1,4 @@
-// The pull requests dialog's graph view (docs/design/PR_GRAPH.md): the tab's stack rows laid out
+// The pull requests dialog's graph view (docs/architecture/features/PR_GRAPH.md): the tab's stack rows laid out
 // as a tree per repo (a root named after the repo and its default branch, each PR right of the
 // PR it's based on), the edges as SVG paths, a card's look from its PR's state, and the arrow
 // keys' moves. Pure; the rows are the list's own (`stackRows`), so both views agree.

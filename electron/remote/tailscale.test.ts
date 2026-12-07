@@ -61,10 +61,10 @@ describe("parseStatus", () => {
 
   it("opens by MagicDNS name, or by IP without MagicDNS (never by HostName)", () => {
     const a = parseStatus(status())
-    expect(a.ok && openUrl(a.self, 7420)).toBe("http://has-macbook-pro:7420")
+    expect(a.ok && openUrl(a.self, 7520)).toBe("http://has-macbook-pro:7520")
     const b = parseStatus(status({}, { DNSName: "" }))
     expect(b.ok && b.self.label).toBe("Ha’s MacBook Pro")
-    expect(b.ok && openUrl(b.self, 7420)).toBe("http://100.126.45.109:7420")
+    expect(b.ok && openUrl(b.self, 7520)).toBe("http://100.126.45.109:7520")
   })
 
   it("flags a tagged machine", () => {
@@ -113,7 +113,7 @@ describe("CLI lookup", () => {
   })
 })
 
-describe("peersOf / candidates: where another minmux may answer", () => {
+describe("peersOf / candidates: where another hexmap may answer", () => {
   const self: SelfNode = {
     userId: "u1",
     nodeId: "n0",
@@ -147,26 +147,26 @@ describe("peersOf / candidates: where another minmux may answer", () => {
     expect(peersOf(status, { ...self, tagged: true })).toEqual([])
   })
 
-  it("each machine on each port, never this minmux's own", () => {
+  it("each machine on each port, never this hexmap's own", () => {
     const peers = peersOf(status, self).slice(0, 2)
-    expect(candidates(peers, [7420, 7421], 7420).map((c) => [c.key, c.label])).toEqual([
-      ["mac.tail.ts.net:7421", "mac (this computer) · dev"],
-      ["linux.tail.ts.net:7420", "linux"],
-      ["linux.tail.ts.net:7421", "linux · dev"],
+    expect(candidates(peers, [7520, 7521], 7520).map((c) => [c.key, c.label])).toEqual([
+      ["mac.tail.ts.net:7521", "mac (this computer) · dev"],
+      ["linux.tail.ts.net:7520", "linux"],
+      ["linux.tail.ts.net:7521", "linux · dev"],
     ])
   })
 
   it("reads the token from its port's cookie only", () => {
-    expect(tokenFrom(["minmux_remote_7420=abc=; HttpOnly"], 7420)).toBe("abc=")
-    expect(tokenFrom(["minmux_remote_7421=abc; HttpOnly"], 7420)).toBeNull()
-    expect(tokenFrom([], 7420)).toBeNull()
+    expect(tokenFrom(["hexmap_remote_7520=abc=; HttpOnly"], 7520)).toBe("abc=")
+    expect(tokenFrom(["hexmap_remote_7521=abc; HttpOnly"], 7520)).toBeNull()
+    expect(tokenFrom([], 7520)).toBeNull()
   })
 })
 
 describe("probePorts / tailnetReader", () => {
   it("ports from the env, else release and dev", () => {
-    expect(probePorts(undefined)).toEqual([7420, 7421])
-    expect(probePorts("7458, 99999,x,7420")).toEqual([7458, 7420])
+    expect(probePorts(undefined)).toEqual([7520, 7521])
+    expect(probePorts("7458, 99999,x,7520")).toEqual([7458, 7520])
   })
 
   it("reads status once the CLI is found; no CLI: missing", async () => {

@@ -65,7 +65,7 @@ describe("codexHookArgs", () => {
     expect(of("PreToolUse")).toContain('matcher=""')
   })
   it("quotes the script path for TOML and the shell: it survives `sh -c` intact", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-codex-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-codex-"))
     try {
       // A fake `node` that prints its arguments, one per line.
       fs.writeFileSync(
@@ -93,7 +93,7 @@ describe("codex() wrapper", () => {
     path.dirname(execFileSync("sh", ["-c", `command -v ${shell}`], { encoding: "utf8" }).trim())
   // Run the generated rc lines in a real shell with a fake `codex` that prints its argv.
   const run = (shell: "zsh" | "bash", withNode = true, userRc = "") => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-codexw-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-codexw-"))
     try {
       fs.writeFileSync(
         path.join(dir, "codex"),
@@ -115,7 +115,7 @@ describe("codex() wrapper", () => {
           ...process.env,
           // `node` only when we put one there (not the system's: distros ship /usr/bin/node).
           PATH: withNode ? `${dir}:${process.env.PATH}` : `${dir}:${shellDir(shell)}`,
-          MINMUX_CODEX_ARGS: argsFile,
+          HEXMAP_CODEX_ARGS: argsFile,
           HOME: dir,
           ZDOTDIR: dir,
         },
@@ -149,7 +149,7 @@ describe("codex() wrapper", () => {
 describe("agent wrappers vs the user's aliases", () => {
   for (const shell of ["zsh", "bash"] as const)
     it.skipIf(!has(shell))(`survive \`alias claude=…\` and \`alias codex=…\` (${shell})`, () => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-alias-"))
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-alias-"))
       try {
         const rc = path.join(dir, "rc")
         const lines = AGENT_SHELL.flatMap((a) => (shell === "zsh" ? a.zsh : a.bash))
@@ -160,8 +160,8 @@ describe("agent wrappers vs the user's aliases", () => {
             ...process.env,
             HOME: dir,
             ZDOTDIR: dir,
-            MINMUX_CODEX_ARGS: rc,
-            MINMUX_CLAUDE_SETTINGS: rc,
+            HEXMAP_CODEX_ARGS: rc,
+            HEXMAP_CLAUDE_SETTINGS: rc,
           },
           encoding: "utf8",
         })
@@ -286,7 +286,7 @@ describe("Codex tokens (rollout token_count)", () => {
       expect(addCodexTokenLine(u, l)).toBe(u)
   })
   it("reads a rollout incrementally", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-ctok-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-ctok-"))
     const f = path.join(dir, "rollout.jsonl")
     try {
       fs.writeFileSync(f, `{"type":"session_meta","payload":{}}\n${tc(info(1000, 50))}\n`)
@@ -347,7 +347,8 @@ describe("Codex thread names", () => {
 })
 
 describe("Codex hook approval (its own trust records)", () => {
-  // A hash Codex itself recorded when our SessionStart hook was trusted in a real run.
+  // A hash Codex itself recorded when our SessionStart hook was trusted in a real run (of
+  // minmux, hexmap's origin: the path is minmux's, the hashing is the same).
   const DROP =
     "/var/folders/2h/p050c52s2976v5kxlgbrmb580000gn/T/minmux-pr7h-VOS4Z3/home/.config/minmux/agents/drop.cjs"
   const RECORDED = "sha256:1c1d7e9a0047b00274e966257a919a9bae09fc4eae5b677ea6748b24bbb506b8"
@@ -379,7 +380,7 @@ describe("the launch marker (approval hint)", () => {
   // A real terminal for the wrapper's stdout: macOS `script` gives the shell a pty.
   const tty = process.platform === "darwin" && has("zsh") && has("script")
   const run = (args: string) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-mark-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-mark-"))
     try {
       fs.writeFileSync(path.join(dir, "codex"), "#!/bin/sh\nexit 0\n")
       fs.chmodSync(path.join(dir, "codex"), 0o755)
@@ -394,7 +395,7 @@ describe("the launch marker (approval hint)", () => {
           env: {
             ...process.env,
             PATH: `${dir}:${process.env.PATH}`,
-            MINMUX_CODEX_ARGS: argsFile,
+            HEXMAP_CODEX_ARGS: argsFile,
             HOME: dir,
             ZDOTDIR: dir,
           },
@@ -422,7 +423,7 @@ describe("the launch marker (approval hint)", () => {
 describe("the codex adapter", () => {
   const dirs: string[] = []
   const tmp = () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-codex-"))
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-codex-"))
     dirs.push(d)
     return d
   }
@@ -440,7 +441,7 @@ describe("the codex adapter", () => {
     const cfg = tmp()
     a.install(cfg)
     const args = path.join(cfg, "agents", "codex-args")
-    expect(a.env()).toEqual({ MINMUX_CODEX_ARGS: args })
+    expect(a.env()).toEqual({ HEXMAP_CODEX_ARGS: args })
     const drop = path.join(cfg, "agents", "drop.cjs")
     expect(fs.readFileSync(args, "utf8")).toBe(`${codexHookArgs(drop).join("\n")}\n`)
     const before = fs.statSync(args).mtimeMs

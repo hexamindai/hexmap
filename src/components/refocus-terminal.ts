@@ -1,10 +1,14 @@
 import { useStore } from "../store"
 import { isTerminalEntry } from "../lib/entries"
 import { TerminalManager } from "../terminal/terminal-manager"
+import { overlayOpen } from "./overlay-open"
+export { overlayOpen }
 
-/** Give the keyboard to entry `id`: a terminal, or a folder / file view (its element). */
+// (a terminal: its chat's composer when it's shown as a chat; a folder / file view: its element)
+/** Give the keyboard to entry `id`. */
 export function focusEntry(id: string): void {
-  if (isTerminalEntry(id)) TerminalManager.focus(id)
+  if (isTerminalEntry(id))
+    TerminalManager.focus(id) // (its chat's composer when that's shown)
   else document.querySelector<HTMLElement>(`[data-entry="${id}"]`)?.focus()
 }
 
@@ -12,8 +16,7 @@ export function focusEntry(id: string): void {
 export function isFocusedEntry(tabId: string, id: string): boolean {
   const s = useStore.getState()
   if (s.activeView || s.activeTabId !== tabId) return false
-  // An overlay has the keyboard (palette, settings, PR dialog, a preview): not a pane.
-  if (s.paletteOpen || s.settingsOpen || s.prDialogOpen || s.preview) return false
+  if (overlayOpen()) return false
   return s.tabs.find((t) => t.id === tabId)?.activeEntryId === id
 }
 

@@ -9,7 +9,7 @@ import { FILE_READ_CAP, type SaveResult } from "../src/lib/file-tab"
 
 let dir = ""
 beforeAll(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-writefile-"))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-writefile-"))
 })
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }))
 let n = 0

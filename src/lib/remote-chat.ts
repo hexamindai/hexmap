@@ -1,4 +1,4 @@
-// An agent conversation as the phone's chat view shows it (docs/design/REMOTE_CONTROL.md, "Chat
+// An agent conversation as the phone's chat view shows it (docs/architecture/features/REMOTE_CONTROL.md, "Chat
 // view"): items read from the agent's transcript in the remote-host worker. Shared by the worker's
 // readers (electron/agents/*-chat.ts) and the web app.
 

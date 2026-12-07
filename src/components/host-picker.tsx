@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { Globe, MagnifyingGlass, PushPin, X } from "@phosphor-icons/react"
+import { Globe, MagnifyingGlass, PushPin, X } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { connectedHostIds, envTitle, hostColor, hostColorCss } from "../lib/ssh-hosts-ui"
@@ -96,7 +96,7 @@ export function HostPicker() {
           {loaded && hosts.length === 0 && (
             <div className="host-picker-empty">
               <p>
-                No hosts yet. minmux lists the <code>Host</code> entries in ~/.ssh/config (and in
+                No hosts yet. hexmap lists the <code>Host</code> entries in ~/.ssh/config (and in
                 each running WSL distro&apos;s); add one there and it appears as you save.
               </p>
               <button className="remote-empty-btn" onClick={() => ipc.openSshConfig()}>

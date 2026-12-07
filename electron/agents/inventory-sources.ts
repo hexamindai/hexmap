@@ -1,4 +1,4 @@
-// Each agent's history for the Fleet inventory (docs/design/FLEET_GRAPH.md, step 6), read in the
+// Each agent's history for the Fleet inventory (docs/architecture/features/FLEET_GRAPH.md, step 6), read in the
 // sessions worker: which files hold its uses, how a line of them folds into uses per day
 // (step 5's line readers), and what its config says it has. Agent specifics live here.
 import fs from "node:fs"

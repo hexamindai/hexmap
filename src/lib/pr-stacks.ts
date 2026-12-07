@@ -1,4 +1,4 @@
-// Stacked PRs in the pull requests dialog (docs/design/PR_DASHBOARD.md, step 4): PR B is stacked
+// Stacked PRs in the pull requests dialog (docs/architecture/features/PR_DASHBOARD.md, step 4): PR B is stacked
 // on PR A when both are in the same repo and B's base branch is A's head branch. A list is shown
 // as a forest, each stack under its bottom PR. Pure; works on the rows the lists already have.
 import type { PrRow } from "./pr-dashboard"

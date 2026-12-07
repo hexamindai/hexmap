@@ -16,7 +16,7 @@ import {
 import { reduceAgentEvents, subAgents, type AgentEvent } from "../../src/lib/agent-graph"
 import { OPENCODE_DROP_VERSION, OPENCODE_PLUGIN } from "./opencode-plugin"
 
-const URL_ = "file:///home/u/.config/minmux/agents/minmux-opencode.js"
+const URL_ = "file:///home/u/.config/hexmap/agents/hexmap-opencode.js"
 const plugins = (json: string | undefined) => (JSON.parse(json!) as { plugin: unknown[] }).plugin
 
 describe("opencode skill calls", () => {
@@ -42,8 +42,8 @@ describe("mergeOpencodeConfig", () => {
     expect(JSON.parse(out!)).toEqual({ model: "x", plugin: [URL_, "file:///p/user.js"] })
     expect(plugins(mergeOpencodeConfig('{"model":"x"}', URL_))).toEqual([URL_])
   })
-  it("drops another minmux's copy (a minmux started from a minmux pane), never twice ours", () => {
-    const other = "file:///home/u/.config/minmux-dev/agents/minmux-opencode.js"
+  it("drops another hexmap's copy (a hexmap started from a hexmap pane), never twice ours", () => {
+    const other = "file:///home/u/.config/hexmap-dev/agents/hexmap-opencode.js"
     const out = mergeOpencodeConfig(JSON.stringify({ plugin: [other, "npm-plugin", URL_] }), URL_)
     expect(plugins(out)).toEqual([URL_, "npm-plugin"])
   })
@@ -56,7 +56,7 @@ describe("mergeOpencodeConfig", () => {
 const has = (bin: string) => spawnSync("which", [bin]).status === 0
 
 describe("the rc wrapper keeps our plugin in OpenCode's inline config", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-oc-rc-"))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-oc-rc-"))
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }))
   const url = pathToFileURL(path.join(dir, "a b", "agents", PLUGIN_FILE)).href
   // A fake `opencode` that prints the config it was started with.
@@ -65,7 +65,7 @@ describe("the rc wrapper keeps our plugin in OpenCode's inline config", () => {
   const run = (shell: "zsh" | "bash", value: string | undefined) => {
     const rc = path.join(dir, `rc.${shell}`)
     fs.writeFileSync(rc, `${opencodeShell[shell].join("\n")}\n`)
-    // The user's rc exports its own value AFTER minmux set the env; `opencode` then runs.
+    // The user's rc exports its own value AFTER hexmap set the env; `opencode` then runs.
     const set =
       value === undefined ? "unset OPENCODE_CONFIG_CONTENT" : 'export OPENCODE_CONFIG_CONTENT="$V"'
     const args = shell === "zsh" ? ["-i", "-c"] : ["--norc", "-i", "-c"]
@@ -74,8 +74,8 @@ describe("the rc wrapper keeps our plugin in OpenCode's inline config", () => {
         PATH: `${dir}:/usr/bin:/bin`,
         HOME: dir,
         ZDOTDIR: dir,
-        MINMUX_OPENCODE_PLUGIN: url,
-        OPENCODE_CONFIG_CONTENT: '{"plugin":["set by minmux"]}',
+        HEXMAP_OPENCODE_PLUGIN: url,
+        OPENCODE_CONFIG_CONTENT: '{"plugin":["set by hexmap"]}',
         ...(value === undefined ? {} : { V: value }),
       },
       encoding: "utf8",
@@ -112,31 +112,31 @@ describe("the plugin (loaded from its source, as OpenCode does)", () => {
     "tool.execute.after"?: (input: unknown, output: unknown) => unknown
   }
   type Factory = (ctx: unknown) => Promise<Hooks>
-  const LOADED = Symbol.for("minmux.opencode")
+  const LOADED = Symbol.for("hexmap.opencode")
   // Vite only loads modules from the project: the copies go in its cache dir — one folder per
   // test process, so parallel runs (a pre-push hook beside `make test`, worktrees sharing
   // node_modules) never delete each other's copies.
-  const mods = path.resolve(`node_modules/.cache/minmux-opencode-test/${process.pid}-${threadId}`)
+  const mods = path.resolve(`node_modules/.cache/hexmap-opencode-test/${process.pid}-${threadId}`)
   fs.mkdirSync(mods, { recursive: true })
   afterAll(() => fs.rmSync(mods, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }))
   let root = ""
   let load: () => Promise<Factory>
-  const saved = ["MINMUX_AGENT_EVENTS", "MINMUX_PANE_ID", "MINMUX_RESUME_SESSION"].map(
+  const saved = ["HEXMAP_AGENT_EVENTS", "HEXMAP_PANE_ID", "HEXMAP_RESUME_SESSION"].map(
     (k) => [k, process.env[k]] as const,
   )
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "minmux-oc-")))
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-oc-")))
     fs.mkdirSync(path.join(root, "opencode"))
     let n = 0
     // A fresh file per load: a fresh module (its own state), as each OpenCode process has.
     load = async () => {
       const file = path.join(mods, `plugin-${n++}.mjs`)
       fs.writeFileSync(file, OPENCODE_PLUGIN)
-      const mod = (await import(/* @vite-ignore */ file)) as { MinmuxPlugin: Factory }
-      return mod.MinmuxPlugin
+      const mod = (await import(/* @vite-ignore */ file)) as { HexmapPlugin: Factory }
+      return mod.HexmapPlugin
     }
-    process.env.MINMUX_AGENT_EVENTS = root
-    process.env.MINMUX_PANE_ID = "pane-1"
+    process.env.HEXMAP_AGENT_EVENTS = root
+    process.env.HEXMAP_PANE_ID = "pane-1"
     delete (globalThis as Record<symbol, unknown>)[LOADED]
   })
   afterEach(async () => {
@@ -458,11 +458,11 @@ describe("the plugin (loaded from its source, as OpenCode does)", () => {
     const info = { id: SES, title: "auth-rework", directory: "/repo" }
     const get = async ({ path: { id } }: { path: { id: string } }) =>
       id === SES ? { data: info } : { error: { name: "NotFoundError" } }
-    process.env.MINMUX_RESUME_SESSION = SES
+    process.env.HEXMAP_RESUME_SESSION = SES
     await (
       await load()
     )({ directory: "/repo", client: { session: { get } } })
-    expect(process.env.MINMUX_RESUME_SESSION).toBeUndefined() // not for what it runs
+    expect(process.env.HEXMAP_RESUME_SESSION).toBeUndefined() // not for what it runs
     const out = await drops(3)
     expect(out.slice(1)).toEqual([
       { v: 1, e: "session", sessionID: SES, title: "auth-rework", directory: "/repo" },
@@ -475,7 +475,7 @@ describe("the plugin (loaded from its source, as OpenCode does)", () => {
     const SES = "ses_f02cfead3ffecevT8eQkttqOR5"
     let answer: (v: unknown) => void = () => {}
     const get = () => new Promise((r) => (answer = r))
-    process.env.MINMUX_RESUME_SESSION = SES
+    process.env.HEXMAP_RESUME_SESSION = SES
     const h = await (await load())({ directory: "/repo", client: { session: { get } } })
     h.event!(ev("session.created", { info: { id: "ses_new" } })) // /new before the answer
     answer({ data: { id: SES, title: "old", directory: "/repo" } })
@@ -484,13 +484,13 @@ describe("the plugin (loaded from its source, as OpenCode does)", () => {
   })
 
   it("a resume of an id OpenCode doesn't know reports nothing (it exits 1)", async () => {
-    process.env.MINMUX_RESUME_SESSION = "ses_doesnotexist0000000000000"
+    process.env.HEXMAP_RESUME_SESSION = "ses_doesnotexist0000000000000"
     const get = async () => ({ error: { name: "NotFoundError" } })
     await (
       await load()
     )({ directory: "/repo", client: { session: { get } } })
     expect(await drops(1)).toHaveLength(1) // `started` only
-    process.env.MINMUX_RESUME_SESSION = "not an id; rm -rf ~"
+    process.env.HEXMAP_RESUME_SESSION = "not an id; rm -rf ~"
     delete (globalThis as Record<symbol, unknown>)[LOADED] // a fresh OpenCode
     let asked = false
     await (
@@ -689,15 +689,15 @@ describe("the plugin (loaded from its source, as OpenCode does)", () => {
     expect(new Set(files()).size).toBe(6) // one counter per process: names never collide
   })
 
-  it("inert outside a minmux pane, and loads once per process", async () => {
-    delete process.env.MINMUX_AGENT_EVENTS
+  it("inert outside a hexmap pane, and loads once per process", async () => {
+    delete process.env.HEXMAP_AGENT_EVENTS
     expect(await (await load())({})).toEqual({})
-    process.env.MINMUX_AGENT_EVENTS = root
-    process.env.MINMUX_PANE_ID = "../escape"
+    process.env.HEXMAP_AGENT_EVENTS = root
+    process.env.HEXMAP_PANE_ID = "../escape"
     expect(await (await load())({})).toEqual({})
-    process.env.MINMUX_PANE_ID = "pane-1"
+    process.env.HEXMAP_PANE_ID = "pane-1"
     expect(Object.keys(await (await load())({}))).toContain("event")
-    expect(await (await load())({})).toEqual({}) // another minmux's copy, in the same OpenCode
+    expect(await (await load())({})).toEqual({}) // another hexmap's copy, in the same OpenCode
   })
 })
 
@@ -708,7 +708,7 @@ describe("the opencode adapter", () => {
     else process.env.OPENCODE_CONFIG_CONTENT = env
   })
   it("install writes the plugin; panes get it merged into the user's inline config", () => {
-    const cfg = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-oc-cfg-"))
+    const cfg = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-oc-cfg-"))
     try {
       const a = createOpencodeAdapter()
       expect(a.env()).toEqual({})
@@ -719,7 +719,7 @@ describe("the opencode adapter", () => {
       process.env.OPENCODE_CONFIG_CONTENT = '{"plugin":["mine"]}'
       expect(a.env()).toEqual({
         OPENCODE_CONFIG_CONTENT: JSON.stringify({ plugin: [url, "mine"] }),
-        MINMUX_OPENCODE_PLUGIN: url,
+        HEXMAP_OPENCODE_PLUGIN: url,
       })
       process.env.OPENCODE_CONFIG_CONTENT = "{jsonc /* comment */}"
       expect(a.env()).toEqual({}) // theirs wins: left as it is, and no wrapper either
@@ -959,23 +959,23 @@ describe("normalizeOpencodeDrop", () => {
 })
 
 describe("the rc wrapper passes a resume's id to that one run", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-oc-rs-"))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-oc-rs-"))
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }))
   fs.writeFileSync(
     path.join(dir, "opencode"),
-    '#!/bin/sh\nprintf "run=[%s] " "$MINMUX_RESUME_SESSION"\n',
+    '#!/bin/sh\nprintf "run=[%s] " "$HEXMAP_RESUME_SESSION"\n',
   )
   fs.chmodSync(path.join(dir, "opencode"), 0o755)
   const run = (shell: string, args: string[], rcLines: string[]) => {
     const rc = path.join(dir, `rc.${path.basename(shell)}`)
     fs.writeFileSync(rc, `${rcLines.join("\n")}\n`)
-    const script = `source '${rc}'; MINMUX_RESUME_SESSION=ses_x opencode; opencode; printf "shell=[%s]" "\${MINMUX_RESUME_SESSION-}"`
+    const script = `source '${rc}'; HEXMAP_RESUME_SESSION=ses_x opencode; opencode; printf "shell=[%s]" "\${HEXMAP_RESUME_SESSION-}"`
     return execFileSync(shell, [...args, script], {
       env: {
         PATH: `${dir}:/usr/bin:/bin`,
         HOME: dir,
         ZDOTDIR: dir,
-        MINMUX_OPENCODE_PLUGIN: "file:///p.js",
+        HEXMAP_OPENCODE_PLUGIN: "file:///p.js",
       },
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],

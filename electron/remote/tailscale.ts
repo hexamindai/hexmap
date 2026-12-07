@@ -166,13 +166,13 @@ export interface TailnetPeer {
   dnsName: string
   label: string // short MagicDNS name, else its host name
   host: string // what to connect to: the MagicDNS name, else the Tailscale IPv4
-  self: boolean // this machine (another minmux profile can run here)
+  self: boolean // this machine (another hexmap profile can run here)
 }
 
-// Phones and tablets run no minmux: not probed.
+// Phones and tablets run no hexmap: not probed.
 const MOBILE = new Set(["ios", "android"])
 
-/** Machines that may run a minmux of this user's: online, untagged, same user, this one too. */
+/** Machines that may run a hexmap of this user's: online, untagged, same user, this one too. */
 export function peersOf(raw: string, self: SelfNode): TailnetPeer[] {
   let o: Record<string, unknown>
   try {
@@ -210,9 +210,9 @@ export function peersOf(raw: string, self: SelfNode): TailnetPeer[] {
   return out
 }
 
-/** Where another minmux may listen: MINMUX_REMOTE_PORTS (comma-separated), else release + dev. */
+/** Where another hexmap may listen: HEXMAP_REMOTE_PORTS (comma-separated), else release + dev. */
 export function probePorts(raw: string | undefined): number[] {
-  return (raw || "7420,7421")
+  return (raw || "7520,7521")
     .split(",")
     .map(Number)
     .filter((n) => Number.isInteger(n) && n > 0 && n < 65536)

@@ -1,5 +1,5 @@
-// Images a device attaches to a message (docs/design/REMOTE_CONTROL.md, "Attach an image"):
-// saved by the remote-host worker under the config dir, one folder per run of minmux, each with a
+// Images a device attaches to a message (docs/architecture/features/REMOTE_CONTROL.md, "Attach an image"):
+// saved by the remote-host worker under the config dir, one folder per run of hexmap, each with a
 // random name; the message then carries the path, and the agent reads the file. Images only:
 // the declared type must match the file's first bytes.
 import crypto from "node:crypto"

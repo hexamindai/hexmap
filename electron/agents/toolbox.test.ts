@@ -17,7 +17,7 @@ import { tokenEventsForBatch } from "../agent-tokens"
 import { TranscriptFold } from "../transcript-fold"
 
 const j = (o: unknown) => JSON.stringify(o)
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "minmux-toolbox-"))
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-toolbox-"))
 
 describe("toolbox", () => {
   it("bump counts, never below zero, and stops adding names when full", () => {

@@ -1,4 +1,4 @@
-// minmux on another machine, in main (docs/design/REMOTE_CONTROL.md): the remote-client worker's
+// hexmap on another machine, in main (docs/architecture/features/REMOTE_CONTROL.md): the remote-client worker's
 // lifecycle, the machines' tokens (a 0600 file, like ssh keys and gh's tokens: the OS keychain
 // can block main or prompt), and remote surfaces: a remote pane shown
 // as a terminal surface. To the renderer such a surface is a PTY like any other (pty:data,
@@ -33,7 +33,7 @@ export interface RemoteMachinesDeps {
   /** The machines list changed: to the renderer. */
   onMachines: (list: MachineView[]) => void
   draining?: () => boolean
-  /** This minmux's own remote-control port (its worker never lists it). */
+  /** This hexmap's own remote-control port (its worker never lists it). */
   ownPort?: () => number
   /** The window has focus: a remote surface's output on screen counts as use (the 24 h lock). */
   focused?: () => boolean

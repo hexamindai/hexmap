@@ -15,6 +15,9 @@ import { PrDialog } from "./components/pr-dialog"
 import { FleetView } from "./components/fleet-view"
 import { FilePreview } from "./components/file-preview"
 import { CloseConfirmDialog } from "./components/close-confirm-dialog"
+import { NewSessionDialog } from "./components/new-session-dialog"
+import { useNewSession } from "./lib/new-session-store"
+import { chatShown } from "./terminal/chat-shown"
 import { ApprovalDialog } from "./components/approval-dialog"
 import { RightPanelResizer } from "./components/right-panel-resizer"
 import { useActiveWorkCwd, getActiveWsl } from "./lib/use-active-cwd"
@@ -29,7 +32,7 @@ import {
 import { anyToResolve, planEditPoll } from "./lib/agent-work"
 import type { PaneGitInfo } from "./lib/pane-git"
 import { TerminalManager } from "./terminal/terminal-manager"
-import { activeTheme, useStore } from "./store"
+import { activeTheme, focusedTerminal, useStore } from "./store"
 import { focusActiveEntry } from "./components/refocus-terminal"
 import { ensureNotificationPermission } from "./lib/notify"
 import { loadSettings } from "./settings/io"
@@ -101,7 +104,7 @@ function App() {
     [],
   )
 
-  // Machines: the user's other minmux on the tailnet, as main's remote-client finds them.
+  // Machines: the user's other hexmap on the tailnet, as main's remote-client finds them.
   useEffect(() => ipc.onMachines((list) => useMachines.getState().set(list)), [])
 
   // Remote control: the pane list goes to main only while a remote client is connected.
@@ -169,7 +172,7 @@ function App() {
         }
         if (cancelled) return
         if (restored) {
-          // Panes that were inside a Claude session when minmux quit/crashed: ask main what
+          // Panes that were inside a Claude session when hexmap quit/crashed: ask main what
           // to resume BEFORE restoring, so those shells spawn in the session's own cwd.
           const plans =
             loaded.resumeAgents === "off"
@@ -687,7 +690,7 @@ function App() {
     void ipc.editorInfo().then((e) => useStore.getState().setEditor(e))
   }, [])
 
-  // Load-test mode (MINMUX_PERF=1): run the perf suite once, then report.
+  // Load-test mode (HEXMAP_PERF=1): run the perf suite once, then report.
   useEffect(() => {
     void ipc.perfMode().then((on) => {
       if (on) void import("./lib/perf").then((m) => m.runPerfSuite())
@@ -741,8 +744,8 @@ function App() {
       // A key the file editor used (its find, its keymap) isn't the app's too.
       if (e.defaultPrevented && (e.target as HTMLElement | null)?.closest?.(".cm-editor")) return
       const k = e.key.toLowerCase()
-      // The close confirm is modal: no palette / find / new terminal behind it.
-      if (useStore.getState().closeConfirm) return
+      // The close confirm and New session are modal: no palette / find / new terminal behind.
+      if (useStore.getState().closeConfirm || useNewSession.getState().open) return
       if (appShortcut(e, { isMac }) === "new-surface") {
         e.preventDefault()
         if (e.repeat) return // holding the chord must not spawn a shell per key-repeat
@@ -750,7 +753,10 @@ function App() {
         // Not from an overlay or a text field (palette, settings, rename, root path): a
         // new terminal would steal their focus. xterm's own textarea is the exception.
         const t = e.target as HTMLElement | null
-        const typing = t?.closest?.("input, select, textarea:not(.xterm-helper-textarea)")
+        // (the chat's composer stands in for a terminal: ⌘T works from it too)
+        const typing = t?.closest?.(
+          "input, select, textarea:not(.xterm-helper-textarea):not([data-chat-input])",
+        )
         if (s.paletteOpen || s.settingsOpen || s.prDialogOpen || s.preview || typing) return
         s.newSurface(resolveDefaultShell(s.shells, s.settings.defaultShell))
       } else if ((e.metaKey || e.ctrlKey) && k === "k") {
@@ -761,6 +767,9 @@ function App() {
         e.preventDefault()
         const s = useStore.getState()
         if (s.activeView && !s.searchOpen) return // no terminal on screen to search
+        // (a chat covers the focused terminal: nothing on screen to search there)
+        const t = focusedTerminal(s)
+        if (t && chatShown(t) && !s.searchOpen) return
         s.setSearchOpen(!s.searchOpen)
       }
     }
@@ -819,6 +828,7 @@ function App() {
       {prDialogOpen && <PrDialog />}
       <FilePreview />
       <CloseConfirmDialog />
+      <NewSessionDialog />
       <ApprovalDialog />
     </div>
   )

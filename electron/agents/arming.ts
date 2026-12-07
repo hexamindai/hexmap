@@ -17,7 +17,7 @@ export function agentPaneEnv(
   if (!dropRoot || on.length === 0) return {}
   const env: Record<string, string> = {}
   for (const a of on) Object.assign(env, a.env())
-  return { ...env, MINMUX_AGENT_EVENTS: dropRoot, MINMUX_PANE_ID: paneId }
+  return { ...env, HEXMAP_AGENT_EVENTS: dropRoot, HEXMAP_PANE_ID: paneId }
 }
 
 /** Restored panes split by the switches: those that may resume, and those whose saved session

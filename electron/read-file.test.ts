@@ -6,7 +6,7 @@ import { hashBytes, readFileForTab } from "./read-file"
 
 let dir = ""
 beforeAll(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-readfile-"))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-readfile-"))
 })
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }))
 const put = (name: string, data: string | Buffer) => {

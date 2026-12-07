@@ -31,11 +31,11 @@ const { dialogSignature, parseDialog } = await import("./agents/answers")
 
 describe("autoPort", () => {
   it("gives the app, a dev build and other profiles their own ports", () => {
-    expect(autoPort("")).toBe(7420)
-    expect(autoPort("dev")).toBe(7421)
+    expect(autoPort("")).toBe(7520)
+    expect(autoPort("dev")).toBe(7521)
     const p = autoPort("claude-verify")
-    expect(p).toBeGreaterThanOrEqual(7430)
-    expect(p).toBeLessThan(7490)
+    expect(p).toBeGreaterThanOrEqual(7530)
+    expect(p).toBeLessThan(7590)
     expect(autoPort("claude-verify")).toBe(p)
   })
 })
@@ -61,13 +61,13 @@ describe("setupRemoteControl", () => {
     const rc = make()
     rc.apply()
     expect(forks).toHaveLength(0)
-    expect(await rc.view()).toMatchObject({ enabled: false, port: 7421, status: { state: "off" } })
+    expect(await rc.view()).toMatchObject({ enabled: false, port: 7521, status: { state: "off" } })
     settings = JSON.stringify({ remote: { enabled: true } })
     rc.apply()
     expect(forks).toHaveLength(1)
     expect(forks[0]!.sent[0]).toMatchObject({
       t: "config",
-      config: { port: 7421, staticDir: path.join("/app/out/main", "../renderer") },
+      config: { port: 7521, staticDir: path.join("/app/out/main", "../renderer") },
     })
     settings = JSON.stringify({ remote: { enabled: false } })
     rc.apply()
@@ -112,7 +112,7 @@ describe("setupRemoteControl", () => {
       detail: string
       message: string
     }
-    expect(opts.message).toBe("iphone-15 wants to control minmux")
+    expect(opts.message).toBe("iphone-15 wants to control hexmap")
     await vi.waitFor(async () => expect((await rc.view()).devices).toHaveLength(1))
     expect(reply.result.result.id).toMatch(/^[0-9a-f]{32}$/)
     expect(opts.detail).toMatch(/code [A-Z0-9]{4}/)

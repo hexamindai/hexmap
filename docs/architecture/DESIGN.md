@@ -29,16 +29,16 @@ minmux is a terminal for power users: panes, shells, monospace everywhere, keybo
 hexmap takes minmux's Fleet graph and agent tracking and puts them in a product a team lead,
 a PM or a developer who doesn't live in tmux can open and understand in a minute.
 
-| | minmux | hexmap |
-| --- | --- | --- |
-| Main surface | terminal panes | sidebar of projects → chats and terminals; the map as home |
-| An agent session | a terminal pane | a chat, or its terminal (one toggle) |
-| Type | monospace everywhere | Inter (UI), monospace only for commands and paths |
-| Default theme | dark | light, dark available |
-| Words | PR, ctx 113k, opus-5-5, SessionEnd | Pull request, "Needs you", "Working", model in a tooltip |
-| Agents armed | only in panes minmux opens | every session on the machine, once you connect an agent |
-| Hooks | observe only (async file drops) | observe **and** decide (synchronous gate) |
-| Icons | Phosphor | Lucide |
+|                  | minmux                             | hexmap                                                     |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------- |
+| Main surface     | terminal panes                     | sidebar of projects → chats and terminals; the map as home |
+| An agent session | a terminal pane                    | a chat, or its terminal (one toggle)                       |
+| Type             | monospace everywhere               | Inter (UI), monospace only for commands and paths          |
+| Default theme    | dark                               | light, dark available                                      |
+| Words            | PR, ctx 113k, opus-5-5, SessionEnd | Pull request, "Needs you", "Working", model in a tooltip   |
+| Agents armed     | only in panes minmux opens         | every session on the machine, once you connect an agent    |
+| Hooks            | observe only (async file drops)    | observe **and** decide (synchronous gate)                  |
+| Icons            | Phosphor                           | Lucide                                                     |
 
 ## Goals (prototype)
 
@@ -63,15 +63,15 @@ cost tracking, a code editor (Review changes opens a diff, read-only).
 
 ## Concepts
 
-| Concept | Meaning | Source |
-| --- | --- | --- |
-| Project | a git repository (folder name when there is no remote) | cwd of the session → `git rev-parse` |
-| Work item | a pull request, or a branch with no PR | `gh` (user's own auth), git |
-| Session | one agent run (Claude, Codex, OpenCode), with a title | hook events + transcript |
-| Sub-agent | a session started by another session | hook events |
-| Action | one tool call: run a command, edit / read a file, fetch a URL, an MCP tool | gate hook |
-| Rule | "when an action looks like X, then allow / ask / deny" | policies file |
-| Decision | the outcome for one action, with who decided (rule, person, timeout) | daemon, activity log |
+| Concept   | Meaning                                                                    | Source                               |
+| --------- | -------------------------------------------------------------------------- | ------------------------------------ |
+| Project   | a git repository (folder name when there is no remote)                     | cwd of the session → `git rev-parse` |
+| Work item | a pull request, or a branch with no PR                                     | `gh` (user's own auth), git          |
+| Session   | one agent run (Claude, Codex, OpenCode), with a title                      | hook events + transcript             |
+| Sub-agent | a session started by another session                                       | hook events                          |
+| Action    | one tool call: run a command, edit / read a file, fetch a URL, an MCP tool | gate hook                            |
+| Rule      | "when an action looks like X, then allow / ask / deny"                     | policies file                        |
+| Decision  | the outcome for one action, with who decided (rule, person, timeout)       | daemon, activity log                 |
 
 Session status, shown with colour **and** a shape or word (never colour alone):
 
@@ -225,7 +225,7 @@ avatar, action summary, outcome, decided by (rule name, you, or "timed out → a
 - **UI**: React + TypeScript + Zustand on Electron, the graph as DOM cards plus one canvas for
   edges (minmux's renderer choice: no graph library).
 - **Prototype vs target.** The diagram is the target. The prototype is a fork of minmux
-  ([PLAN.md](PLAN.md)): the Electron main process plays the part of hexmapd (PTY host, hook
+  ([PLAN.md](../plan/active/PROTOTYPE.md)): the Electron main process plays the part of hexmapd (PTY host, hook
   reader, policy server), so the gate only answers while the app runs and fails open
   otherwise. Splitting out `hexmapd` is a later step, listed with its distance in the plan.
 - **Reused from minmux** (MIT, same authors): `electron/agents/*` adapters (event
@@ -246,24 +246,24 @@ only its panes), so it sees every session on the machine.
 
 One synchronous hook per agent, on the event that fires before a tool runs:
 
-| Agent | Hook | Can it decide? |
-| --- | --- | --- |
-| Claude Code | `PreToolUse` (and `PermissionRequest`) | yes: `permissionDecision` allow / deny / ask + reason |
-| Codex | its pre-tool hook | to verify: which events can block, and the output shape |
-| OpenCode | plugin `tool.execute.before` / `permission.ask` | to verify: throw to block, permission hook for ask |
+| Agent       | Hook                                            | Can it decide?                                          |
+| ----------- | ----------------------------------------------- | ------------------------------------------------------- |
+| Claude Code | `PreToolUse` (and `PermissionRequest`)          | yes: `permissionDecision` allow / deny / ask + reason   |
+| Codex       | its pre-tool hook                               | to verify: which events can block, and the output shape |
+| OpenCode    | plugin `tool.execute.before` / `permission.ask` | to verify: throw to block, permission hook for ask      |
 
 Flow for one action:
 
 1. The hook sends the normalised action to hexmapd over the local socket.
 2. The policy engine classifies the action (command parser for shell: `rm -rf`, `git push
-   --force`, `curl … | sh`, `sudo`, writes outside the project, reads of `.env` / keys) and
+--force`, `curl … | sh`, `sudo`, writes outside the project, reads of `.env` / keys) and
    evaluates rules. **Block beats Ask beats Allow** among the rules that match.
 3. Allow or Block: answered at once (budget **< 50 ms p95**, measured).
 4. Ask: the daemon shows the request in the UI and as a notification and holds the hook open
    until someone answers or the **ask timeout** (default 5 min) runs out.
 5. On timeout, or when hexmapd is not running, the hook gives no decision and the agent falls
    back to its own permission prompt (**fail open to the agent's normal behaviour**). A rule
-   marked *strict* fails closed instead (Block on timeout or daemon down).
+   marked _strict_ fails closed instead (Block on timeout or daemon down).
 
 The gate never edits the agent's own permission settings, and "Always allow" writes a hexmap
 rule, never the agent's allowlist.
@@ -301,7 +301,7 @@ Splitting into packages (`daemon`, `hooks`, `policy`, `ui`, `desktop`) waits for
 
 ## Milestones
 
-Step by step, with risks and prototype-vs-final distance per step: [PLAN.md](PLAN.md).
+Step by step, with risks and prototype-vs-final distance per step: [PLAN.md](../plan/active/PROTOTYPE.md).
 
 - **M0** design: this doc, the plan, the canvas.
 - **M1** fork and rename, spikes (gate latency, blocking semantics, desktop chat).
@@ -318,9 +318,10 @@ Step by step, with risks and prototype-vs-final distance per step: [PLAN.md](PLA
    yes, since the agent can then try another way.
 4. Do we show sessions that started before hexmap connected (from transcripts on disk)?
 5. Presets: what exactly goes in Balanced.
-6. Chat view source: the agent's TUI in a PTY with the chat read from its transcript
-   (one session, two views; recommended, and what minmux's remote control already does), or
-   each agent's headless mode (Claude Agent SDK / `claude -p --output-format stream-json`,
-   `codex exec --json`, `opencode serve`), which gives a cleaner chat but no TUI to switch to.
+6. Chat view source: decided after PR 1's reviews (issue #1). A session's mode is chosen when
+   it's created: a chat session runs the agent headless through its structured interface (Agent
+   SDK / stream-json, `codex app-server`, `opencode serve`); a terminal session runs its TUI, with
+   a read-only chat from its transcript. PR 1 ships the interim: a composer that types into the
+   TUI, guarded by the screen and the hooks.
 7. Order: workspace first (M2) then the gate (M3), as planned, or the gate right after the
    reskin? The plan allows either.

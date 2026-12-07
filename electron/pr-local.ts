@@ -1,9 +1,9 @@
-// The pull requests dialog's local checkouts (docs/design/PR_GRAPH.md, steps 2 and 3): per repo
+// The pull requests dialog's local checkouts (docs/architecture/features/PR_GRAPH.md, steps 2 and 3): per repo
 // the panes are in (roots grouped by their git common dir), its worktrees, its GitHub repo,
 // its default branch, and (graph view) how many PRs were merged into each listed PR's branch.
 // Asked by the dialog once per refresh while it's open, and by the Fleet tab's refresher while
 // it's shown (at the dialog's cadence, when the tab opens, and on a change of the panes' roots;
-// docs/design/FLEET_GRAPH.md). git runs async with a timeout and a small concurrency limit,
+// docs/architecture/features/FLEET_GRAPH.md). git runs async with a timeout and a small concurrency limit,
 // nowhere near the PTY path.
 import { execFile } from "node:child_process"
 import { access } from "node:fs/promises"

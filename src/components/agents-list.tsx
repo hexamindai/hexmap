@@ -17,7 +17,7 @@ import {
   GitBranch,
   GitMerge,
   GitPullRequest,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { activeTheme, useStore } from "../store"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { ipc } from "../lib/ipc"
@@ -59,8 +59,8 @@ import { AgentProcesses, LeftRunning } from "./agent-processes"
 import { useAgentProcesses } from "./use-agent-processes"
 import { ResumeDialog } from "./resume-dialog"
 
-const HIDDEN_KEY = "minmux.sessions.hidden" // agents switched off by their chip
-const HERE_KEY = "minmux.sessions.here"
+const HIDDEN_KEY = "hexmap.sessions.hidden" // agents switched off by their chip
+const HERE_KEY = "hexmap.sessions.here"
 const DEBOUNCE_MS = 300 // a search starts once typing pauses
 const INACTIVE_PAGE = 100 // inactive rows drawn at first, and per "Show more"
 
@@ -242,7 +242,7 @@ function SessionLine({
   )
 }
 
-/** The agents panel's one list (docs/design/AGENTS_PANEL.md): sessions in open panes grouped like
+/** The agents panel's one list (docs/architecture/features/AGENTS_PANEL.md): sessions in open panes grouped like
  *  the sidebar, the current group first; then every other past session, newest first. */
 export function AgentsList() {
   const home = useStore((s) => s.home)
@@ -450,7 +450,7 @@ export function AgentsList() {
       : undefined) ?? ownHue.get(key)
 
   // Processes: for an expanded session leading a local pane (not on Windows yet), polled only
-  // while its list is open; what agents left running, once one has run in this minmux.
+  // while its list is open; what agents left running, once one has run in this hexmap.
   const procPanes = new Set(
     platform === "win32"
       ? []

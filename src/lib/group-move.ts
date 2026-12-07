@@ -17,7 +17,7 @@ import {
 } from "./pane-tree"
 
 /** The drag payload of a pane entry (a pane's surface tab, a sidebar row): its entry id. */
-export const SURFACE_DRAG_TYPE = "application/x-minmux-surface"
+export const SURFACE_DRAG_TYPE = "application/x-hexmap-surface"
 
 /** Where a dragged terminal lands. */
 export type GroupDrop =

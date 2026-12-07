@@ -1,4 +1,4 @@
-// Remote control in main (docs/design/REMOTE_CONTROL.md): the device table, the remote-host
+// Remote control in main (docs/architecture/features/REMOTE_CONTROL.md): the device table, the remote-host
 // worker's lifecycle from settings, the approval dialog, and the renderer's IPC for Settings.
 
 import { dialog, utilityProcess, type BrowserWindow } from "electron"
@@ -47,20 +47,21 @@ export interface RemoteControlDeps {
   }
   /** Writes to a pane's PTY as typing would; false when there's no live one. */
   writePty?: (pane: string, data: string) => boolean
-  /** Another minmux sets a pane's size (its PTY and the desktop's view of it), or stops. */
+  /** Another hexmap sets a pane's size (its PTY and the desktop's view of it), or stops. */
   drive?: (pane: string, cols: number, rows: number, by: string, deviceId: string) => void
   release?: (deviceId?: string, pane?: string) => void // no device: every pane any drove
 }
 
 const KEYS_MAX = 1024 // one keys message (a key, a short sequence)
 
-/** 7420 for the installed app, 7421 for a dev build, and one of 7430–7489 per other profile. */
+// (minmux, hexmap's origin, keeps 7420/7421/7430–7489: a machine runs both without a clash)
+/** 7520 for the installed app, 7521 for a dev build, and one of 7530–7589 per other profile. */
 export function autoPort(profile: string): number {
-  if (!profile) return 7420
-  if (profile === "dev") return 7421
+  if (!profile) return 7520
+  if (profile === "dev") return 7521
   let h = 0
   for (const ch of profile) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return 7430 + (h % 60)
+  return 7530 + (h % 60)
 }
 
 export function setupRemoteControl(deps: RemoteControlDeps) {
@@ -103,8 +104,8 @@ export function setupRemoteControl(deps: RemoteControlDeps) {
       noLink: true,
       title: "Remote control",
       message: machine
-        ? `minmux on ${name} wants to open your terminals`
-        : `${name} wants to control minmux`,
+        ? `hexmap on ${name} wants to open your terminals`
+        : `${name} wants to control hexmap`,
       detail: machine
         ? `Check that ${name} shows the code ${code}.\n\nAllow lets it see your panes and type in them. View only lets it see them.`
         : `Check that the device shows the code ${code}.\n\nAllow lets it read your panes and send messages. View only lets it read them.`,
@@ -133,7 +134,7 @@ export function setupRemoteControl(deps: RemoteControlDeps) {
   const host = new RemoteHost({
     fork: () =>
       utilityProcess.fork(path.join(deps.dir, "remote-host.js"), [], {
-        serviceName: "minmux remote",
+        serviceName: "hexmap remote",
         stdio: "ignore",
       }) as unknown as HostProc,
     devices,

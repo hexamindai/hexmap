@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { Folder } from "@phosphor-icons/react"
+import { Folder } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import type { WslContext } from "../lib/wsl"

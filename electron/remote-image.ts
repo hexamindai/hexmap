@@ -1,6 +1,6 @@
-// A remote image for a rendered markdown view (docs/design/MARKDOWN.md, step 4). The renderer's
+// A remote image for a rendered markdown view (docs/architecture/features/MARKDOWN.md, step 4). The renderer's
 // Content-Security-Policy refuses remote images, so main fetches one and hands it over as a data:
-// URL. A document must not make minmux reach the local network: the request goes through Node's
+// URL. A document must not make hexmap reach the local network: the request goes through Node's
 // http(s) with a lookup that refuses a name resolving to any private or loopback address and
 // connects to the address it checked (no second resolution to rebind); a literal address is
 // checked as written; each redirect hop is checked before it's asked for. Node keeps no cookies.

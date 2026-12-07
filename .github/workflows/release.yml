@@ -162,7 +162,7 @@ jobs:
           generate_release_notes: true
           files: dist/**
           fail_on_unmatched_files: false
-      # minmux.dev/changelog reads CHANGELOG.md from main when the site builds, so ask Vercel
+      # hexmap.dev/changelog reads CHANGELOG.md from main when the site builds, so ask Vercel
       # for a fresh build. Skipped while the LANDING_DEPLOY_HOOK secret isn't set; a failure
       # only warns (the release is already out).
       - name: Rebuild the landing page

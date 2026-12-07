@@ -1,8 +1,9 @@
-// Remote, the sidebar's last section (docs/design/REMOTE_CONTROL.md, "Remote in the sidebar"):
+// Remote, the sidebar's last section (docs/architecture/features/REMOTE_CONTROL.md, "Remote in the sidebar"):
 // every machine other than this one, with that machine's tabs and panes under it. Its header is
 // sticky at the bottom of the sidebar's list: it floats there while the section is below the
 // fold, and sits in place once you scroll to it (or click it). Rendered as direct children of the
 // sidebar's scrolling list, which a sticky element needs.
+import { REMOTE_CONTROL } from "../lib/features"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useShallow } from "zustand/react/shallow"
 import {
@@ -17,7 +18,7 @@ import {
   PushPin,
   Rows,
   Terminal,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { useMachines } from "../lib/machines-store"
@@ -38,14 +39,14 @@ import { focusEntry } from "./refocus-terminal"
 import { RowClose } from "./row-close"
 import type { SshHost, Tab } from "../types"
 
-const OPEN_KEY = "minmux.sidebar.remoteOpen"
+const OPEN_KEY = "hexmap.sidebar.remoteOpen"
 // A per-window convenience: storage can be missing or throw (private mode, tests).
 const readOpen = () => {
   try {
     const v = localStorage.getItem(OPEN_KEY)
     if (v !== null) return v !== "0"
     // Before Remote moved into the list it was a panel, folded unless opened: keep that choice.
-    const old = localStorage.getItem("minmux.sidebar.remoteCollapsed")
+    const old = localStorage.getItem("hexmap.sidebar.remoteCollapsed")
     return old === null ? true : old === "0"
   } catch {
     return true
@@ -59,9 +60,9 @@ const writeOpen = (v: boolean) => {
   }
 }
 
-// Looking for the user's other minmux (a background process probing the tailnet) is opt-in, as
+// Looking for the user's other hexmap (a background process probing the tailnet) is opt-in, as
 // the "Your other machines" toggle was: its key carries over.
-const LOOK_KEY = "minmux.machines.open"
+const LOOK_KEY = "hexmap.machines.open"
 const readLook = () => {
   try {
     return localStorage.getItem(LOOK_KEY) === "1"
@@ -142,7 +143,7 @@ export function RemoteSection({
     }),
   )
 
-  // Each machine's tabs: an ssh host's are this window's own; another minmux's panes are
+  // Each machine's tabs: an ssh host's are this window's own; another hexmap's panes are
   // followed (opened here) or not.
   const byOrigin = useMemo(() => {
     const m = new Map<string, Tab[]>()
@@ -198,7 +199,7 @@ export function RemoteSection({
     return out
   }, [machines, sessions, listing])
 
-  // Looking for the other minmux costs a background process probing the tailnet: only once
+  // Looking for the other hexmap costs a background process probing the tailnet: only once
   // asked for, and while the section is open (not on every scroll past it).
   useEffect(() => {
     if (!open || !look) return
@@ -341,7 +342,7 @@ export function RemoteSection({
               <>
                 {peerMachines.length === 0 && (
                   <div className="remote-group machine-empty">
-                    Looking for minmux on your other Tailscale machines…
+                    Looking for hexmap on your other Tailscale machines…
                   </div>
                 )}
                 <button
@@ -354,7 +355,7 @@ export function RemoteSection({
                   Stop looking for other machines
                 </button>
               </>
-            ) : (
+            ) : !REMOTE_CONTROL ? null : (
               <button
                 className="remote-all"
                 onClick={() => {
@@ -362,7 +363,7 @@ export function RemoteSection({
                   writeLook(true)
                 }}
               >
-                Find minmux on my other machines…
+                Find hexmap on my other machines…
               </button>
             )}
           </>
@@ -399,8 +400,10 @@ function RemoteEmpty({
       {loaded && hosts.length === 0 && peers === 0 && (
         <div className="remote-empty">
           <span className="status-faint">
-            Hosts come from the <code>Host</code> entries in ~/.ssh/config, and your other computers
-            running minmux on Tailscale show up here.
+            Hosts come from the <code>Host</code> entries in ~/.ssh/config
+            {REMOTE_CONTROL
+              ? ", and your other computers running hexmap on Tailscale show up here."
+              : "."}
           </span>
           <button className="remote-empty-btn" onClick={() => ipc.openSshConfig()}>
             Open ssh config
@@ -545,7 +548,7 @@ const STATUS: Record<RemotePane["status"], { word: string; dot: string }> = {
   idle: { word: "idle", dot: "faint" },
 }
 
-/** Another minmux: its tabs, with the panes you follow (opened here); "Show all" lists the rest. */
+/** Another hexmap: its tabs, with the panes you follow (opened here); "Show all" lists the rest. */
 function PeerMachine({
   machineKey,
   label,
@@ -680,7 +683,7 @@ function PeerMachine({
   )
 }
 
-/** One of another minmux's panes: as Sessions shows a pane, from what that machine reports. */
+/** One of another hexmap's panes: as Sessions shows a pane, from what that machine reports. */
 function PeerRow({
   pane,
   session,
@@ -698,7 +701,7 @@ function PeerRow({
     const t = s.tabs.find((x) => x.id === s.activeTabId)
     return !!session && !s.activeView && t?.activeEntryId === session
   })
-  // (a newer minmux may report a status or agent this build doesn't know)
+  // (a newer hexmap may report a status or agent this build doesn't know)
   const st = STATUS[pane.status] ?? STATUS.idle
   const Icon = (pane.agent && agentIcon(pane.agent)) || Terminal
   return (
@@ -790,7 +793,7 @@ function OrphanRow({ sessionId, machine }: { sessionId: string; machine: string 
   )
 }
 
-/** The devices connected to this minmux right now (phones, other machines): only when there are. */
+/** The devices connected to this hexmap right now (phones, other machines): only when there are. */
 function UsingThis() {
   const [clients, setClients] = useState<ClientInfo[]>([])
   useEffect(() => {

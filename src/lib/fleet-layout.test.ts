@@ -11,6 +11,9 @@ import {
   nodeId,
   openLayout,
   overviewLayout,
+  softCurve,
+  honeycombCols,
+  TILE,
   relax,
   rootSize,
   type FleetNode,
@@ -52,29 +55,52 @@ const dist = (n: FleetNode) => Math.hypot((n.x - FLEET.cx) / FLEET.ex, n.y - FLE
 const overlaps = (a: FleetNode, b: FleetNode) =>
   Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2
 
+describe("softCurve", () => {
+  it("bends a link off its straight line, both control points to the same side", () => {
+    const [c1, c2] = softCurve({ x: 0, y: 0 }, { x: 300, y: 0 })
+    expect(c1.x).toBeCloseTo(100)
+    expect(c2.x).toBeCloseTo(200)
+    expect(c1.y).toBe(c2.y)
+    expect(Math.abs(c1.y)).toBeGreaterThan(20)
+  })
+  it("a zero-length edge stays a point", () => {
+    expect(softCurve({ x: 5, y: 5 }, { x: 5, y: 5 })).toEqual([
+      { x: 5, y: 5 },
+      { x: 5, y: 5 },
+    ])
+  })
+})
+
+describe("rootSize", () => {
+  it("an open repo's hexagon grows with its live agents, capped", () => {
+    expect(rootSize(repo())).toBe(92)
+    expect(rootSize(repo({ counts: { agents: 3, working: 0, waiting: 0, prs: 0 } }))).toBe(110)
+    expect(rootSize(repo({ counts: { agents: 30, working: 0, waiting: 0, prs: 0 } }))).toBe(132)
+  })
+})
+
+describe("honeycombCols", () => {
+  it("keeps the honeycomb about square", () => {
+    expect([1, 2, 3, 4, 5, 9, 10].map(honeycombCols)).toEqual([1, 2, 2, 2, 3, 3, 4])
+  })
+})
+
 describe("overviewLayout", () => {
-  it("puts the repos on a ring, the first at the top; one repo sits at the centre", () => {
+  it("lays the repos out as a honeycomb centred on the graph; one repo sits at the centre", () => {
     const ns = overviewLayout([repo({ key: "a" }), repo({ key: "b" }), repo({ key: "c" })])
     expect(ns).toHaveLength(3)
-    expect(ns[0]!.x).toBeCloseTo(FLEET.cx)
-    expect(ns[0]!.y).toBeLessThan(FLEET.cy)
+    expect(ns.every((n) => n.w === TILE.w && n.h === TILE.h)).toBe(true)
     const one = overviewLayout([repo()])
     expect([one[0]!.x, one[0]!.y]).toEqual([FLEET.cx, FLEET.cy])
   })
 
-  it("the ring grows with the repos, so their labels don't overlap", () => {
+  it("odd rows sit half a tile over, and no two tiles overlap", () => {
     const ns = overviewLayout(Array.from({ length: 10 }, (_, i) => repo({ key: `r${i}` })))
-    for (let i = 0; i < ns.length; i++) {
-      const a = ns[i]!
-      const b = ns[(i + 1) % ns.length]!
-      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(240) // a label's width
-    }
-  })
-
-  it("a repo's circle grows with its agents, up to a cap", () => {
-    expect(rootSize(repo())).toBe(64)
-    expect(rootSize(repo({ counts: { agents: 3, working: 0, waiting: 0, prs: 0 } }))).toBe(82)
-    expect(rootSize(repo({ counts: { agents: 30, working: 0, waiting: 0, prs: 0 } }))).toBe(104)
+    const cols = honeycombCols(10)
+    expect(ns[cols]!.x - ns[0]!.x).toBeCloseTo(TILE.dx / 2)
+    for (const a of ns)
+      for (const b of ns)
+        if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(TILE.dy)
   })
 })
 

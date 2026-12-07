@@ -10,6 +10,37 @@ import { PORTS_MS, type AgentProc, type AgentProcsResult } from "../src/lib/agen
 import { attributeAll, type Marker, type PaneRoots, type Snapshot } from "./proc-snapshot"
 import type { Inventory } from "../src/lib/fleet-inventory"
 import { scanInventory, type InventorySource } from "./inventory-scan"
+import type { ChatLead } from "./agents/chat"
+import type { ChatReader } from "./agents/chat-log"
+import type { ChatItem } from "../src/lib/remote-chat"
+
+/** Close a reader once any read running on it is done (a failed read: caught, never unhandled). */
+function closeAfterRead(c: { reader: ChatReader; reading: Promise<void> | null }) {
+  void (c.reading ?? Promise.resolve()).catch(() => {}).finally(() => c.reader.close())
+}
+
+/** What a chat view already has: its lead and that reader's version. */
+export interface ChatKnown {
+  key: string
+  rev: number
+}
+
+/** A pane's conversation as the desktop chat view gets it: its newest items, or "unchanged". */
+export type ChatTail =
+  | {
+      key: string // the lead it's read from (a new session: a new key)
+      rev: number // the reader's version: it moves when an item is added or changed
+      items: ChatItem[]
+      more: boolean // older items left out
+    }
+  | { key: string; rev: number; unchanged: true } // (nothing new since `known`: no items sent)
+
+/** How many items a chat view gets at most (the newest). */
+export const CHAT_TAIL = 300
+const CHAT_IDLE_MS = 5 * 60_000 // a reader unread this long is dropped
+// Versions across every reader: a rebuilt reader (swept, released, a new worker) never repeats one
+// a chat view still holds, so it can't be answered "unchanged" with different items.
+let revs = Math.floor(Math.random() * 1e6) * 1e3
 
 export type SessionsRequest =
   | { id: number; op: "list"; agent: AgentKind }
@@ -24,12 +55,14 @@ export type SessionsRequest =
   | { id: number; op: "cancel" }
   | { id: number; op: "inventory"; cacheFile: string }
   | { id: number; op: "touched"; agent: AgentKind; sessionId: string }
+  // The desktop chat view: a pane's lead conversation, read incrementally (null lead: forget it)
+  | { id: number; op: "chat"; pane: string; lead: ChatLead | null; known?: ChatKnown }
   | {
       id: number
       op: "procs"
       panes: PaneRoots[] // every local pane (what's in a pane's tree isn't detached)
       open: string[] // the panes whose lists are shown
-      owned: string[] // every pane this minmux opened: only their leftovers are this one's
+      owned: string[] // every pane this hexmap opened: only their leftovers are this one's
       uid: number
       agentNames: string[]
     }
@@ -44,7 +77,7 @@ export type SessionsReply =
   | {
       id: number
       ok: true
-      value: ListedSession[] | SearchDone | number | null | AgentProcsResult | Inventory
+      value: ListedSession[] | SearchDone | number | null | AgentProcsResult | Inventory | ChatTail
     }
   | { id: number; ok: false; code: string }
   | { id: number; hit: SessionHit }
@@ -105,6 +138,8 @@ export class SessionsOps {
           return this.search(req)
         case "inventory":
           return this.inventory(req.cacheFile)
+        case "chat":
+          return this.chat(req.pane, req.lead, req.known)
       }
     })()
     void run.then(
@@ -112,6 +147,88 @@ export class SessionsOps {
       (e: unknown) =>
         this.post({ id: req.id, ok: false, code: String((e as Error)?.message ?? e) }),
     )
+  }
+
+  // Each pane's chat reader, kept between reads (it reads only what's new); one per lead.
+  private chats = new Map<
+    string,
+    { key: string; reader: ChatReader; reading: Promise<void> | null; rev: number; at: number }
+  >()
+
+  // Releases per pane: a read that began before one doesn't keep the reader it then made.
+  private released = new Map<string, number>()
+
+  private async chat(
+    pane: string,
+    lead: ChatLead | null,
+    known?: ChatKnown,
+  ): Promise<ChatTail | null> {
+    this.sweepChats()
+    const gen = this.released.get(pane) ?? 0
+    const key = lead ? `${lead.agent}:${lead.sessionId}:${lead.files.join("|")}` : ""
+    let c = this.chats.get(pane)
+    if (c && c.key !== key) {
+      const old = c
+      this.chats.delete(pane)
+      // (after any read still running on it: a reader closed mid-read throws for every caller)
+      closeAfterRead(old)
+      c = undefined
+    }
+    if (!lead) {
+      // (a later read checks this against the gen it began with; dropped once no read could)
+      this.released.set(pane, gen + 1)
+      setTimeout(() => this.released.get(pane) === gen + 1 && this.released.delete(pane), 60_000)
+      return null
+    }
+    // (one reader per pane while its chat shows: main releases it when the chat or the pane
+    // goes; no cap, which would rebuild a reader a visible chat still polls)
+    if (!c) {
+      // (loaded on first use: the readers pull in node:sqlite, only ever in this worker)
+      const { chatReaderFor } = await import("./agents/chat")
+      // released while loading: no reader for a chat that's gone
+      if ((this.released.get(pane) ?? 0) !== gen) return null
+      // another read for this pane made one meanwhile: share it (one reader per pane)
+      const made = this.chats.get(pane)
+      if (made?.key === key) c = made
+      else {
+        if (made) {
+          this.chats.delete(pane)
+          closeAfterRead(made)
+        }
+        const reader = chatReaderFor(lead)
+        if (!reader) return null
+        c = { key, reader, reading: null, rev: ++revs, at: Date.now() }
+        this.chats.set(pane, c)
+      }
+    }
+    const entry = c
+    entry.at = Date.now()
+    // (one read at a time; a request while one runs shares it)
+    entry.reading ??= entry.reader
+      .read()
+      .then((changed) => {
+        if (changed.length || entry.reader.restarted) {
+          entry.rev = ++revs
+          entry.reader.restarted = false
+        }
+      })
+      .finally(() => (entry.reading = null))
+    await entry.reading
+    if (known?.key === key && known.rev === entry.rev)
+      return { key, rev: entry.rev, unchanged: true }
+    const items = entry.reader.log.items
+    return { key, rev: entry.rev, items: items.slice(-CHAT_TAIL), more: items.length > CHAT_TAIL }
+  }
+
+  // A reader nobody read for a while (its chat went without a release: a renderer reload)
+  // goes; a chat still on screen reads every second or so.
+  private sweepChats() {
+    const old = Date.now() - CHAT_IDLE_MS
+    for (const [pane, c] of this.chats)
+      if (c.at < old && !c.reading) {
+        c.reader.close()
+        this.chats.delete(pane)
+      }
   }
 
   // A listing is shared while it runs, and a search reuses one this recent: typing doesn't walk
@@ -139,7 +256,7 @@ export class SessionsOps {
   // One snapshot at a time: a poll asked for while one runs shares it (never stacked).
   private snapshot: Promise<Scan> | null = null
 
-  /** Per pane: the processes its agents run (docs/design/AGENT_PROCESSES.md). */
+  /** Per pane: the processes its agents run (docs/architecture/features/AGENT_PROCESSES.md). */
   private async procs(req: Extract<SessionsRequest, { op: "procs" }>): Promise<AgentProcsResult> {
     const { snap, markers } = await this.fresh()
     const { rows, leftovers } = attributeAll(

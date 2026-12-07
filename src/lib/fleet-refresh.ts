@@ -1,4 +1,4 @@
-// The fleet's data beyond the store (docs/design/FLEET_GRAPH.md, "Data"): each repo's GitHub
+// The fleet's data beyond the store (docs/architecture/features/FLEET_GRAPH.md, "Data"): each repo's GitHub
 // name, worktrees and default branch (prs:local) and my open PRs (the lists' `mine`).
 // One serialized refresher: at most one refresh runs at a time; anything asked meanwhile (the
 // roots changed, the window showed, the cadence came due) marks it to run again, and each run

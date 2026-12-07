@@ -62,7 +62,7 @@ describe("AgentsList", () => {
     const box = (text: string) => screen.getByText(text).closest(".agent-line-box") as HTMLElement
     const open = row("running one")
     expect(open).toHaveClass("open")
-    expect(open.querySelector(".agent-line-icon svg")!.getAttribute("style")).toMatch(/color/)
+    expect(open.querySelector(".agent-line-icon svg[data-icon]")).not.toBeNull() // its agent's own icon
     expect(box("running one").style.getPropertyValue("--row-hue")).not.toBe("") // its pane's /color
     expect(box("running one")).toHaveClass("tinted")
     const past = row("fix the quit drain")
@@ -172,7 +172,7 @@ describe("AgentsList", () => {
   })
 
   it("every agent hidden: says so, not that there are none", async () => {
-    localStorage.setItem("minmux.sessions.hidden", JSON.stringify(["claude", "codex", "opencode"]))
+    localStorage.setItem("hexmap.sessions.hidden", JSON.stringify(["claude", "codex", "opencode"]))
     render(<AgentsList />)
     expect(await screen.findByText("Every agent is hidden: turn one on above.")).toBeInTheDocument()
   })
@@ -545,7 +545,7 @@ describe("AgentsList search", () => {
         Object.entries(st.sessions).map(([k, v]) => [k, { ...v, cwd: "/w/other" }]),
       ),
     }))
-    localStorage.setItem("minmux.sessions.here", "1")
+    localStorage.setItem("hexmap.sessions.here", "1")
     render(<AgentsList />)
     fireEvent.change(screen.getByLabelText("Search conversations"), {
       target: { value: "  quit  " },

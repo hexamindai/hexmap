@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { GitMerge } from "@phosphor-icons/react"
+import { GitMerge } from "./icons"
 import type { PrRow } from "../lib/pr-dashboard"
 import type { PrChecks } from "../lib/pr-checks"
 import type { PrEnv } from "../lib/pr-reviewers"
@@ -7,7 +7,7 @@ import { MERGE_WORD, mergeBlocked, startMethod, type PrMergeMethod } from "../li
 import { mergePr, prBranchState, prMergeState, usePrEdits } from "./pr-edits"
 import { toDialog } from "./refocus-terminal"
 
-const METHOD_KEY = "minmux.prDialog.mergeMethod" // per repo: the way picked last
+const METHOD_KEY = "hexmap.prDialog.mergeMethod" // per repo: the way picked last
 const DONE_MS = 2 * 60_000
 const QUEUED_MS = 30 * 60_000 // a merge queue's: said while the PR stays open (not offered again)
 

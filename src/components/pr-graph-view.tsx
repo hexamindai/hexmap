@@ -1,4 +1,4 @@
-// The pull requests dialog's graph view (docs/design/PR_GRAPH.md): a root per repo, a card per
+// The pull requests dialog's graph view (docs/architecture/features/PR_GRAPH.md): a root per repo, a card per
 // PR placed by `lib/pr-graph`, the edges in one SVG layer under them. DOM only, no canvas, no
 // transitions (the dialog sits over WebGL terminals). The dialog owns the layout, the
 // selection and the keys; a card opens its PR in the list view, its ↗ on GitHub.
@@ -12,7 +12,7 @@ import {
   GitMerge,
   GitPullRequest,
   TerminalWindow,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { agentIcon } from "./agent-icon"
 import { AGENT_STATUS_STILL as DOT } from "../lib/agent-status-ui"
 import { agentInfo } from "../lib/agent-kinds"

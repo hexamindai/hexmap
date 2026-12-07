@@ -12,7 +12,7 @@ import {
   ListBullets,
   TerminalWindow,
   X,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { useStore } from "../store"
 import { useShallow } from "zustand/react/shallow"
 import { agentIcon } from "./agent-icon"
@@ -76,7 +76,7 @@ let knownAccounts: GhAccount[] = []
 // The last answer, kept across opens: shown at once (with its age) while a refresh runs.
 // Kept across restarts too (a few kB): the first open after launch shows it at once.
 type Last = { lists: PrLists; at: number; closed: boolean; key: string }
-const LAST_KEY = "minmux.prDialog.last"
+const LAST_KEY = "hexmap.prDialog.last"
 const readLast = (): Last | null => {
   try {
     const v = JSON.parse(localStorage.getItem(LAST_KEY) ?? "null") as Last | null
@@ -93,10 +93,10 @@ const saveLast = () => {
     // per-viewer convenience only
   }
 }
-const TAB_KEY = "minmux.prDialog.tab"
-// List or graph (docs/design/PR_GRAPH.md): the one picked, kept across opens.
+const TAB_KEY = "hexmap.prDialog.tab"
+// List or graph (docs/architecture/features/PR_GRAPH.md): the one picked, kept across opens.
 type PrView = "list" | "graph"
-const VIEW_KEY = "minmux.prDialog.view"
+const VIEW_KEY = "hexmap.prDialog.view"
 const readView = (): PrView => {
   try {
     return localStorage.getItem(VIEW_KEY) === "graph" ? "graph" : "list"
@@ -132,7 +132,7 @@ const keyOf = (r: PrListsRequest) =>
 /** Whether a tab's search has answered (an answer kept from before, asked at once: all). */
 const answered = (l: PrLists, t: PrTab) => !l.answered || !!l.answered[t]
 
-const ACCOUNT_KEY = "minmux.prDialog.account"
+const ACCOUNT_KEY = "hexmap.prDialog.account"
 const readAccount = (): string | undefined => {
   try {
     return localStorage.getItem(ACCOUNT_KEY) || undefined

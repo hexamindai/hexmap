@@ -1,5 +1,5 @@
-// The fleet graph's model (docs/design/FLEET_GRAPH.md, "Data"): repos → PRs (or a branch with
-// no PR) → agent sessions → sub-agents, built from what minmux already tracks. Pure.
+// The fleet graph's model (docs/architecture/features/FLEET_GRAPH.md, "Data"): repos → PRs (or a branch with
+// no PR) → agent sessions → sub-agents, built from what hexmap already tracks. Pure.
 //  - An agent is tied to the checkouts it works in (the sidebar's lines, each with a lookup):
 //    the one it edits (`edits`), its own folder (`in`), its shell's (`from`). In each repo the
 //    first of them places it; the others link it to their PR or branch. The other ones it

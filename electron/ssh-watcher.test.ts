@@ -27,7 +27,7 @@ describe("createPathWatcher (real chokidar)", () => {
   let w: PathWatcher | null = null
   let seen: string[] = []
   beforeEach(() => {
-    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "minmux-watch-")))
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-watch-")))
     seen = []
   })
   afterEach(() => {

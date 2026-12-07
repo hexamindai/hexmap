@@ -6,7 +6,7 @@ import { UserNames } from "./agent-names"
 
 describe("UserNames", () => {
   it("keeps the sessions the user named, across launches", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-names-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-names-"))
     const f = path.join(dir, "agent-names.json")
     try {
       const n = new UserNames(f)
@@ -34,7 +34,7 @@ describe("UserNames", () => {
   })
 
   it("a name recorded before the file is read is kept (it's newer)", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-names-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-names-"))
     const f = path.join(dir, "agent-names.json")
     try {
       fs.writeFileSync(f, JSON.stringify({ v: 1, sessions: ["ses_old"] }))
@@ -62,7 +62,7 @@ describe("UserNames", () => {
   })
 
   it("a name un-set before the file is read stays un-set, in memory and on disk", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-names-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-names-"))
     const f = path.join(dir, "agent-names.json")
     try {
       fs.writeFileSync(f, JSON.stringify({ v: 1, sessions: ["ses_x", "ses_y"] }))
@@ -78,7 +78,7 @@ describe("UserNames", () => {
   })
 
   it("a read that fails for another reason than 'no file' never overwrites it", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-names-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-names-"))
     const f = path.join(dir, "agent-names.json")
     try {
       fs.mkdirSync(f) // reading it fails (EISDIR): what's there must not be replaced
@@ -93,7 +93,7 @@ describe("UserNames", () => {
   })
 
   it("flushed() also waits for a save asked for while it waits", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-names-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-names-"))
     const f = path.join(dir, "agent-names.json")
     try {
       const n = new UserNames(f)
@@ -108,7 +108,7 @@ describe("UserNames", () => {
   })
 
   it("saveSync writes what's unsaved at once (quit)", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-names-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-names-"))
     const f = path.join(dir, "agent-names.json")
     try {
       const n = new UserNames(f)

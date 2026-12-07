@@ -1,4 +1,4 @@
-// View tabs (docs/design/FLEET_GRAPH.md, "View tabs"): top-bar tabs that hold a view instead of
+// View tabs (docs/architecture/features/FLEET_GRAPH.md, "View tabs"): top-bar tabs that hold a view instead of
 // panes. Terminal tabs stay in `tabs`; view tabs sit after them, in the order opened, at most
 // one per kind. `activeView` says a view covers the pane area; `activeTabId` keeps meaning the
 // terminal tab in context (the one shown when the view goes away). Pure.
@@ -47,7 +47,14 @@ export function viewDot(
   return working ? "accent" : ""
 }
 
-export const VIEW_LABEL: Record<ViewKind, string> = { fleet: "Fleet" }
+export const VIEW_LABEL: Record<ViewKind, string> = { fleet: "Map" }
+
+/** hexmap's home: the Map (fleet) tab is always in the bar, first, and can't be closed. */
+export const HOME_VIEWS: readonly ViewKind[] = ["fleet"]
+
+/** Saved or current view tabs with the home ones always there (same reference when they are). */
+export const withHome = (views: ViewKind[]): ViewKind[] =>
+  HOME_VIEWS.reduce((v, k) => withView(v, k), views)
 
 type TabState = { tabs: Tab[]; activeTabId: string | null; activeView: ViewKind | null }
 

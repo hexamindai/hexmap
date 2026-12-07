@@ -1,7 +1,7 @@
 # minmux — Roadmap & Feature Tracker
 
-Living document. Update status as we go. Companion to [ARCHITECTURE.md](./ARCHITECTURE.md)
-(design/decisions) and [TESTING.md](./TESTING.md) (quality bar).
+Living document. Update status as we go. Companion to [ARCHITECTURE.md](../../architecture/ARCHITECTURE.md)
+(design/decisions) and [TESTING.md](../../architecture/TESTING.md) (quality bar).
 
 **Status legend:** ✅ done · 🚧 in progress · ⬜ todo · 🧊 deferred
 
@@ -273,7 +273,7 @@ _(Superseded by MΩ: on Electron the WebGL renderer does ligatures too, and is t
 
 ## M3.5 — Adopt the `mux` design + agent awareness ✅ _(Track A + B done)_
 
-**Source of truth:** [`mux_product_spec.md`](./mux_product_spec.md) (product + hi-fi visual spec,
+**Source of truth:** [`mux_product_spec.md`](../../mux_product_spec.md) (product + hi-fi visual spec,
 tokens, states). We adopt the **visual design now** and a **scoped slice** of the agent features;
 the heavy orchestration/approval machinery is deferred.
 
@@ -332,7 +332,7 @@ Applies to sidebar rows (two-line, per the mux tree spec), tab titles/tooltips, 
 
 ### Track B — Performance + load testing
 
-**Status:** harness + baselines **done**, and the first win landed (see [PERF.md](./PERF.md); run
+**Status:** harness + baselines **done**, and the first win landed (see [PERF.md](../../architecture/PERF.md); run
 `MINMUX_PERF=1 make run`). **IPC output coalescing ✅** (`electron/coalescer.ts`, 4 ms / 256 KB flush):
 fair A/B shows **~165× fewer IPC messages** (17.7k → ~108) and **~1.6× throughput** (21 → 34 MB/s).
 **Next candidates:** flow control (pause node-pty when the renderer lags), N-busy-panes scaling.

@@ -7,8 +7,8 @@ import { blockOf, topBlock } from "./markdown-scroll"
 import { emptyShown, patchBlocks } from "./markdown-patch"
 import type { Block } from "./markdown"
 
-// Load-test harness (dev only). Run with `MINMUX_PERF=1 make run`, or call
-// window.__minmuxPerf() from devtools. Measures the two throughput paths that
+// Load-test harness (dev only). Run with `HEXMAP_PERF=1 make run`, or call
+// window.__hexmapPerf() from devtools. Measures the two throughput paths that
 // matter for a terminal + resource use, and prints a [PERF] JSON report.
 
 const now = () => performance.now()
@@ -325,5 +325,5 @@ export async function runPerfSuite() {
 
 // Expose for manual runs from devtools.
 if (typeof window !== "undefined") {
-  ;(window as unknown as { __minmuxPerf: () => Promise<unknown> }).__minmuxPerf = runPerfSuite
+  ;(window as unknown as { __hexmapPerf: () => Promise<unknown> }).__hexmapPerf = runPerfSuite
 }

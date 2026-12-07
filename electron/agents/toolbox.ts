@@ -1,4 +1,4 @@
-// A session's MCP servers and skills, folded from its agent's own records (docs/design/
+// A session's MCP servers and skills, folded from its agent's own records (docs/architecture/features/
 // FLEET_GRAPH.md, "MCP servers and skills"). Each agent folds its lines into a Kit (copied only
 // when a line changes it: the empty kit is shared); main turns it into the neutral Toolbox.
 import type { Toolbox } from "../../src/lib/agent-graph"

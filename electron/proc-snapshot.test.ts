@@ -31,19 +31,19 @@ const PS = [
   row(201, 200, "cargo build"),
   row(300, 1, "node server.js"), // detached from pane A
   row(301, 300, "node worker.js"),
-  row(400, 1, "node other.js"), // detached from a pane minmux didn't ask about
+  row(400, 1, "node other.js"), // detached from a pane hexmap didn't ask about
   row(500, 110, "sudo something", { uid: 0 }), // not the user's
   row(600, 1, "tmux new -d"), // the user's own, detached from pane A
 ].join("\n")
 
-// What an agent started carries MINMUX_AGENT (minmux's wrapper sets it on the agent); what the
+// What an agent started carries HEXMAP_AGENT (hexmap's wrapper sets it on the agent); what the
 // user runs in the pane doesn't.
 const ENV = [
-  "  300 node server.js TERM=xterm MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude HOME=/h",
-  "  301 node worker.js MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude HOME=/h",
-  "  400 node other.js MINMUX_PANE_ID=pane-Z MINMUX_AGENT=claude HOME=/h",
-  "  122 node vitest MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude HOME=/h",
-  "  600 tmux new -d MINMUX_PANE_ID=pane-A HOME=/h",
+  "  300 node server.js TERM=xterm HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude HOME=/h",
+  "  301 node worker.js HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude HOME=/h",
+  "  400 node other.js HEXMAP_PANE_ID=pane-Z HEXMAP_AGENT=claude HOME=/h",
+  "  122 node vitest HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude HOME=/h",
+  "  600 tmux new -d HEXMAP_PANE_ID=pane-A HOME=/h",
   "  100 /bin/zsh HOME=/h", // the pane's shell, read: no marks
 ].join("\n")
 
@@ -52,7 +52,7 @@ const panes = [
   { paneId: "pane-B", shellPid: 199 },
 ]
 const NAMES = new Set(["claude", "codex", "opencode"])
-// The rows only, every asked pane owned by this minmux.
+// The rows only, every asked pane owned by this hexmap.
 const attribute = (
   snap: Snapshot,
   markers: Map<number, Marker>,
@@ -94,19 +94,19 @@ describe("parseMarkers", () => {
         [600, { pane: "pane-A" }],
       ]),
     )
-    expect(parseMarkers("  9 x NOT_MINMUX_PANE_ID=y HOME=/h").size).toBe(0)
+    expect(parseMarkers("  9 x NOT_HEXMAP_PANE_ID=y HOME=/h").size).toBe(0)
   })
 })
 
 describe("parseMarkers with the snapshot", () => {
   it("reads marks from the environment only, never from a command's arguments", () => {
     const snap = parsePs(
-      [row(50, 1, "watch grep MINMUX_AGENT=claude"), row(51, 1, "node app.js")].join("\n"),
+      [row(50, 1, "watch grep HEXMAP_AGENT=claude"), row(51, 1, "node app.js")].join("\n"),
     )
     const env = [
-      "   50 watch grep MINMUX_AGENT=claude HOME=/h", // the mark only in its arguments
-      "   51 node app.js MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude HOME=/h",
-      "   52 started-meanwhile MINMUX_AGENT=claude", // not in the snapshot: can't be split
+      "   50 watch grep HEXMAP_AGENT=claude HOME=/h", // the mark only in its arguments
+      "   51 node app.js HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude HOME=/h",
+      "   52 started-meanwhile HEXMAP_AGENT=claude", // not in the snapshot: can't be split
     ].join("\n")
     expect(parseMarkers(env, snap)).toEqual(new Map([[51, { pane: "pane-A", agent: "claude" }]]))
   })
@@ -126,7 +126,7 @@ describe("attribute", () => {
     expect(pids("pane-B")).toEqual(["201"])
   })
 
-  it("an agent marked by minmux's wrapper is one whatever its program", () => {
+  it("an agent marked by hexmap's wrapper is one whatever its program", () => {
     const ps = [
       row(1, 0, "/sbin/launchd", { uid: 0 }),
       row(100, 1, "/bin/zsh"),
@@ -134,8 +134,8 @@ describe("attribute", () => {
       row(801, 800, "pytest"),
     ].join("\n")
     const env = [
-      "  800 node MINMUX_PANE_ID=pane-A MINMUX_AGENT=codex HOME=/h",
-      "  801 pytest MINMUX_PANE_ID=pane-A MINMUX_AGENT=codex HOME=/h",
+      "  800 node HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=codex HOME=/h",
+      "  801 pytest HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=codex HOME=/h",
     ].join("\n")
     const r = attribute(parsePs(ps), parseMarkers(env), [panes[0]!], UID, new Set())
     expect((r["pane-A"] ?? []).map((p) => p.pid)).toEqual([801])
@@ -161,8 +161,8 @@ describe("attribute", () => {
       row(702, 701, "node vite"),
     ].join("\n")
     const env = [
-      "  700 npm MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude HOME=/h",
-      "  702 node MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude HOME=/h",
+      "  700 npm HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude HOME=/h",
+      "  702 node HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude HOME=/h",
     ].join("\n")
     // The pane's agent ended (none in its tree): left running.
     const { leftovers } = attributeAll(
@@ -199,8 +199,8 @@ describe("attribute", () => {
       row(902, 901, "cargo test"),
     ].join("\n")
     const env = [
-      "  900 node MINMUX_PANE_ID=pane-A MINMUX_AGENT=codex HOME=/h",
-      "  901 codex MINMUX_PANE_ID=pane-A MINMUX_AGENT=codex HOME=/h",
+      "  900 node HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=codex HOME=/h",
+      "  901 codex HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=codex HOME=/h",
     ].join("\n")
     const r = attribute(parsePs(ps), parseMarkers(env), [panes[0]!], UID, NAMES)
     expect((r["pane-A"] ?? []).map((p) => `${p.depth}:${p.pid}`)).toEqual(["0:902"])
@@ -216,8 +216,8 @@ describe("attribute", () => {
       row(121, 120, "npm test"),
     ].join("\n")
     const env = [
-      "  110 claude MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude HOME=/h",
-      "  121 npm MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude HOME=/h",
+      "  110 claude HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude HOME=/h",
+      "  121 npm HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude HOME=/h",
     ].join("\n")
     const r = attribute(parsePs(ps), parseMarkers(env), [panes[0]!], UID, NAMES)
     expect((r["pane-A"] ?? []).map((p) => `${p.depth}:${p.pid}`)).toEqual(["0:120", "1:121"])
@@ -245,7 +245,7 @@ describe("attribute", () => {
       row(902, 901, "/h/.volta/tools/vendor/codex"),
       row(903, 902, "cargo test"),
     ].join("\n")
-    const env = ["  900 /h/.volta/bin/codex MINMUX_PANE_ID=pane-A MINMUX_AGENT=codex"].join("\n")
+    const env = ["  900 /h/.volta/bin/codex HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=codex"].join("\n")
     const r = attribute(parsePs(ps), parseMarkers(env), [panes[0]!], UID, NAMES)
     expect((r["pane-A"] ?? []).map((p) => `${p.depth}:${p.pid}`)).toEqual(["0:903"])
   })
@@ -258,8 +258,8 @@ describe("attribute", () => {
       row(701, 700, "npm test"),
     ].join("\n")
     const env = [
-      "  700 claude MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude",
-      "  701 npm test MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude",
+      "  700 claude HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude",
+      "  701 npm test HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude",
     ].join("\n")
     const r = attribute(parsePs(ps), parseMarkers(env), [panes[0]!], UID, NAMES)
     expect((r["pane-A"] ?? []).map((p) => `${p.depth}:${p.pid}${p.detached ? "d" : ""}`)).toEqual([
@@ -275,7 +275,7 @@ describe("attribute", () => {
 
 describe("attributeAll: what was left running", () => {
   // Pane A's tree runs no agent any more: its detached server is left running; pane-gone was
-  // closed (this minmux opened it); pane-other is another minmux's.
+  // closed (this hexmap opened it); pane-other is another hexmap's.
   const base = [
     row(1, 0, "/sbin/launchd", { uid: 0 }),
     row(100, 1, "/bin/zsh"),
@@ -285,10 +285,10 @@ describe("attributeAll: what was left running", () => {
     row(320, 1, "node theirs.js"),
   ]
   const env = [
-    "  300 node MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude",
-    "  301 node MINMUX_PANE_ID=pane-A MINMUX_AGENT=claude",
-    "  310 node MINMUX_PANE_ID=pane-gone MINMUX_AGENT=codex",
-    "  320 node MINMUX_PANE_ID=pane-other MINMUX_AGENT=claude",
+    "  300 node HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude",
+    "  301 node HEXMAP_PANE_ID=pane-A HEXMAP_AGENT=claude",
+    "  310 node HEXMAP_PANE_ID=pane-gone HEXMAP_AGENT=codex",
+    "  320 node HEXMAP_PANE_ID=pane-other HEXMAP_AGENT=claude",
   ].join("\n")
   const run = (ps: string[]) =>
     attributeAll(
@@ -301,14 +301,14 @@ describe("attributeAll: what was left running", () => {
     )
   const ids = (l?: { pid: number; depth: number }[]) => (l ?? []).map((p) => `${p.depth}:${p.pid}`)
 
-  it("a pane whose agent ended, and a closed pane this minmux opened: left running", () => {
+  it("a pane whose agent ended, and a closed pane this hexmap opened: left running", () => {
     const { rows, leftovers } = run(base)
     expect(ids(leftovers["pane-A"])).toEqual(["0:300", "1:301"])
     expect(ids(leftovers["pane-gone"])).toEqual(["0:310"])
     expect(rows["pane-A"]).toEqual([])
   })
 
-  it("another minmux's pane: never listed by this one", () => {
+  it("another hexmap's pane: never listed by this one", () => {
     const { rows, leftovers } = run(base)
     expect(JSON.stringify({ rows, leftovers })).not.toContain('"pid":320')
   })

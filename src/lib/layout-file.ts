@@ -1,5 +1,5 @@
 // layout.json: the full layout, folder entries included, beside workspace.json (which older
-// builds read, so it lists terminals only). docs/design/WORKDIR_OBJECTS.md, "Persistence".
+// builds read, so it lists terminals only). docs/architecture/features/WORKDIR_OBJECTS.md, "Persistence".
 //  - Saved together with workspace.json, stamped with a hash of the workspace.json it went with.
 //  - Read back whole only when that stamp still matches: no other build saved since.
 //  - Otherwise workspace.json wins, and the folder entries whose pane is still there are put back

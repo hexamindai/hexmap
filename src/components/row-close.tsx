@@ -1,4 +1,4 @@
-import { X } from "@phosphor-icons/react"
+import { X } from "./icons"
 import { useStore } from "../store"
 import { focusActiveEntry } from "./refocus-terminal"
 

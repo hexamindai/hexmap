@@ -26,7 +26,7 @@ describe("AgentMetaTracker", () => {
   let file: string
   let emitted: [string, unknown][]
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-am-"))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-am-"))
     file = path.join(dir, "s.jsonl")
     emitted = []
   })
@@ -190,7 +190,7 @@ describe("AgentMetaTracker", () => {
 
 describe("AgentMetaTracker over a shared file (Codex's thread-name index)", () => {
   let dir: string
-  beforeEach(() => (dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-am2-"))))
+  beforeEach(() => (dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-am2-"))))
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }))
   const line = (id: string, name: string) => JSON.stringify({ id, thread_name: name })
 
@@ -273,7 +273,7 @@ describe("planMeta", () => {
 
 describe("AgentMetaTracker — session switch in a shared file", () => {
   let dir: string
-  beforeEach(() => (dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-am3-"))))
+  beforeEach(() => (dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-am3-"))))
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }))
   it("re-emits for the new session even when its name equals the old one's", async () => {
     const index = path.join(dir, "session_index.jsonl")

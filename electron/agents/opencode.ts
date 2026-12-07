@@ -1,4 +1,4 @@
-// OpenCode: minmux's plugin, added through OPENCODE_CONFIG_CONTENT (MULTI_AGENT.md F1, S2),
+// OpenCode: hexmap's plugin, added through OPENCODE_CONFIG_CONTENT (MULTI_AGENT.md F1, S2),
 // writes its own drops; the normaliser maps them onto the canonical events.
 
 import fs from "node:fs"
@@ -12,15 +12,16 @@ import { namesReader, OpencodeNames } from "./opencode-names"
 import { OpencodeToolbox } from "./opencode-toolbox"
 import type { AdapterContext, AgentAdapter, AgentShell, AgentSpec, SessionRules } from "./types"
 
-/** The plugin's file name: also how a stale copy from another minmux is recognised. */
-export const PLUGIN_FILE = "minmux-opencode.js"
+/** The plugin's file name: also how a stale copy from another hexmap is recognised. */
+export const PLUGIN_FILE = "hexmap-opencode.js"
 
-const isMinmuxPlugin = (v: unknown) =>
-  typeof v === "string" && /[\\/]agents[\\/]minmux-opencode\.js$/.test(v)
+// minmux's plugin too: hexmap is its fork, and a hexmap started from a minmux pane inherits it.
+const isHexmapPlugin = (v: unknown) =>
+  typeof v === "string" && /[\\/]agents[\\/](hexmap|minmux)-opencode\.js$/.test(v)
 
-/** OPENCODE_CONFIG_CONTENT without any minmux's plugin (a minmux started from a minmux pane):
+/** OPENCODE_CONFIG_CONTENT without any hexmap's (or minmux's) plugin (started from such a pane):
  *  undefined when nothing of the user's is left; unchanged when it can't be read. */
-export function stripMinmuxPlugins(value: string): string | undefined {
+export function stripHexmapPlugins(value: string): string | undefined {
   let cfg: unknown
   try {
     cfg = JSON.parse(value)
@@ -29,18 +30,18 @@ export function stripMinmuxPlugins(value: string): string | undefined {
   }
   if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return value
   const o = cfg as Record<string, unknown>
-  if (!Array.isArray(o.plugin) || !o.plugin.some(isMinmuxPlugin)) return value
-  const plugin = o.plugin.filter((p) => !isMinmuxPlugin(p))
+  if (!Array.isArray(o.plugin) || !o.plugin.some(isHexmapPlugin)) return value
+  const plugin = o.plugin.filter((p) => !isHexmapPlugin(p))
   const rest = { ...o, plugin }
   if (plugin.length === 0) delete (rest as Record<string, unknown>).plugin
   return Object.keys(rest).length ? JSON.stringify(rest) : undefined
 }
 
-/** The user's OPENCODE_CONFIG_CONTENT with our plugin first (theirs kept, another minmux's
+/** The user's OPENCODE_CONFIG_CONTENT with our plugin first (theirs kept, another hexmap's
  *  dropped). undefined = leave theirs as it is: not an object, unparseable, or a `plugin` that
  *  isn't a list (OpenCode would reject ours alongside it anyway). */
 export function mergeOpencodeConfig(existing: string | undefined, url: string): string | undefined {
-  const theirs = existing?.trim() ? stripMinmuxPlugins(existing) : undefined
+  const theirs = existing?.trim() ? stripHexmapPlugins(existing) : undefined
   if (theirs === undefined) return JSON.stringify({ plugin: [url] })
   let cfg: unknown
   try {
@@ -55,56 +56,56 @@ export function mergeOpencodeConfig(existing: string | undefined, url: string): 
 }
 
 // Our plugin in OPENCODE_CONFIG_CONTENT at launch, even when the user's rc or direnv set their
-// own after minmux did. No JSON tool in a shell: an object's `"plugin": [` list gets ours first,
+// own after hexmap did. No JSON tool in a shell: an object's `"plugin": [` list gets ours first,
 // an object without one gets the key; anything else is left alone (MULTI_AGENT.md F1). Known
 // limit: it splits on the first `"plugin"` text, so one nested deeper (no OpenCode key nests
 // one) would take ours instead of the top-level list.
 // zsh and bash share these lines.
 const MERGE = [
-  "  function __minmux_oc_config {",
-  '    local s="${OPENCODE_CONFIG_CONTENT-}" u="\\"$MINMUX_OPENCODE_PLUGIN\\"" k=\'"plugin"\' t r pre',
-  '    __minmux_oc="$s"',
+  "  function __hexmap_oc_config {",
+  '    local s="${OPENCODE_CONFIG_CONTENT-}" u="\\"$HEXMAP_OPENCODE_PLUGIN\\"" k=\'"plugin"\' t r pre',
+  '    __hexmap_oc="$s"',
   '    [[ "$s" == *"$u"* ]] && return 0',
   '    t="${s#"${s%%[![:space:]]*}"}"',
-  '    if [[ -z "$t" ]]; then __minmux_oc="{\\"plugin\\":[$u]}"; return 0; fi',
+  '    if [[ -z "$t" ]]; then __hexmap_oc="{\\"plugin\\":[$u]}"; return 0; fi',
   '    [[ "$t" == "{"* ]] || return 0',
   '    if [[ "$s" == *"$k"* ]]; then',
   '      pre="${s%%"$k"*}" r="${s#*"$k"}"',
   '      r="${r#"${r%%[![:space:]]*}"}"; [[ "$r" == :* ]] || return 0; r="${r#:}"',
   '      r="${r#"${r%%[![:space:]]*}"}"; [[ "$r" == "["* ]] || return 0; r="${r#"["}"',
   '      t="${r#"${r%%[![:space:]]*}"}"',
-  '      if [[ "$t" == "]"* ]]; then __minmux_oc="$pre\\"plugin\\":[$u$r"',
-  '      else __minmux_oc="$pre\\"plugin\\":[$u,$r"; fi',
+  '      if [[ "$t" == "]"* ]]; then __hexmap_oc="$pre\\"plugin\\":[$u$r"',
+  '      else __hexmap_oc="$pre\\"plugin\\":[$u,$r"; fi',
   "    else",
   '      r="${t#"{"}"; t="${r#"${r%%[![:space:]]*}"}"',
-  '      if [[ "$t" == "}"* ]]; then __minmux_oc="{\\"plugin\\":[$u]$r"',
-  '      else __minmux_oc="{\\"plugin\\":[$u],$r"; fi',
+  '      if [[ "$t" == "}"* ]]; then __hexmap_oc="{\\"plugin\\":[$u]$r"',
+  '      else __hexmap_oc="{\\"plugin\\":[$u],$r"; fi',
   "    fi",
   "  }",
   "  function opencode {", // not `opencode()`: a user alias `opencode` would break the rc
   // A resume's id goes to this run only (a `K=V` before a function may stay set: bash POSIX).
-  '    local __minmux_oc __minmux_rs="${MINMUX_RESUME_SESSION-}"',
-  "    unset MINMUX_RESUME_SESSION",
-  "    __minmux_oc_config",
-  '    MINMUX_RESUME_SESSION="$__minmux_rs" OPENCODE_CONFIG_CONTENT="$__minmux_oc" MINMUX_AGENT=opencode command opencode "$@"',
+  '    local __hexmap_oc __hexmap_rs="${HEXMAP_RESUME_SESSION-}"',
+  "    unset HEXMAP_RESUME_SESSION",
+  "    __hexmap_oc_config",
+  '    HEXMAP_RESUME_SESSION="$__hexmap_rs" OPENCODE_CONFIG_CONTENT="$__hexmap_oc" HEXMAP_AGENT=opencode command opencode "$@"',
   "  }",
 ]
 
 export const opencodeShell: AgentShell = {
   zsh: [
-    "# Keep minmux's plugin in OpenCode's inline config (agents board), whatever set it last.",
-    'if [[ -o interactive && -n "${MINMUX_OPENCODE_PLUGIN-}" ]]; then',
+    "# Keep hexmap's plugin in OpenCode's inline config (agents board), whatever set it last.",
+    'if [[ -o interactive && -n "${HEXMAP_OPENCODE_PLUGIN-}" ]]; then',
     ...MERGE,
     "fi",
   ],
   bash: [
-    "# Keep minmux's plugin in OpenCode's inline config (agents board), whatever set it last.",
-    'if [[ $- == *i* && -n "${MINMUX_OPENCODE_PLUGIN-}" ]]; then',
+    "# Keep hexmap's plugin in OpenCode's inline config (agents board), whatever set it last.",
+    'if [[ $- == *i* && -n "${HEXMAP_OPENCODE_PLUGIN-}" ]]; then',
     ...MERGE,
     "fi",
   ],
-  env: ["MINMUX_OPENCODE_PLUGIN", "MINMUX_RESUME_SESSION"],
-  merged: { OPENCODE_CONFIG_CONTENT: stripMinmuxPlugins }, // theirs plus ours
+  env: ["HEXMAP_OPENCODE_PLUGIN", "HEXMAP_RESUME_SESSION"],
+  merged: { OPENCODE_CONFIG_CONTENT: stripHexmapPlugins }, // theirs plus ours
   wslenv: [], // not on Windows (so never in a WSL pane) yet: see opencodeSpec.windows
 }
 
@@ -117,7 +118,7 @@ export const opencodeShell: AgentShell = {
 export const opencodeSessionRules: SessionRules = {
   resumeCommand: (e) => (SESSION_ID.test(e.sessionId) ? `opencode --session ${e.sessionId}` : null),
   // Lets the plugin confirm it at once: OpenCode's own lookup of that session.
-  resumeEnv: (e) => ({ MINMUX_RESUME_SESSION: e.sessionId }),
+  resumeEnv: (e) => ({ HEXMAP_RESUME_SESSION: e.sessionId }),
   cwdFits: () => undefined,
   isSwitch: (ev, lead) => ev.pid !== undefined && ev.pid === lead.pid,
   liveByPid: true, // the plugin's own process.pid: OpenCode fires nothing on quit
@@ -254,7 +255,7 @@ export function createOpencodeAdapter(ctx?: AdapterContext): AgentAdapter {
       // A config of the user's we can't add to: theirs wins, and the rc wrapper leaves it too.
       return merged === undefined
         ? {}
-        : { OPENCODE_CONFIG_CONTENT: merged, MINMUX_OPENCODE_PLUGIN: url }
+        : { OPENCODE_CONFIG_CONTENT: merged, HEXMAP_OPENCODE_PLUGIN: url }
     },
     normalize: normalizeOpencodeDrop,
     // (its tokens come in the drops; this is only its MCP servers and skills)

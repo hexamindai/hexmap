@@ -1,4 +1,4 @@
-// The renderer's Content-Security-Policy (docs/design/MARKDOWN.md, step 2): a second lock behind
+// The renderer's Content-Security-Policy (docs/architecture/features/MARKDOWN.md, step 2): a second lock behind
 // every place that puts HTML in the page (markdown's allowlist first). Only our own bundled scripts
 // run, plus index.html's inline pre-paint script by its hash. Build-time: electron.vite.config adds
 // it to the built index.html (the dev server injects inline scripts of its own). Node only.
@@ -44,7 +44,7 @@ export function withCsp(html: string): string {
 // knows the host it's served from.
 /** The vite plugin: the built index.html gets its policy. */
 export const cspPlugin = (): Plugin => ({
-  name: "minmux-csp",
+  name: "hexmap-csp",
   apply: "build",
   transformIndexHtml: {
     order: "post",

@@ -1,4 +1,4 @@
-// Past agent sessions for the Sessions tab (docs/design/AGENT_SESSIONS.md): the row shape main
+// Past agent sessions for the Sessions tab (docs/architecture/features/AGENT_SESSIONS.md): the row shape main
 // sends, and the pure rules both sides share (labels, what counts as a prompt, filters, order).
 
 import type { AgentGraph, AgentKind } from "./agent-graph"
@@ -60,7 +60,7 @@ export function oneLine(text: string, max = PROMPT_MAX): string | undefined {
 export const isTypedPrompt = (text: string, injected: RegExp): boolean =>
   !!text.trim() && !injected.test(text.trim())
 
-/** Written this recently, a session may be running where minmux can't see it (another
+/** Written this recently, a session may be running where hexmap can't see it (another
  *  terminal, hooks off): resuming it then takes a second click. */
 export const BUSY_MS = 2 * 60_000
 

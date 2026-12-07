@@ -1,4 +1,4 @@
-// A device asking in (docs/design/REMOTE_CONTROL.md): the desktop window shows the request in
+// A device asking in (docs/architecture/features/REMOTE_CONTROL.md): the desktop window shows the request in
 // its own dialog. No window, or it didn't show the request soon, and a native prompt asks.
 
 import { isPermission } from "../../src/lib/remote-protocol"

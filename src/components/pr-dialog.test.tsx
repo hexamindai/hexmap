@@ -491,7 +491,7 @@ describe("PrDialog stacks and links", () => {
       "true",
     )
     expect(screen.getByRole("option", { name: /PR 60/ })).toHaveAttribute("aria-selected", "true")
-    expect(localStorage.getItem("minmux.prDialog.tab")).toBeNull() // a jump isn't a choice
+    expect(localStorage.getItem("hexmap.prDialog.tab")).toBeNull() // a jump isn't a choice
   })
 
   it("links: a listed PR is selected here, anything else opens on GitHub", async () => {
@@ -566,12 +566,12 @@ describe("PrDialog accounts", () => {
       target: { value: "work" },
     })
     await waitFor(() => expect(lastCall().account).toBe("work"))
-    expect(localStorage.getItem("minmux.prDialog.account")).toBe("work")
+    expect(localStorage.getItem("hexmap.prDialog.account")).toBe("work")
     expect(document.activeElement).toBe(screen.getByRole("dialog")) // j/k work again
   })
 
   it("a repo the account can't see says so", async () => {
-    localStorage.setItem("minmux.prDialog.account", "me")
+    localStorage.setItem("hexmap.prDialog.account", "me")
     answer({ mine: [], repo: [], repoName: "o/r", repoVisible: false, accounts: two })
     render(<PrDialog />)
     await waitFor(() => expect(ipc.prLists).toHaveBeenCalled())
@@ -592,13 +592,13 @@ describe("PrDialog accounts", () => {
   })
 
   it("a saved account that's gone or signed out: every account's lists, the pick kept", async () => {
-    localStorage.setItem("minmux.prDialog.account", "old")
+    localStorage.setItem("hexmap.prDialog.account", "old")
     answer({ mine: [row(85, { account: "me" })], accounts: two })
     render(<PrDialog />)
     // shown as every account's (main lists them all), the pick kept for another pane's gh
     expect((await screen.findByRole("option", { name: /PR 85/ })).textContent).toContain("@me")
     expect(screen.getByRole("combobox", { name: "GitHub account" })).toHaveValue("")
-    expect(localStorage.getItem("minmux.prDialog.account")).toBe("old")
+    expect(localStorage.getItem("hexmap.prDialog.account")).toBe("old")
   })
 
   it("a PR's requests go out as the account that listed it", async () => {
@@ -811,7 +811,7 @@ describe("PrDialog loading a tab at a time", () => {
         ? new Promise(() => {}) // a slow search
         : { ok: true, lists: { mine: [], review: [row(110)], repo: [], repoName: "o/r" } },
     )
-    localStorage.setItem("minmux.prDialog.tab", "review")
+    localStorage.setItem("hexmap.prDialog.tab", "review")
     const id = st().tabs[0]!.activeSessionId
     st().setPaneGit({ [id]: { root: "/w/never-asked-before" } }, [id]) // nothing cached for it
     render(<PrDialog />)
@@ -847,7 +847,7 @@ describe("PrDialog loading a tab at a time", () => {
     render(<PrDialog />)
     await screen.findByRole("option", { name: /PR 150/ })
     await waitFor(() =>
-      expect(localStorage.getItem("minmux.prDialog.last") ?? "").toContain('"account":"me"'),
+      expect(localStorage.getItem("hexmap.prDialog.last") ?? "").toContain('"account":"me"'),
     )
     expect(ipc.prLists).toHaveBeenCalledTimes(3) // one round
   })
@@ -857,7 +857,7 @@ describe("PrDialog loading a tab at a time", () => {
     render(<PrDialog />)
     await screen.findByRole("option", { name: /PR 112/ })
     await waitFor(() =>
-      expect(localStorage.getItem("minmux.prDialog.last") ?? "").toContain("pull/112"),
+      expect(localStorage.getItem("hexmap.prDialog.last") ?? "").toContain("pull/112"),
     )
   })
 })
@@ -870,7 +870,7 @@ describe("PrDialog requests switching", () => {
     render(<PrDialog />)
     await screen.findByRole("option", { name: /PR 120/ })
     await waitFor(() =>
-      expect(localStorage.getItem("minmux.prDialog.last") ?? "").toContain("pull/120"),
+      expect(localStorage.getItem("hexmap.prDialog.last") ?? "").toContain("pull/120"),
     )
     // pane B: its parts arrive slowly, one partial; back to A before it's done
     vi.mocked(ipc.prLists).mockImplementation(async (r) =>
@@ -888,7 +888,7 @@ describe("PrDialog requests switching", () => {
   it("rows listed before gh's accounts were known aren't kept for the next launch", async () => {
     const id = st().tabs[0]!.activeSessionId
     st().setPaneGit({ [id]: { root: "/w/pending-only" } }, [id])
-    localStorage.removeItem("minmux.prDialog.last")
+    localStorage.removeItem("hexmap.prDialog.last")
     vi.mocked(ipc.prLists).mockResolvedValue({
       ok: true,
       lists: { mine: [row(140)], review: [], accountsPending: true },
@@ -897,7 +897,7 @@ describe("PrDialog requests switching", () => {
     render(<PrDialog />)
     await screen.findByRole("option", { name: /PR 140/ })
     await new Promise((r) => setTimeout(r, 50))
-    expect(localStorage.getItem("minmux.prDialog.last") ?? "").not.toContain("pull/140")
+    expect(localStorage.getItem("hexmap.prDialog.last") ?? "").not.toContain("pull/140")
   })
 })
 
@@ -1003,7 +1003,7 @@ describe("PrDialog checks and commits", () => {
     expect(await screen.findByText(/Merged: squash and merge/)).toBeInTheDocument()
     expect(screen.getByRole("option", { name: /PR 180/ }).textContent).toContain("merged")
     await waitFor(() => expect(vi.mocked(ipc.prLists).mock.calls.length).toBeGreaterThan(lists))
-    expect(JSON.parse(localStorage.getItem("minmux.prDialog.mergeMethod")!)).toEqual({
+    expect(JSON.parse(localStorage.getItem("hexmap.prDialog.mergeMethod")!)).toEqual({
       "o/r": "squash",
     }) // picked again next time
   })
@@ -1750,7 +1750,7 @@ describe("PrDialog graph view", () => {
     expect(screen.getByText("o/r")).toBeInTheDocument()
     expect(screen.getByText("a/x")).toBeInTheDocument()
     expect(screen.getByText(/develop/)).toBeInTheDocument()
-    expect(localStorage.getItem("minmux.prDialog.view")).toBe("graph")
+    expect(localStorage.getItem("hexmap.prDialog.view")).toBe("graph")
     unmount()
     render(<PrDialog />)
     expect(await screen.findByRole("listbox", { name: "Pull requests graph" })).toBeInTheDocument()
@@ -1783,7 +1783,7 @@ describe("PrDialog graph view", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open #2 in the list" }))
     expect(screen.getByRole("option", { name: /PR 2/ })).toHaveAttribute("aria-selected", "true")
     expect(screen.queryByRole("listbox", { name: "Pull requests graph" })).toBeNull()
-    expect(localStorage.getItem("minmux.prDialog.view")).toBe("graph")
+    expect(localStorage.getItem("hexmap.prDialog.view")).toBe("graph")
   })
 
   it("keys: arrows move in the graph, tabs stay on digits, Enter opens, g switches", async () => {
@@ -1837,13 +1837,13 @@ describe("PrDialog graph view", () => {
       expect(screen.getByRole("option", { name: /PR 2/ })).toHaveAttribute("aria-selected", "true"),
     )
     expect(screen.queryByRole("listbox", { name: "Pull requests graph" })).toBeNull()
-    expect(localStorage.getItem("minmux.prDialog.view")).toBe("graph")
+    expect(localStorage.getItem("hexmap.prDialog.view")).toBe("graph")
   })
 })
 
 describe("PrDialog graph view, empty", () => {
   it("an empty tab says so in the graph, and the arrows still switch tabs", async () => {
-    localStorage.setItem("minmux.prDialog.view", "graph")
+    localStorage.setItem("hexmap.prDialog.view", "graph")
     answer({ mine: [row(1)], review: [] })
     render(<PrDialog />)
     const dialog = screen.getByRole("dialog")

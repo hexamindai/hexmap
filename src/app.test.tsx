@@ -17,6 +17,9 @@ vi.mock("./terminal/terminal-manager", () => ({
     followSize: vi.fn(),
     fit: vi.fn(),
     focus: vi.fn(),
+    screenLines: vi.fn(() => null),
+    shellAtPrompt: vi.fn(() => false),
+    shellIntegrated: vi.fn(() => true),
     dispose: vi.fn(),
     applySettings: vi.fn(),
     reconcileRenderers: vi.fn(),
@@ -33,7 +36,7 @@ describe("App (integration)", () => {
   it("renders the full chrome and opens an initial session", async () => {
     render(<App />)
     // Chrome is present immediately.
-    expect(screen.getByText("minmux")).toBeInTheDocument()
+    expect(screen.getByText("hexmap")).toBeInTheDocument()
     expect(screen.getByText("Sessions")).toBeInTheDocument()
     expect(screen.getByText("Search or run")).toBeInTheDocument()
     // Async effects: platform label + first session from listShells().

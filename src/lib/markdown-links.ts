@@ -1,4 +1,4 @@
-// Where a link in a rendered markdown file goes (docs/design/MARKDOWN.md, "Safety" 2): the web
+// Where a link in a rendered markdown file goes (docs/architecture/features/MARKDOWN.md, "Safety" 2): the web
 // and mail through the OS, a relative path as a tab in the same pane (the WORKDIR_OBJECTS rule),
 // `#heading` within the view. Pure.
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { Check, ChatText, WarningCircle } from "@phosphor-icons/react"
+import { Check, ChatText, WarningCircle } from "./icons"
 import type { PrRow } from "../lib/pr-dashboard"
 import type { PrEnv } from "../lib/pr-reviewers"
 import { BODY_MAX, writeActions, type PrWriteAction } from "../lib/pr-write"

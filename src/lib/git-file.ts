@@ -1,4 +1,4 @@
-// Git for one file or folder tab (docs/design/WORKDIR_OBJECTS.md, "Git in folder and file tabs"):
+// Git for one file or folder tab (docs/architecture/features/WORKDIR_OBJECTS.md, "Git in folder and file tabs"):
 // its entry in its repo's status, the changed files under a folder, the Source view's change
 // bars from a diff, and a highlighted diff put back together from its two sides. Pure.
 import type { ChangeStatus, DiffLine, GitFile, GitStatus } from "./ipc"

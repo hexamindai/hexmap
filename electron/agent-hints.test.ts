@@ -13,7 +13,7 @@ describe("AgentHints", () => {
     expect(await h.get("codex")).toEqual({ dismissals: 2, never: true })
   })
   it("persists across launches and survives a corrupt file", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-hints-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-hints-"))
     const f = path.join(dir, "agent-hints.json")
     try {
       const h = new AgentHints(f)

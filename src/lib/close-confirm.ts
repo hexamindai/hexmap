@@ -22,7 +22,7 @@ export type CloseConfirm =
       agent?: AgentKind
       paneId?: string // closing this pane (its only terminal, beside folders), not just the terminal
     }
-  // A file with unsaved changes (docs/design/FILE_EDITING.md): Save, Don't save or Cancel.
+  // A file with unsaved changes (docs/architecture/features/FILE_EDITING.md): Save, Don't save or Cancel.
   | { kind: "file"; tabId: string; entryId: string; title: string }
   // A pane or a session holding files with unsaved changes: closing drops them.
   | { kind: "unsaved"; tabId: string; paneId?: string; files: string[]; terminals: number }

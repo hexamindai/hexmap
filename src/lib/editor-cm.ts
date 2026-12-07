@@ -1,4 +1,4 @@
-// The editor's CodeMirror pieces (docs/design/FILE_EDITING.md): the Tab command, the keymap the
+// The editor's CodeMirror pieces (docs/architecture/features/FILE_EDITING.md): the Tab command, the keymap the
 // app's shortcuts can live with, and the highlight style on the file tab's theme colours. Only
 // the editor's lazy chunk imports this: CodeMirror never loads with the app.
 import {

@@ -75,7 +75,7 @@ describe("FileView", () => {
     vi.mocked(ipc.readFile).mockResolvedValueOnce({ kind: "too-large", size: 9_000_000 })
     const b = open("/w/big.log")
     render(<FileView entryId={b.entryId} tabId={b.tabId} />)
-    fireEvent.click(await screen.findByText("Open it outside minmux"))
+    fireEvent.click(await screen.findByText("Open it outside hexmap"))
     expect(ipc.openFile).toHaveBeenCalledWith("", "/w/big.log", undefined)
   })
 

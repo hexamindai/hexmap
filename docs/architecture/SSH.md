@@ -1,7 +1,7 @@
 # SSH hosts
 
 How minmux lists and opens the hosts in your `~/.ssh/config`. Design and costs:
-[`design/SSH_REMOTES.md`](design/SSH_REMOTES.md).
+[`design/SSH_REMOTES.md`](features/SSH_REMOTES.md).
 
 minmux reads the hosts from your `~/.ssh/config` (including `Include`d files). **Connect to
 host…** (the sidebar's search icon, the palette, or the new-tab menu's "All hosts…") lists them:
@@ -52,7 +52,7 @@ defaults, it doesn't replace them. Hiding is by alias, so it applies in every en
   sent inline for that session: nothing is installed, your dotfiles still load, and the temp
   files are gone once the shell has started. Other shells, a `RemoteCommand` in your config,
   or a host without `sh` get the plain login shell. (sshd skips the MOTD / "Last login" lines
-  when minmux sends its command.) Details and costs: [design/SSH_REMOTES.md](design/SSH_REMOTES.md) §8.
+  when minmux sends its command.) Details and costs: [design/SSH_REMOTES.md](features/SSH_REMOTES.md) §8.
 - **Prompt-free splits.** Each pane is its own `ssh`. For hosts that ask for a password, let
   OpenSSH share one connection by adding this to your `~/.ssh/config`:
 

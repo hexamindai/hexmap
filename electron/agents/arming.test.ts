@@ -6,22 +6,22 @@ const adapter = (kind: "claude" | "codex", env: Record<string, string>) => ({
   kind,
   env: () => env,
 })
-const claude = adapter("claude", { MINMUX_CLAUDE_SETTINGS: "/cfg/claude-hooks.json" })
-const codex = adapter("codex", { MINMUX_CODEX_ARGS: "/cfg/codex-args" })
+const claude = adapter("claude", { HEXMAP_CLAUDE_SETTINGS: "/cfg/claude-hooks.json" })
+const codex = adapter("codex", { HEXMAP_CODEX_ARGS: "/cfg/codex-args" })
 
 describe("agentPaneEnv", () => {
   it("arms every switched-on agent and tags the pane", () => {
     expect(agentPaneEnv([claude, codex], new Set(), "/drops", "p1")).toEqual({
-      MINMUX_CLAUDE_SETTINGS: "/cfg/claude-hooks.json",
-      MINMUX_CODEX_ARGS: "/cfg/codex-args",
-      MINMUX_AGENT_EVENTS: "/drops",
-      MINMUX_PANE_ID: "p1",
+      HEXMAP_CLAUDE_SETTINGS: "/cfg/claude-hooks.json",
+      HEXMAP_CODEX_ARGS: "/cfg/codex-args",
+      HEXMAP_AGENT_EVENTS: "/drops",
+      HEXMAP_PANE_ID: "p1",
     })
   })
   it("leaves a switched-off agent out", () => {
     const env = agentPaneEnv([claude, codex], new Set(["codex"]), "/drops", "p1")
-    expect(env).not.toHaveProperty("MINMUX_CODEX_ARGS")
-    expect(env.MINMUX_CLAUDE_SETTINGS).toBeDefined()
+    expect(env).not.toHaveProperty("HEXMAP_CODEX_ARGS")
+    expect(env.HEXMAP_CLAUDE_SETTINGS).toBeDefined()
   })
   it("sets nothing, not even the drop root or pane tag, when no agent applies", () => {
     expect(agentPaneEnv([claude], new Set(["claude"]), "/drops", "p1")).toEqual({})

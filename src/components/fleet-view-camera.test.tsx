@@ -174,7 +174,7 @@ describe("FleetView: camera, edges, panel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Open o/r" }))
     await screen.findAllByText("PR 7")
     await frame()
-    expect(calls.filter((c) => c.startsWith("lineTo")).length).toBeGreaterThan(1)
+    expect(calls.filter((c) => c.startsWith("bezierCurveTo")).length).toBeGreaterThan(1) // curved links
     expect(calls).toContain("setTransform(6)")
     expect(calls).not.toContain("closePath(0)") // (no stack: no arrow)
   })

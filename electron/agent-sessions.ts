@@ -8,18 +8,18 @@
 // Files: Claude's entries live in `agent-sessions.json` exactly as before; every other
 // agent's in `agent-sessions.<agent>.json`, which older builds never read or rewrite (so a
 // downgrade can't type `claude --resume <codex-id>` nor delete them). Claude's file also
-// carries a `__minmux` marker: older builds skip it on load (no session id) and drop it when
+// carries a `__hexmap` marker: older builds skip it on load (no session id) and drop it when
 // they rewrite the file, so a Claude file WITHOUT it means an older build wrote it last and
 // may have reused the panes another agent's file names — those files are then ignored (and
 // rewritten). On load the newest entry wins when two files name the same pane.
 //
-// Rules (see docs/GOTCHAS.md#resume):
+// Rules (see docs/architecture/GOTCHAS.md#resume):
 //   - SessionStart sets the pane's entry when there is none, or when it continues the same
 //     conversation line (/clear, /compact, resume, fork). A fresh `startup` while an entry is
 //     live is a NESTED claude (e.g. `claude -p` run by the agent's Bash tool, which inherits
 //     the pane id) — ignored, so it can't overwrite (or, via its SessionEnd, delete) the parent.
 //   - Later events refresh the permission mode (Shift-Tab changes it mid-session).
-//   - ANY SessionEnd of the tracked session while minmux runs clears it (/exit, double Ctrl-C
+//   - ANY SessionEnd of the tracked session while hexmap runs clears it (/exit, double Ctrl-C
 //     — which may report "other" — logout), and so does the shell's prompt returning
 //     (`shellIdle`: the foreground program exited — covers a Claude killed without a
 //     SessionEnd). Only a quit/shutdown (freeze) or an app crash leaves entries to resume.
@@ -47,14 +47,14 @@ export interface LedgerEntry {
 }
 
 // Key of the marker this build writes into Claude's file (see the header).
-const MARKER = "__minmux"
+const MARKER = "__hexmap"
 
 export class SessionLedger {
   // Per pane: the last folder that matched its session's transcript (in memory only).
   private verified = new Map<string, string>()
   // Per pane: sessions launched inside its lead, until they end (in memory only).
   private nested = new Map<string, Set<string>>()
-  private entries = new Map<string, LedgerEntry>() // key: minmux pane (session) id
+  private entries = new Map<string, LedgerEntry>() // key: hexmap pane (session) id
   private frozen = false
   private timer?: ReturnType<typeof setTimeout>
   private thawTimer?: ReturnType<typeof setTimeout>
@@ -273,7 +273,7 @@ export class SessionLedger {
     if (e?.carried && e.sessionId === sessionId) this.delete(paneId)
   }
 
-  /** Drop entries for panes no longer in the workspace (closed while minmux wasn't running). */
+  /** Drop entries for panes no longer in the workspace (closed while hexmap wasn't running). */
   prune(keep: Set<string>): void {
     for (const id of [...this.entries.keys()]) if (!keep.has(id)) this.delete(id)
     for (const id of [...this.verified.keys()]) if (!keep.has(id)) this.verified.delete(id)

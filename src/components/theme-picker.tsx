@@ -1,4 +1,4 @@
-import { Check, CircleHalf, Moon, Sun } from "@phosphor-icons/react"
+import { Check, CircleHalf, Moon, Sun } from "./icons"
 import type { ReactNode } from "react"
 import { useStore } from "../store"
 import { THEME_FAMILIES, resolveScheme, type Appearance, type Theme } from "../settings/themes"
@@ -63,7 +63,7 @@ export function ThemePicker() {
   )
 }
 
-/** A miniature minmux window drawn in `theme`'s own colours (inline — not the live CSS vars). */
+/** A miniature hexmap window drawn in `theme`'s own colours (inline — not the live CSS vars). */
 function ThemePreview({ theme }: { theme: Theme }) {
   const t = theme.terminal
   return (

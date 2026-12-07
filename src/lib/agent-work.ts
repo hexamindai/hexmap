@@ -1,4 +1,4 @@
-// Where a pane's agent works besides `from` / `in` (docs/design/AGENT_EDITED_CHECKOUTS.md §2–4):
+// Where a pane's agent works besides `from` / `in` (docs/architecture/features/AGENT_EDITED_CHECKOUTS.md §2–4):
 // the folders its edits and `cd <abs> &&` calls name, grouped by checkout, ranked, and the
 // lookups that place them. Pure — the store keeps the state, app.tsx polls, the sidebar shows.
 

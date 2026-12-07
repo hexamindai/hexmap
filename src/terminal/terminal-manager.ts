@@ -1,3 +1,5 @@
+import { chatShown, focusChat } from "./chat-shown"
+import { overlayOpen } from "../components/overlay-open"
 import { useDriven } from "../lib/driven-store"
 import { isFocusReport, isTerminalReply, mouseReport } from "../lib/terminal-replies"
 import { Terminal, type ILinkHandler } from "@xterm/xterm"
@@ -32,7 +34,7 @@ import {
   visibleTerminal,
 } from "../lib/pane-tree"
 import { canRetry, sshFailureKind, type SshFailure } from "../lib/ssh-errors"
-import { parseRemoteReport, reopenFor, MINMUX_OSC } from "../lib/remote-reports"
+import { parseRemoteReport, reopenFor, HEXMAP_OSC } from "../lib/remote-reports"
 import { cwdFromOsc7, cwdFromTitle, sameMachine } from "../lib/remote-cwd"
 import { webglPanes, shouldRebuildAtlas } from "../lib/renderer-policy"
 import { appShortcut, keyAction } from "../lib/terminal-keys"
@@ -168,7 +170,7 @@ let suppressFocusSignal = false
 const pathExistsCache = new Map<string, { ok: boolean; ts: number }>()
 const PATH_CACHE_TTL_MS = 5000
 const PATH_CACHE_MAX = 1000 // bound memory over long sessions (many distinct paths)
-// A folder: a folder tab of its terminal's pane. A file shown in minmux: a peek tab there, at its
+// A folder: a folder tab of its terminal's pane. A file shown in hexmap: a peek tab there, at its
 // line. Anything else (a PDF, a native Windows path, a terminal no pane holds): the editor or
 // the OS app, as before (main never lets that run a file).
 /** Open a path clicked in a terminal's output. */
@@ -919,7 +921,7 @@ function spawn(session: Session, entry: Entry) {
     requestPty(session.id, entry, attach, session)
   } else requestPty(session.id, entry, false, session)
 
-  // This pane was inside a Claude session when minmux quit/crashed: resume it once the shell
+  // This pane was inside a Claude session when hexmap quit/crashed: resume it once the shell
   // is ready. Shells with our integration (zsh/bash, incl. inside WSL) announce their first
   // prompt (OSC 133 D) — wait for it and never type blind: a slow rc may be sitting on its own
   // prompt ("update? [Y/n]") that the keystrokes would answer. If it never comes, fall back to
@@ -1053,10 +1055,10 @@ function spawn(session: Session, entry: Entry) {
   // Terminal bell — a generic "waiting on you" from readline/prompts/agents.
   term.onBell(() => raiseAttention())
 
-  // An integrated ssh pane's own shell (docs/design/SSH_REMOTES.md §8): its reports carry this
+  // An integrated ssh pane's own shell (docs/architecture/features/SSH_REMOTES.md §8): its reports carry this
   // connection's nonce, so a program printing escape codes can't pass for them. Once one has
   // come, the untagged OSC 7 / 133 / title on this pane are a program's, and ignored.
-  term.parser.registerOscHandler(MINMUX_OSC, (data) => {
+  term.parser.registerOscHandler(HEXMAP_OSC, (data) => {
     if (!session.remote) return true
     const r = parseRemoteReport(data, entry.nonce)
     if (!r) return true
@@ -1086,7 +1088,7 @@ function spawn(session: Session, entry: Entry) {
 
   // OSC 133;C/D — command start/finish.
   term.parser.registerOscHandler(133, (data) => {
-    if (session.remote && entry.verified) return true // see the MINMUX_OSC handler
+    if (session.remote && entry.verified) return true // see the HEXMAP_OSC handler
     const kind = data.charAt(0)
     if (kind === "C") store.signalSession(session.id, { type: "command-start" })
     else if (kind === "D") {
@@ -1245,7 +1247,7 @@ function giveUpLaunch(entry: Entry) {
   const command = entry.launch?.command
   dropLaunch(entry)
   if (command)
-    entry.term.write(`\r\n\x1b[2m[minmux] no shell prompt yet: run ${command} yourself\x1b[0m\r\n`)
+    entry.term.write(`\r\n\x1b[2m[hexmap] no shell prompt yet: run ${command} yourself\x1b[0m\r\n`)
 }
 
 function dropLaunch(entry: Entry) {
@@ -1473,9 +1475,14 @@ export const TerminalManager = {
     // pane, must not pull keystrokes away from the pane the user is driving.
     const st = useStore.getState()
     if (st.tabs.find((t) => t.id === st.activeTabId)?.activeEntryId === session.id) {
-      suppressFocusSignal = true
-      entry.term.focus()
-      suppressFocusSignal = false
+      if (chatShown(session.id)) {
+        // its chat covers it: the composer gets the keys (once it's mounted)
+        requestAnimationFrame(() => !overlayOpen() && focusChat(session.id))
+      } else {
+        suppressFocusSignal = true
+        entry.term.focus()
+        suppressFocusSignal = false
+      }
     }
     // Reparenting the host (e.g. on split) moves the live WebGL canvas, which then
     // shows stale/garbled pixels until the next draw. Repaint on the next frame,
@@ -1496,6 +1503,18 @@ export const TerminalManager = {
     const out: string[] = []
     for (let i = 0; i < t.rows; i++) out.push(b.getLine(b.baseY + i)?.translateToString(true) ?? "")
     return out
+  },
+
+  // (integrated, nothing running: typed text would run as a command; unknown: false)
+  /** The terminal's shell is surely at its own prompt. */
+  shellAtPrompt(id: string): boolean {
+    const f = entries.get(id)?.flow
+    return !!f && f.integrated === true && !!f.seenPrompt && !f.cmdRunning
+  },
+
+  /** The terminal's shell runs hexmap's integration (its prompt and commands are known). */
+  shellIntegrated(id: string): boolean {
+    return entries.get(id)?.flow.integrated === true
   },
 
   /** Did the terminal's program turn on bracketed paste? (How a remote message is typed.) */
@@ -1567,7 +1586,20 @@ export const TerminalManager = {
     if (entry?.opened) syncSize(id, entry)
   },
 
+  // (keys must never reach a terminal hidden by its chat: they could answer the agent unseen)
+  /** Give terminal `id` the keyboard, or its chat while the chat covers it. */
   focus(id: string) {
+    if (chatShown(id)) {
+      // Never the terminal under the chat. Not mounted yet: the keyboard leaves wherever it was
+      // (another pane's terminal) and the chat takes it on the next frame.
+      if (overlayOpen()) return // (an overlay keeps the keyboard)
+      if (focusChat(id)) return
+      // (only another pane's keys go: never a field the user types in, a rename, the find bar)
+      const a = document.activeElement as HTMLElement | null
+      if (a?.matches?.(".xterm-helper-textarea, [data-chat-input]")) a.blur()
+      requestAnimationFrame(() => !overlayOpen() && focusChat(id))
+      return
+    }
     entries.get(id)?.term.focus()
   },
 

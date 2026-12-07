@@ -1,4 +1,4 @@
-// Reports from an integrated remote shell (docs/design/SSH_REMOTES.md §8): OSC 6973 carrying
+// Reports from an integrated remote shell (docs/architecture/features/SSH_REMOTES.md §8): OSC 6973 carrying
 // the connection's nonce, which only our hooks there know. Pure — unit-tested.
 
 import { hasControlChar } from "./control-chars"
@@ -6,7 +6,7 @@ import { hasFormatChar } from "./remote-cwd"
 import type { Session } from "../types"
 
 /** The private OSC code the remote hooks and the bootstrap use (xterm ignores unknown codes). */
-export const MINMUX_OSC = 6973
+export const HEXMAP_OSC = 6973
 
 export type RemoteReport =
   | { kind: "start" } // a command started (OSC 133;C's twin)

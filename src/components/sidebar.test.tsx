@@ -1,3 +1,4 @@
+import { useNewSession } from "../lib/new-session-store"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
 import { Sidebar } from "./sidebar"
@@ -25,7 +26,7 @@ const showHosts = (hosts: SshHost[]) => {
 }
 
 /** The Remote section's remembered choice: most tests look inside it, so they start it open. */
-const REMOTE_KEY = "minmux.sidebar.remoteOpen"
+const REMOTE_KEY = "hexmap.sidebar.remoteOpen"
 
 beforeEach(() => {
   resetStore()
@@ -45,11 +46,11 @@ describe("Sidebar", () => {
     expect(screen.getByText("needs input")).toBeInTheDocument()
   })
 
-  it("the header + button opens a new session (tab)", () => {
+  it("the header + button opens the New session dialog", () => {
     render(<Sidebar />)
-    expect(st().tabs).toHaveLength(0)
-    fireEvent.click(screen.getByTitle("New session"))
-    expect(st().tabs).toHaveLength(1)
+    fireEvent.click(screen.getByTitle(/^New session/))
+    expect(useNewSession.getState().open).toBe(true)
+    useNewSession.setState({ open: false })
   })
 
   it("shows a pane row per session with its status word", () => {

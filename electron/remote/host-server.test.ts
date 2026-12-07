@@ -105,7 +105,7 @@ describe("remote host server", () => {
   beforeEach(async () => {
     port = await freePort()
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "remote-static-"))
-    fs.writeFileSync(path.join(dir, "remote.html"), "<!doctype html><title>minmux</title>")
+    fs.writeFileSync(path.join(dir, "remote.html"), "<!doctype html><title>hexmap</title>")
     fs.mkdirSync(path.join(dir, "assets"))
     fs.writeFileSync(path.join(dir, "assets", "app.js"), "console.log(1);".repeat(200))
     table = new DeviceTable(null, { save: () => {}, derive: async (p, s) => `${s}${p}` })
@@ -670,7 +670,7 @@ describe("remote host server", () => {
     await until(() => untapped.includes("p1"))
   })
 
-  it("another minmux: found, asks for access (keys), opens a pane, types, gets output", async () => {
+  it("another hexmap: found, asks for access (keys), opens a pane, types, gets output", async () => {
     host.setPanes({
       tabs: [{ id: "t", title: "t" }],
       panes: [{ id: "p1", tab: "t", title: "a", kind: "shell", status: "idle", started: true }],
@@ -726,7 +726,7 @@ describe("remote host server", () => {
       expect(last()).toMatchObject({ key, label: "mac" })
       c.handle({ t: "pair", key })
       await until(() => got.some((m) => m.t === "token" && m.token))
-      expect(table.list()[0]).toMatchObject({ permission: "keys" }) // another minmux types in terminals
+      expect(table.list()[0]).toMatchObject({ permission: "keys" }) // another hexmap types in terminals
       await until(() => last()?.state === "connected" && !!last()?.panes?.panes.length, 5000)
       expect(last()?.permission).toBe("keys")
 

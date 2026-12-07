@@ -1,7 +1,7 @@
-// The Fleet inventory's history scan (docs/design/FLEET_GRAPH.md, step 6), in the sessions
+// The Fleet inventory's history scan (docs/architecture/features/FLEET_GRAPH.md, step 6), in the sessions
 // worker: every agent's transcripts folded into uses per day. Each file is read from where the
 // last scan stopped, and those places and counts live in a cache file (`inventory-cache.json`
-// in minmux's config folder), so a relaunch reads only what's new. One rollout can be 16 GB:
+// in hexmap's config folder), so a relaunch reads only what's new. One rollout can be 16 GB:
 // reads are chunked and never held whole.
 import fs from "node:fs"
 import path from "node:path"

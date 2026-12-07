@@ -1,3 +1,5 @@
+import { ChatView } from "./chat-view"
+import { setSessionView, useSessionView, viewOf } from "../lib/session-view-store"
 import { useDriven } from "../lib/driven-store"
 import { useEffect, useRef, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
@@ -7,13 +9,14 @@ import {
   Plugs,
   Terminal,
   TerminalWindow,
+  ChatText,
   X,
   Columns,
   Rows,
   Folder,
   FolderPlus,
   FileText,
-} from "@phosphor-icons/react"
+} from "./icons"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { fitsTab } from "../lib/origin"
 import { ipc } from "../lib/ipc"
@@ -46,7 +49,7 @@ import { agentIcon } from "./agent-icon"
 import { FolderView } from "./folder-view"
 import { FileView } from "./file-view"
 import { ContextMenu } from "./context-menu"
-import { focusEntry } from "./refocus-terminal"
+import { focusEntry, isFocusedEntry } from "./refocus-terminal"
 import { UnsavedMark } from "./unsaved-mark"
 import { isTerminalEntry } from "../lib/entries"
 import { folderChoices, type FolderChoice } from "../lib/folder-entries"
@@ -102,6 +105,34 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   }).split(",")
   const home = useStore((s) => s.home)
   const session = surfaces[pane.entryIds.indexOf(activeId)]
+  // An agent in the shown terminal: it reads as a chat unless switched to its terminal.
+  const activeAgent = (agentFlags[pane.entryIds.indexOf(activeId)] || "") as AgentKind | ""
+  const shownView = useSessionView((v) => viewOf(v.views, activeId, !!activeAgent))
+  // The pane owns the keyboard across Chat ⇄ Terminal: whichever way the view changed (the
+  // header's switch, "Answer in the terminal", the composer's chip), the shown one gets it,
+  // when this pane has the focus. (TerminalManager.focus picks the composer while it's a chat.)
+  // The chat's menu: Copy for its selection, Paste in its composer.
+  const [chatMenu, setChatMenu] = useState<{
+    x: number
+    y: number
+    text: string
+    box: HTMLTextAreaElement | null
+  } | null>(null)
+  const paneRef = useRef<HTMLDivElement>(null)
+  const lastView = useRef(shownView)
+  useEffect(() => {
+    if (lastView.current === shownView) return
+    lastView.current = shownView
+    if (!isFocusedEntry(tabId, activeId)) return
+    const id = activeId
+    const pane = paneRef.current
+    requestAnimationFrame(() => {
+      // (never from a field the user is typing in elsewhere: a rename, a path box, a picker)
+      const a = document.activeElement
+      if (a && a !== document.body && !pane?.contains(a)) return
+      TerminalManager.focus(id)
+    })
+  }, [shownView, activeId, tabId])
   const drivenBy = useDriven((s) => (session ? s.by[session.id] : undefined))
   const focused = useStore(
     (s) =>
@@ -350,6 +381,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
 
   return (
     <div
+      ref={paneRef}
       className={`terminal-pane${railClass}`}
       style={accent ? ({ "--pane-accent": accent } as React.CSSProperties) : undefined}
       onMouseDown={() => useStore.getState().setActivePane(tabId, visibleNow())}
@@ -359,9 +391,29 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
       onMouseUp={(e) => {
         const a = document.activeElement
         if (a?.closest("[data-keep-focus]") && e.currentTarget.contains(a)) return
+        // In the chat: a click or a drag over the conversation keeps its selection (⌘C copies
+        // it); the composer takes the keys again on the next click outside a selection.
+        const inChat = (e.target as HTMLElement).closest?.(".chat-scroll")
+        if (inChat && !window.getSelection()?.isCollapsed) return
         focusEntry(visibleNow())
       }}
-      onContextMenu={openMenu}
+      onContextMenu={(e) => {
+        // In the chat: Copy for its own selection (not the terminal's menu).
+        if ((e.target as HTMLElement).closest?.(".chat-view")) {
+          e.preventDefault()
+          const sel = window.getSelection()?.toString() ?? ""
+          const box = (e.target as HTMLElement).closest<HTMLTextAreaElement>("[data-chat-input]")
+          if (sel || (box && !box.disabled))
+            setChatMenu({ x: e.clientX, y: e.clientY, text: sel, box })
+          return
+        }
+        // (the chat covers the terminal: its Paste would type into the agent unseen)
+        if (activeAgent && shownView === "chat") {
+          e.preventDefault()
+          return
+        }
+        openMenu(e)
+      }}
     >
       <div
         className="pane-header"
@@ -530,7 +582,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
             {remoteWhere(session.remote, sshHosts)}
           </span>
         ) : session?.peer ? (
-          // Another minmux's pane: the machine it's on.
+          // Another hexmap's pane: the machine it's on.
           <span className="host-chip peer" title={`On ${session.peer.key}, over your tailnet`}>
             <Desktop size={11} aria-hidden />
             {session.peer.machine}
@@ -547,6 +599,28 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           </span>
         )}
         <div className="pane-header-spacer" />
+        {isTerm && activeAgent && (
+          <div className="view-switch" role="group" aria-label="Show as">
+            {(["chat", "terminal"] as const).map((v) => (
+              <button
+                key={v}
+                className={shownView === v ? "on" : ""}
+                aria-pressed={shownView === v}
+                // (mousedown: switch before focus moves; click: the keyboard's Enter / Space)
+                onMouseDown={(e) => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  useStore.getState().setActivePane(tabId, activeId) // (the store's focus first)
+                  setSessionView(activeId, v) // (the pane hands the keyboard over, below)
+                }}
+                onClick={() => setSessionView(activeId, v)}
+              >
+                {v === "chat" ? <ChatText size={13} /> : <TerminalWindow size={13} />}
+                {v === "chat" ? "Chat" : "Terminal"}
+              </button>
+            ))}
+          </div>
+        )}
         {remoteIdle === "failed" &&
           failure === "host-gone" &&
           session?.remote?.env === "native" && (
@@ -649,7 +723,19 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           <ResumeBanner sessionId={activeId} />
           <IntegrationHint sessionId={activeId} />
           <AgentHint key={activeId} sessionId={activeId} />
-          <div className="terminal-mount" ref={mountRef} />
+          {/* (the chat covers the terminal only: the banners above stay in sight) */}
+          <div className="terminal-area">
+            {/* Guardrail: under its chat the terminal is inert, so nothing can give it the
+                keyboard (no focus path, found or not, can type into the agent unseen). */}
+            <div
+              className="terminal-mount"
+              ref={mountRef}
+              inert={!!activeAgent && shownView === "chat"}
+            />
+            {activeAgent && shownView === "chat" && (
+              <ChatView key={activeId} sessionId={activeId} kind={activeAgent} focused={focused} />
+            )}
+          </div>
         </>
       ) : (
         <div className="folder-mount" ref={folderRef}>
@@ -659,6 +745,27 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
             <FolderView key={activeId} entryId={activeId} tabId={tabId} />
           )}
         </div>
+      )}
+      {chatMenu && (
+        <ContextMenu
+          x={chatMenu.x}
+          y={chatMenu.y}
+          items={[
+            ...(chatMenu.text ? [{ id: "copy", label: "Copy" }] : []),
+            ...(chatMenu.box && !chatMenu.box.disabled ? [{ id: "paste", label: "Paste" }] : []),
+          ]}
+          onSelect={(id) => {
+            const { text, box } = chatMenu
+            setChatMenu(null)
+            if (id === "copy") void navigator.clipboard.writeText(text)
+            else if (box)
+              void navigator.clipboard.readText().then((t) => {
+                box.focus()
+                document.execCommand("insertText", false, t) // (an input event React hears)
+              })
+          }}
+          onClose={() => setChatMenu(null)}
+        />
       )}
       {folderMenu && (
         <ContextMenu

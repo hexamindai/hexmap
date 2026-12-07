@@ -1,4 +1,4 @@
-// Remote control's wire protocol (docs/design/REMOTE_CONTROL.md): shared by the remote-host
+// Remote control's wire protocol (docs/architecture/features/REMOTE_CONTROL.md): shared by the remote-host
 // worker and the phone's web app. Client messages are untrusted: parseClientMessage checks
 // every field and drops anything else.
 
@@ -68,7 +68,7 @@ export interface RemotePanes {
 }
 
 export type ClientMessage =
-  | { t: "hello"; v: number; client: "web" | "minmux" }
+  | { t: "hello"; v: number; client: "web" | "hexmap" }
   | { t: "seen" } // the page is in front of its user: counts as use (the 24 h lock)
   | { t: "watch"; pane: string } // start the chat feed for a pane
   | { t: "unwatch"; pane: string }
@@ -76,7 +76,7 @@ export type ClientMessage =
   | { t: "send"; pane: string; text: string; id: string } // a message for the pane's agent or shell
   | { t: "term"; pane: string; on: boolean } // follow (or stop) the pane's terminal
   | { t: "keys"; pane: string; data: string } // raw keys (devices allowed them)
-  // Another minmux showing the pane sets its size while you work there ("keys" devices only);
+  // Another hexmap showing the pane sets its size while you work there ("keys" devices only);
   // the desktop's own typing takes it back.
   | { t: "drive"; pane: string; cols: number; rows: number }
   | { t: "release"; pane: string }
@@ -204,7 +204,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
   const m = o as Record<string, unknown>
   switch (m.t) {
     case "hello":
-      if (typeof m.v !== "number" || (m.client !== "web" && m.client !== "minmux")) return null
+      if (typeof m.v !== "number" || (m.client !== "web" && m.client !== "hexmap")) return null
       return { t: "hello", v: m.v, client: m.client }
     case "seen":
       return { t: "seen" }

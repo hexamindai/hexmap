@@ -11,13 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import {
-  ArrowSquareOut,
-  Browser,
-  FolderOpen,
-  FolderSimple,
-  PencilSimple,
-} from "@phosphor-icons/react"
+import { ArrowSquareOut, Browser, FolderOpen, FolderSimple, PencilSimple } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { watches } from "../lib/fs-reads"
@@ -491,7 +485,7 @@ function FileViewer({ entryId, tabId }: { entryId: string; tabId: string }) {
         <div className="file-view-note">
           <span>
             {data.kind === "binary"
-              ? `A binary file (${formatSize(data.size)}): minmux doesn't show it.`
+              ? `A binary file (${formatSize(data.size)}): hexmap doesn't show it.`
               : data.kind === "too-large"
                 ? `Too large to show here (${formatSize(data.size)}).`
                 : deleted
@@ -500,7 +494,7 @@ function FileViewer({ entryId, tabId }: { entryId: string; tabId: string }) {
           </span>
           {data.kind !== "error" && !wsl && (
             <button className="link-btn" onClick={openInEditor}>
-              Open it outside minmux
+              Open it outside hexmap
             </button>
           )}
         </div>

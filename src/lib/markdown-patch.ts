@@ -1,4 +1,4 @@
-// A markdown Preview's DOM, updated block by block (docs/design/MARKDOWN.md, "Performance"): an
+// A markdown Preview's DOM, updated block by block (docs/architecture/features/MARKDOWN.md, "Performance"): an
 // agent rewriting a file mostly adds or changes a few blocks, so only the blocks whose HTML
 // changed are parsed and replaced (the run between the unchanged ones at the start and at the
 // end). A 4 MB document whose top gains a section costs a few nodes, not a whole innerHTML write.

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { CaretRight, DotsThree, FolderOpen, PencilSimple } from "@phosphor-icons/react"
+import { CaretRight, DotsThree, FolderOpen, PencilSimple } from "./icons"
 import { ipc } from "../lib/ipc"
 import type { WslContext } from "../lib/wsl"
 import { parseBreadcrumb, collapseBreadcrumb } from "../lib/breadcrumb"

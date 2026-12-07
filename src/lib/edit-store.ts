@@ -1,4 +1,4 @@
-// Files being edited (docs/design/FILE_EDITING.md): each entry's editor state, the text it was
+// Files being edited (docs/architecture/features/FILE_EDITING.md): each entry's editor state, the text it was
 // loaded from or last saved as (its base, which a save writes over), and how its last save went.
 // Kept outside React and Zustand: a surface switch unmounts the editor, and coming back finds its
 // text, selection and undo history here. Only an entry's dirty / saving / notice changes publish

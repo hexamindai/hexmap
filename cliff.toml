@@ -1,6 +1,6 @@
 # git-cliff config: CHANGELOG.md is generated from the PR titles on main (`make changelog`;
 # on release, package.json's "version" script adds the new entry to the release commit). The
-# landing page (minmux.dev/changelog) parses the
+# landing page (hexmap.dev/changelog) parses the
 # output, so keep the shape: `## [version](url) - date` (or `## Unreleased`), `### Group`,
 # `- line`. The file is in .prettierignore: prettier would rewrite `*x*` / `__x__` in a title.
 
@@ -8,12 +8,12 @@
 header = """
 # Changelog
 
-What changed in each minmux release, newest first. Generated from the pull request titles by
+What changed in each hexmap release, newest first. Generated from the pull request titles by
 [git-cliff](https://git-cliff.org): edit `cliff.toml`, not this file.
 """
 body = """
 {% if version %}\
-## [{{ version | trim_start_matches(pat="v") }}](https://github.com/vcmf/minmux/releases/tag/{{ version }}) - {{ timestamp | date(format="%Y-%m-%d") }}
+## [{{ version | trim_start_matches(pat="v") }}](https://github.com/hexamindai/hexmap/releases/tag/{{ version }}) - {{ timestamp | date(format="%Y-%m-%d") }}
 {% else %}\
 ## Unreleased
 {% endif %}\
@@ -27,7 +27,7 @@ body = """
 # Generation starts after v0.1.0 (`v0.1.0..HEAD`, see the Makefile): before it is the pre-release
 # build-up, so 0.1.0 gets one line here.
 footer = """
-## [0.1.0](https://github.com/vcmf/minmux/releases/tag/v0.1.0) - 2026-07-10
+## [0.1.0](https://github.com/hexamindai/hexmap/releases/tag/v0.1.0) - 2026-07-10
 
 The first release: tabs and split panes over your own shells, a status and notifications per
 session, the changes panel, layout restore, themes and the command palette. macOS, Linux and
@@ -48,7 +48,7 @@ commit_preprocessors = [
   { pattern = "(^|[ (])github([ ,:;)'/!-]|\\.(?: |$)|$)", replace = "${1}GitHub${2}" },
   { pattern = "(^|[ (])ci([ ,:;)'/!-]|\\.(?: |$)|$)", replace = "${1}CI${2}" },
   # `(#164)` → a link to the PR.
-  { pattern = '\(#(\d+)\)', replace = "([#${1}](https://github.com/vcmf/minmux/pull/${1}))" },
+  { pattern = '\(#(\d+)\)', replace = "([#${1}](https://github.com/hexamindai/hexmap/pull/${1}))" },
 ]
 # Only what a user notices; docs, tests, CI, refactors and release commits are left out.
 commit_parsers = [

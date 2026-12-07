@@ -10,7 +10,7 @@ export interface QuitState {
   needsConfirm: boolean // live sessions + the confirm setting on + a window to ask in
   livePtys: number // node-ptys not yet exited (closed panes winding down included)
   osEnding: boolean // the OS is logging out / restarting (powerMonitor 'shutdown')
-  canAskUnsaved?: boolean // a page to ask what's unsaved (docs/design/FILE_EDITING.md)
+  canAskUnsaved?: boolean // a page to ask what's unsaved (docs/architecture/features/FILE_EDITING.md)
   unsavedChecked?: boolean // this quit asked it, and nothing unsaved stops it now
   checkingUnsaved?: boolean // asking it now
   savesInFlight?: number // edited files being written now
@@ -36,7 +36,7 @@ export function quitStep(s: QuitState): QuitStep {
   if (s.osEnding) return s.livePtys === 0 ? "proceed" : "killNow"
   if (s.needsConfirm && !s.confirmed) return s.asking ? "hold" : "confirm"
   if (s.livePtys === 0) return "proceed"
-  // Holding the quit here would make macOS report "minmux cancelled restart/logout".
+  // Holding the quit here would make macOS report "hexmap cancelled restart/logout".
   if (s.osEnding) return "killNow"
   return "drain"
 }

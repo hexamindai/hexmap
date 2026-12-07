@@ -46,7 +46,7 @@ describe.skipIf(!hasGit)("git module (real repo)", () => {
   let plain = ""
 
   beforeAll(() => {
-    repo = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-git-"))
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-git-"))
     git(repo, "-c", "init.defaultBranch=main", "init")
     git(repo, "config", "user.email", "t@t.dev")
     git(repo, "config", "user.name", "Test")
@@ -60,7 +60,7 @@ describe.skipIf(!hasGit)("git module (real repo)", () => {
     fs.writeFileSync(path.join(repo, "a.txt"), "line1\nline2-changed\nline3\n")
     fs.writeFileSync(path.join(repo, "new.txt"), "hello\nworld\n")
 
-    plain = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-plain-"))
+    plain = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-plain-"))
   })
 
   afterAll(() => {
@@ -116,7 +116,7 @@ describe.skipIf(!hasGit)(
     const commit = (m: string) =>
       git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", m)
     beforeAll(() => {
-      dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "minmux-untracked-")))
+      dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-untracked-")))
       git("init", "-q", "-b", "main")
       fs.writeFileSync(path.join(dir, ".gitignore"), ".env\n")
       fs.writeFileSync(path.join(dir, "tracked.txt"), "a\n")
@@ -179,7 +179,7 @@ describe.skipIf(!hasGit)(
 
 describe.skipIf(!hasGit)("gitDiff in a repo with no commits yet", () => {
   it("diffs a new file against the null device instead of returning nothing", async () => {
-    const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "minmux-nohead-")))
+    const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-nohead-")))
     try {
       execFileSync("git", ["init", "-q", "-b", "main"], { cwd: d })
       fs.mkdirSync(path.join(d, "d"))
@@ -192,7 +192,7 @@ describe.skipIf(!hasGit)("gitDiff in a repo with no commits yet", () => {
   })
 
   it("a STAGED file in a repo with no commits still shows its content", async () => {
-    const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "minmux-nohead-")))
+    const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-nohead-")))
     try {
       execFileSync("git", ["init", "-q", "-b", "main"], { cwd: d })
       fs.writeFileSync(path.join(d, "s.txt"), "staged\n")
@@ -209,7 +209,7 @@ describe.skipIf(!hasGit)("gitDiff is bounded and honest", () => {
   let d = ""
   const git = (...a: string[]) => execFileSync("git", a, { cwd: d, stdio: "ignore" })
   beforeAll(() => {
-    d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "minmux-diff-")))
+    d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-diff-")))
     git("init", "-q", "-b", "main")
     fs.writeFileSync(path.join(d, "t.txt"), "same\n")
     git("add", "t.txt")

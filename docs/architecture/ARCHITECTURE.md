@@ -212,7 +212,7 @@ Output stream: main → renderer via `webContents.send('pty:data:'+id, Uint8Arra
   children). A leaf is a **pane** holding one or more entries (**surfaces**, cmux-style) shown
   as tabs in its header (`{id, entryIds, activeEntryId}`); only the active surface is
   mounted. An entry is a terminal (its id is its session id); folder and file entries are
-  planned (`docs/design/WORKDIR_OBJECTS.md`, `lib/entries`). Resizable dividers; each leaf resize → fit → `pty:resize`. Hidden surfaces keep
+  planned (`docs/architecture/features/WORKDIR_OBJECTS.md`, `lib/entries`). Resizable dividers; each leaf resize → fit → `pty:resize`. Hidden surfaces keep
   running: their xterm is opened in an off-screen, `inert` **parking** element (xterm pauses
   rendering off-viewport, so no paint cost) and takes its pane's grid via `followSize`.
   `workspace.json` v2 persists surfaces (v1 leaves migrate; each v2 leaf also writes a legacy
@@ -242,7 +242,7 @@ Output stream: main → renderer via `webContents.send('pty:data:'+id, Uint8Arra
   splits/tab-switches re-attach (never respawn). Loads addons (webgl, fit, web-links); registers the
   ligature character-joiner; wires OSC 9 / OSC 133. Off-screen terminals are **parked** (opened
   in an inert off-viewport element — GOTCHAS #hidden-terminals).
-- **Coding agents** (design: `docs/design/AGENT_OBSERVABILITY.md`, `docs/design/MULTI_AGENT.md`):
+- **Coding agents** (design: `docs/architecture/features/AGENT_OBSERVABILITY.md`, `docs/architecture/features/MULTI_AGENT.md`):
   Claude Code, Codex and OpenCode, each one adapter in `electron/agents/` (how it's armed in a
   pane, how its events normalise, its tokens, names and resume rules). Each writes its events
   as **files** into its own folder of a nonce-named drop dir (`agent-hooks.ts`): no ports, and
@@ -379,7 +379,7 @@ non-default profile; a dev build is `minmux-dev` (GOTCHAS #profiles).
 
 ## 12a. SSH remotes
 
-Design: `docs/design/SSH_REMOTES.md`; build log: `docs/design/SSH_IMPLEMENTATION_PLAN.md`.
+Design: `docs/architecture/features/SSH_REMOTES.md`; build log: `docs/architecture/features/SSH_IMPLEMENTATION_PLAN.md`.
 
 - **Hosts come from `~/.ssh/config` only** (plus each running WSL distro's). `electron/ssh-config.ts` reads it (Includes, conditional blocks, first value wins) into aliases;
   `ssh-service.ts` keeps the merged list, watched by one chokidar watcher, and tells the

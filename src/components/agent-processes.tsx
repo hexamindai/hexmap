@@ -1,4 +1,4 @@
-import { ArrowSquareOut, CaretDown, CaretRight } from "@phosphor-icons/react"
+import { ArrowSquareOut, CaretDown, CaretRight } from "./icons"
 import { ipc } from "../lib/ipc"
 import {
   cpuText,

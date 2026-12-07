@@ -1,4 +1,4 @@
-// How a phone's message is typed into a pane (docs/design/REMOTE_CONTROL.md, "Sending a
+// How a phone's message is typed into a pane (docs/architecture/features/REMOTE_CONTROL.md, "Sending a
 // message"): checked, cleaned of control characters, pasted when the program asked for bracketed
 // paste, then Enter as its own write a moment later, unless the agent started asking meanwhile.
 // Pure parts + a small sender; main supplies the pane state and the PTY write.

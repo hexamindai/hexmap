@@ -75,7 +75,7 @@ describe("notADrop (what the watcher doesn't even poll)", () => {
 describe("startHookWatcher", () => {
   // A drop root with one folder per agent, as main lays it out.
   const makeRoot = (...agents: string[]) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minmux-watch-"))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexmap-watch-"))
     for (const a of agents) fs.mkdirSync(path.join(dir, a))
     return dir
   }

@@ -20,6 +20,10 @@ vi.mock("../terminal/terminal-manager", () => ({
     focus: vi.fn(),
     dispose: vi.fn(),
     connect: vi.fn(),
+    screenLines: vi.fn(() => null),
+    hasSelection: vi.fn(() => false),
+    shellAtPrompt: vi.fn(() => false),
+    shellIntegrated: vi.fn(() => true),
   },
 }))
 
@@ -168,6 +172,34 @@ describe("TerminalPane — hidden surfaces keep running", () => {
     expect(screen.queryByText("Paste")).not.toBeInTheDocument()
   })
 
+  it("an agent's chat on screen: right-clicking the header opens no terminal menu", () => {
+    const { tabId, id } = mountPane()
+    useStore.setState(
+      (s) =>
+        ({
+          agents: {
+            ...s.agents,
+            rootIds: ["root:c1"],
+            nodes: {
+              "root:c1": {
+                id: "root:c1",
+                agent: "claude",
+                sessionId: "c1",
+                paneId: id,
+                agentType: "root",
+                status: "idle",
+                recentFiles: [],
+              },
+            },
+          },
+        }) as never,
+    )
+    const { container } = renderPane(tabId)
+    expect(container.querySelector(".chat-view")).toBeInTheDocument()
+    fireEvent.contextMenu(container.querySelector(".pane-header")!)
+    expect(screen.queryByText("Paste")).not.toBeInTheDocument()
+  })
+
   it("only a left-click on a surface's close button closes it", () => {
     const { tabId } = mountPane()
     st().newSurface()
@@ -289,7 +321,7 @@ describe("TerminalPane — Claude session colour", () => {
     expect(pane).toHaveClass("tinted")
     expect(pane.style.getPropertyValue("--pane-accent")).toMatch(/^#/)
     expect(container.querySelector(".surface-tab svg")).toHaveAttribute(
-      "fill",
+      "stroke", // Lucide icons draw with their stroke
       pane.style.getPropertyValue("--pane-accent"),
     )
   })
@@ -456,7 +488,7 @@ describe("TerminalPane — a host colour beats a Claude accent", () => {
     st().setAgentMeta(tab.activeSessionId, { color: "green" } as never)
     renderPane(tab.id)
     const icon = document.querySelector(".surface-tab svg")!
-    expect(icon.getAttribute("color") ?? icon.getAttribute("fill")).toContain("var(--red)")
+    expect(icon.getAttribute("stroke")).toContain("var(--red)")
   })
 })
 

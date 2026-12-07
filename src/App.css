@@ -1,24 +1,27 @@
 /* ── Theme tokens (mux design) ───────────────────────────
-   Overwritten at runtime by applyThemeVars(); Minimal Dark defaults here so the
+   Overwritten at runtime by applyThemeVars(); hexmap Light defaults here so the
    first paint is styled before JS runs. See src/settings/themes.ts. */
 :root {
-  --bg: #0b0b0d;
-  --panel: #0f0f12;
-  --elev: #17171b;
-  --border: rgba(255, 255, 255, 0.07);
-  --border2: rgba(255, 255, 255, 0.12);
-  --text: #e8e8ea;
-  --dim: #9a9aa2;
-  --faint: #5c5c64;
-  --accent: #4ec97a;
-  --amber: #e0a94a;
-  --red: #f0625f;
-  --blue: #6aa0f0;
-  --scrim: rgba(4, 4, 6, 0.55);
-  --shadow: rgba(0, 0, 0, 0.75);
-  color-scheme: dark;
+  --bg: #f7f4f3;
+  --panel: #fbf9f8;
+  --elev: #efe9e8;
+  --border: rgba(70, 40, 52, 0.1);
+  --border2: rgba(70, 40, 52, 0.17);
+  --text: #1e1719;
+  --dim: #574b4f;
+  --faint: #8c7f83;
+  --accent: #16a34a;
+  --brand: #7a4e63;
+  --amber: #b45309;
+  --red: #dc2626;
+  --blue: #2f6fdb;
+  --scrim: rgba(30, 23, 25, 0.3);
+  --shadow: rgba(60, 30, 45, 0.18);
+  color-scheme: light;
 
-  --chrome-font: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --chrome-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* monospace where the chrome shows code: branches, paths, commands */
+  --mono-font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --code-font: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -40,7 +43,7 @@ body {
   color: var(--text);
   overflow: hidden;
   font-family: var(--chrome-font);
-  font-size: 12px;
+  font-size: 13px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -252,7 +255,7 @@ body {
   cursor: default;
 }
 .iconbtn.on {
-  color: var(--accent);
+  color: var(--brand);
   background: var(--elev);
 }
 .iconbtn.muted,
@@ -918,7 +921,7 @@ body {
   flex-direction: column;
 }
 .terminal-pane.focused {
-  box-shadow: inset 0 2px 0 var(--accent);
+  box-shadow: inset 0 2px 0 var(--brand);
 }
 .terminal-pane.waiting {
   box-shadow: inset 0 2px 0 var(--amber);
@@ -1139,8 +1142,8 @@ body {
   position: absolute;
   pointer-events: none;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 60%, transparent);
 }
 .drop-hint.center {
   inset: 4px;
@@ -1199,7 +1202,7 @@ body {
   cursor: pointer;
 }
 .tree-pr-link:hover {
-  color: var(--accent);
+  color: var(--brand);
 }
 .tree-row.surface-hidden .tree-labels {
   opacity: 0.6;
@@ -1287,7 +1290,7 @@ body {
   color: var(--dim);
 }
 .resume-btn.primary {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border2));
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--border2));
 }
 .terminal-mount {
   flex: 1 1 auto;
@@ -1368,11 +1371,11 @@ body {
 }
 .rightpanel-resizer:hover,
 .rightpanel-resizer:active {
-  background: var(--accent);
+  background: var(--brand);
   opacity: 0.35;
 }
 .rightpanel-resizer:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
   outline-offset: -1px;
 }
 /* While dragging the divider, suppress text selection across the app. */
@@ -1430,7 +1433,7 @@ body.resizing-col {
 }
 .diff-file.selected {
   background: var(--elev);
-  border-left-color: var(--accent);
+  border-left-color: var(--brand);
 }
 .diff-file .add,
 .diff-file .del {
@@ -2088,7 +2091,7 @@ body.resizing-col {
   outline: none;
 }
 .sessions-search input:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 /* A hit's words in context, the match marked. */
 .past-session-hit {
@@ -2098,7 +2101,7 @@ body.resizing-col {
 }
 .agent-line-marked mark,
 .past-session-hit mark {
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  background: color-mix(in srgb, var(--brand) 28%, transparent);
   color: var(--text);
   border-radius: 2px;
 }
@@ -2182,7 +2185,7 @@ body.resizing-col {
   cursor: pointer;
 }
 .agent-line-toggle:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
 }
 .agent-line-caret {
   display: none;
@@ -2230,7 +2233,7 @@ body.resizing-col {
 }
 .agent-line-info .folder-link {
   font: inherit;
-  color: var(--accent);
+  color: var(--brand);
   background: none;
   border: 0;
   padding: 0;
@@ -2321,7 +2324,7 @@ body.resizing-col {
   border-top: 1px solid var(--border);
 }
 .past-session:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
 }
 .past-session-id {
   width: auto;
@@ -2353,10 +2356,10 @@ body.resizing-col {
 }
 /* The pane the user is currently in: a soft ring so it's easy to find, no layout shift. */
 .agent-session.active > .agent-line-box {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--border2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 45%, var(--border2));
 }
 .agent-session.active > .agent-line-box:not(.tinted) {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
 }
 /* ── Tree connectors (Reddit-style curved spine) ──────────
    The line and the curve are shared with the PR dialog's stacks (--tree-line, --tree-radius). */
@@ -2471,7 +2474,7 @@ body.resizing-col {
   gap: 5px;
   border: none;
   background: transparent;
-  color: var(--accent);
+  color: var(--brand);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -2556,11 +2559,11 @@ body.resizing-col {
   color: var(--faint);
 }
 .palette-item.selected {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  border-left-color: var(--brand);
 }
 .palette-item.selected svg {
-  color: var(--accent);
+  color: var(--brand);
 }
 .palette-enter {
   margin-left: auto;
@@ -2651,7 +2654,7 @@ body.resizing-col {
 }
 .segmented-item:focus-visible,
 .theme-card:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
   outline-offset: 1px;
 }
 .theme-grid {
@@ -2676,8 +2679,8 @@ body.resizing-col {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border2));
 }
 .theme-card.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
 }
 .theme-card-label {
   display: flex;
@@ -2780,12 +2783,12 @@ body.resizing-col {
 }
 .settings-row input:focus,
 .settings-row select:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 .remote-typed {
   margin-left: 6px;
   font-size: 10.5px;
-  color: var(--accent);
+  color: var(--brand);
   white-space: nowrap;
 }
 .status-remote {
@@ -2898,9 +2901,18 @@ body.resizing-col {
 .btn:hover {
   background: var(--bg);
 }
+/* hexmap's primary action: filled with the brand colour (the canvas's buttons) */
 .btn.primary {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--bg);
+  background: var(--brand);
+  border-color: var(--brand);
+  font-weight: 600;
+}
+.btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 88%, var(--text));
+}
+.btn.primary:disabled {
+  opacity: 0.55;
 }
 .resume-ask-name {
   display: flex;
@@ -2920,7 +2932,7 @@ body.resizing-col {
   border-color: color-mix(in srgb, var(--red) 45%, transparent);
 }
 .btn:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
   outline-offset: 1px;
 }
 
@@ -3050,7 +3062,7 @@ body.resizing-col {
   box-shadow: inset 0 0 0 1px var(--border2);
 }
 .approval-perm button:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
 }
 .settings-path {
   font-size: 11px;
@@ -3086,7 +3098,7 @@ body.resizing-col {
   outline: none;
 }
 .search-input:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 .search-count {
   min-width: 54px;
@@ -3096,7 +3108,7 @@ body.resizing-col {
   font-variant-numeric: tabular-nums;
 }
 .search-bar .iconbtn.on {
-  color: var(--accent);
+  color: var(--brand);
   background: var(--panel);
 }
 
@@ -3353,7 +3365,7 @@ body.resizing-col {
   outline: none;
 }
 .root-input:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 .root-input.invalid {
   border-color: var(--red);
@@ -3376,7 +3388,7 @@ body.resizing-col {
   text-decoration: underline;
 }
 .folder-link:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--brand);
   outline-offset: 1px;
   border-radius: 3px;
 }
@@ -3389,10 +3401,10 @@ body.resizing-col {
   height: 20px;
   padding: 0 8px;
   margin-right: 4px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--brand);
   border-radius: 4px;
   background: none;
-  color: var(--accent);
+  color: var(--brand);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -3503,10 +3515,10 @@ body.resizing-col {
   gap: 5px;
   height: 24px;
   padding: 0 9px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--brand);
   border-radius: 6px;
   background: none;
-  color: var(--accent);
+  color: var(--brand);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -3577,7 +3589,7 @@ body.resizing-col {
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent);
+  color: var(--brand);
   font: inherit;
   cursor: pointer;
 }
@@ -3690,7 +3702,7 @@ body.resizing-col {
 }
 .pr-row.sel {
   background: var(--panel);
-  box-shadow: inset 2px 0 0 var(--accent);
+  box-shadow: inset 2px 0 0 var(--brand);
 }
 .pr-state {
   flex: 0 0 auto;
@@ -3840,8 +3852,8 @@ body.resizing-col {
 /* A PR checked out in a pane: its agent and status; "here" = the focused pane's branch. */
 .pr-chip.pane.here,
 .pr-pane.here {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border2));
-  color: var(--accent);
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--border2));
+  color: var(--brand);
 }
 
 /* ── Pull requests: graph view (docs/design/PR_GRAPH.md) ─────────────
@@ -3873,8 +3885,8 @@ body.resizing-col {
   color: var(--text);
 }
 .pr-view.on {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+  color: var(--brand);
 }
 .pr-graph {
   flex: 1;
@@ -4026,8 +4038,8 @@ body.resizing-col {
   border-color: var(--border);
 }
 .pr-gcard.here {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
 }
 .pr-gcard.sel {
   outline: 2px solid var(--blue);
@@ -4300,7 +4312,7 @@ body.resizing-col {
   line-height: 1.5;
 }
 .pr-reply textarea:focus {
-  border-color: var(--accent);
+  border-color: var(--brand);
 }
 .pr-reply-actions {
   display: flex;
@@ -4533,7 +4545,7 @@ body.resizing-col {
   display: inline;
 }
 .pr-branch.copied svg {
-  color: var(--accent);
+  color: var(--brand);
 }
 /* The close / reopen icon at the end of a PR's status line */
 .pr-state-act {
@@ -4632,7 +4644,7 @@ body.resizing-col {
   background: var(--panel);
 }
 .path-suggest-item.sel {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
   color: var(--text);
 }
 .path-suggest-icon {
@@ -4677,7 +4689,7 @@ body.resizing-col {
   background: var(--bg);
 }
 .fleet-btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 1px;
 }
 .fleet-view {
@@ -4706,7 +4718,7 @@ body.resizing-col {
   outline: none;
 }
 .fleet-viewport:focus-visible {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand) 60%, transparent);
 }
 .fleet-viewport.panning {
   cursor: grabbing;
@@ -4784,22 +4796,97 @@ body.resizing-col {
 .fleet-root {
   position: absolute;
   border: none;
-  border-radius: 50%;
-  background: var(--text);
-  color: var(--bg);
+  padding: 0;
+  background: none;
+  color: var(--text);
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
   cursor: pointer;
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--text) 5%, transparent),
-    0 0 0 8px color-mix(in srgb, var(--text) 14%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.fleet-root.sel,
+.fleet-root .hex-rings {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  transition: filter 160ms ease;
+}
+.fleet-root:hover .hex-rings {
+  filter: drop-shadow(0 4px 10px var(--shadow));
+}
+.fleet-root-body {
+  position: relative; /* over the rings */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 64%;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+.fleet-root-icon {
+  color: var(--dim);
+}
+.fleet-root-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.fleet-root-meta,
+.fleet-root-branch {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+}
+.fleet-root-branch {
+  font-family: var(--mono-font);
+  font-size: 11px;
+}
+.fleet-root-agents {
+  display: flex;
+  margin: 3px 0 1px;
+}
+.fleet-root-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--border2),
+    0 0 0 2px var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fleet-root-avatar + .fleet-root-avatar {
+  margin-left: -5px;
+}
+.fleet-root-st {
+  color: var(--dim);
+}
+.fleet-root-st.warn {
+  color: var(--amber);
+  font-weight: 600;
+}
+.fleet-root-st.ok {
+  color: var(--accent);
+}
+.fleet-root.sel .hex-rings,
+.fleet-root:focus-visible .hex-rings {
+  filter: drop-shadow(0 0 0 var(--brand)) drop-shadow(0 0 3px var(--brand));
+}
 .fleet-root:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
+  outline: none;
 }
 .fleet-root-label {
   position: absolute;
@@ -4890,7 +4977,78 @@ body.resizing-col {
 }
 .fleet-agent {
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.fleet-avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--border2);
+}
+.fleet-agent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.fleet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-weight: 600;
+  color: var(--dim);
+}
+.fleet-pill-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--faint);
+}
+.fleet-pill.working {
+  color: var(--accent);
+}
+.fleet-pill.working .fleet-pill-dot {
+  background: var(--accent);
+}
+.fleet-pill.waiting {
+  color: var(--amber);
+}
+.fleet-pill.waiting .fleet-pill-dot {
+  background: var(--amber);
+}
+.fleet-pill.idle,
+.fleet-pill.done {
+  font-weight: 500;
+}
+/* A PR card's status, as a chip in words (hexmap's cards) */
+.fleet-pr .fleet-st {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 12%, var(--panel));
+}
+.fleet-pr,
+.fleet-branch {
+  border-radius: 12px;
+}
+.fleet-agent.waiting {
+  background: color-mix(in srgb, var(--amber) 8%, var(--panel));
 }
 /* Its session's colour (as its box in the agents panel), mixed in: still opaque. */
 .fleet-agent.tinted {
@@ -4908,8 +5066,8 @@ body.resizing-col {
 }
 .fleet-agent.sel,
 .fleet-agent:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
   outline: none;
 }
 .fleet-kind {
@@ -4960,15 +5118,21 @@ body.resizing-col {
   white-space: nowrap;
 }
 .fleet-dock-dot {
+  position: relative;
   width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  height: 30px;
   display: grid;
   place-items: center;
-  background: var(--text);
-  color: var(--bg);
+  color: var(--text);
   font-size: 11px;
   font-weight: 600;
+}
+.fleet-dock-dot .hex-rings {
+  position: absolute;
+  inset: 0;
+}
+.fleet-dock-dot > span {
+  position: relative;
 }
 .fleet-counts {
   display: inline-flex;
@@ -5112,20 +5276,11 @@ body.resizing-col {
   align-items: center;
 }
 /* The open repo's circle glows faintly into the graph. */
-.fleet-root.open {
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--text) 5%, transparent),
-    0 0 0 8px color-mix(in srgb, var(--text) 14%, transparent),
-    0 0 0 16px color-mix(in srgb, var(--text) 3%, transparent),
-    0 0 90px 40px color-mix(in srgb, var(--text) 7%, transparent);
+.fleet-root.open .hex-rings {
+  filter: drop-shadow(0 0 28px color-mix(in srgb, var(--brand) 22%, transparent));
 }
-/* (on a light background a 7% haze doesn't show: stronger) */
-html[data-scheme="light"] .fleet-root.open {
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--text) 8%, transparent),
-    0 0 0 8px color-mix(in srgb, var(--text) 22%, transparent),
-    0 0 0 16px color-mix(in srgb, var(--text) 6%, transparent),
-    0 0 90px 40px color-mix(in srgb, var(--text) 14%, transparent);
+.fleet-root.open .fleet-root-name {
+  font-size: 14px;
 }
 /* A session's MCP servers and skills in the panel. */
 .fleet-tools-head {
@@ -5281,14 +5436,14 @@ button.fleet-row:not(:disabled):hover {
   gap: 10px;
   max-width: calc(100% - 240px); /* (clear of the Unpin button at the bottom right) */
   padding: 6px 8px 6px 14px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--brand);
   border-radius: 8px;
   background: var(--bg);
   font-size: 12px;
 }
 .fleet-card.marked {
   /* (an outline: the selection and focus rings, box shadows, still show) */
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
 .rightpanel[hidden] {
@@ -5299,4 +5454,479 @@ button.fleet-row:not(:disabled):hover {
 }
 .fleet-inventory-host[hidden] {
   display: none;
+}
+
+/* ── New session dialog (docs/architecture/DESIGN.md, "New session") ────────── */
+.ns-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 900;
+}
+.ns-dialog {
+  position: fixed;
+  z-index: 901;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px var(--shadow);
+  font-size: 13px;
+}
+.ns-head {
+  display: flex;
+  align-items: center;
+  padding: 18px 20px 6px 24px;
+}
+.ns-head h1 {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ns-body {
+  overflow: auto;
+  padding: 8px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ns-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.ns-field legend {
+  margin-bottom: 8px;
+}
+.ns-field select,
+.ns-field input,
+.ns-field textarea {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.ns-field textarea {
+  resize: vertical;
+}
+.ns-field select:focus,
+.ns-field input:focus,
+.ns-field textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  border-color: var(--brand);
+}
+.ns-mono {
+  font-family: var(--mono-font) !important;
+  font-size: 13px !important;
+}
+.ns-starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+}
+.ns-start {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--text);
+  text-align: center;
+}
+.ns-start input {
+  position: absolute;
+  opacity: 0;
+}
+.ns-start.on {
+  border: 2px solid var(--brand);
+  padding: 13px 7px;
+  background: color-mix(in srgb, var(--brand) 6%, var(--panel));
+}
+.ns-start.off {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ns-start:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.ns-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--border2);
+}
+.ns-avatar.dark {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: none;
+}
+.ns-start-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ns-start-note {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dim);
+  margin-top: -4px;
+}
+.ns-where {
+  display: flex;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 400;
+}
+.ns-where.on {
+  border: 2px solid var(--brand);
+  padding: 10px 11px;
+  background: color-mix(in srgb, var(--brand) 6%, var(--panel));
+}
+.ns-where input {
+  accent-color: var(--brand);
+  margin-top: 2px;
+}
+.ns-where > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ns-badge {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 14%, var(--panel));
+}
+.ns-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.ns-error {
+  color: var(--red);
+  font-size: 12px;
+}
+.ns-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 0 0 16px 16px;
+}
+.ns-foot .ns-sub {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ns-kbd {
+  font-size: 11px;
+  opacity: 0.75;
+  margin-left: 4px;
+}
+
+/* ── Session view switch + chat view (docs/architecture/DESIGN.md, "Session: Chat and Terminal") ── */
+.view-switch {
+  display: flex;
+  padding: 2px;
+  margin-right: 6px;
+  background: var(--elev);
+  border-radius: 8px;
+}
+.view-switch button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.view-switch button.on {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.terminal-area {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.terminal-area .chat-view {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.chat-view {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--chrome-font);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.chat-col {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 22px 24px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chat-empty {
+  color: var(--dim);
+  font-size: 13px;
+}
+.chat-user {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 9px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: color-mix(in srgb, var(--brand) 10%, var(--panel));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-assistant {
+  overflow-wrap: anywhere;
+}
+.chat-assistant p {
+  margin: 0 0 8px;
+}
+.chat-assistant p:last-child {
+  margin-bottom: 0;
+}
+.chat-assistant pre,
+.chat-assistant code {
+  font-family: var(--mono-font);
+  font-size: 12.5px;
+}
+.chat-assistant pre {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--elev);
+  overflow-x: auto;
+}
+.chat-assistant :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--elev);
+}
+.chat-assistant ul,
+.chat-assistant ol {
+  padding-left: 20px;
+  margin: 0 0 8px;
+}
+.chat-tool {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.chat-tool.sub {
+  border-style: dashed;
+}
+.chat-tool.failed {
+  border-color: color-mix(in srgb, var(--red) 35%, transparent);
+  background: color-mix(in srgb, var(--red) 6%, var(--panel));
+}
+.chat-tool-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.chat-tool-line {
+  cursor: pointer;
+}
+.chat-tool-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.chat-mono {
+  font-family: var(--mono-font);
+  font-size: 12px;
+}
+.chat-tool-list {
+  list-style: none;
+  padding: 0 12px 8px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-ok {
+  color: var(--accent);
+  flex: none;
+}
+.chat-bad {
+  color: var(--red);
+  flex: none;
+}
+.chat-dot {
+  flex: none;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.chat-working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.chat-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--amber) 50%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--amber) 9%, var(--panel));
+  color: var(--amber);
+  font-size: 13px;
+}
+.chat-ask span {
+  flex: 1 1 200px;
+  color: var(--text);
+}
+.chat-composer {
+  padding: 0 24px 18px;
+}
+.chat-box {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 2px 10px -4px var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-box:focus-within {
+  border-color: color-mix(in srgb, var(--brand) 60%, transparent);
+}
+.chat-box textarea {
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  padding: 2px 4px;
+}
+.chat-box-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-box-spacer {
+  flex: 1;
+}
+.chat-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chat-send {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.chat-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ns-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.view-switch.big button {
+  height: 30px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+.chat-note {
+  max-width: 740px;
+  margin: 0 auto 6px;
+  padding: 0 24px;
+  color: var(--amber);
+  font-size: 12px;
 }

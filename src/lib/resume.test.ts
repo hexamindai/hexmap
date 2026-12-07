@@ -24,8 +24,8 @@ describe("resume helpers", () => {
 
 describe("withEnv", () => {
   it("prefixes the env, quoted; leaves out names that aren't env names", () => {
-    expect(withEnv({ MINMUX_RESUME_SESSION: "ses_a" }, "opencode --session ses_a")).toBe(
-      "MINMUX_RESUME_SESSION='ses_a' opencode --session ses_a",
+    expect(withEnv({ HEXMAP_RESUME_SESSION: "ses_a" }, "opencode --session ses_a")).toBe(
+      "HEXMAP_RESUME_SESSION='ses_a' opencode --session ses_a",
     )
     expect(withEnv({ "A;rm -rf ~": "x", B: "it's" }, "cmd")).toBe(`B='it'\\''s' cmd`)
     expect(withEnv(undefined, "cmd")).toBe("cmd")

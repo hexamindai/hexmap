@@ -1,4 +1,4 @@
-// The agents panel's one list (docs/design/AGENTS_PANEL.md): the sessions in open panes grouped
+// The agents panel's one list (docs/architecture/features/AGENTS_PANEL.md): the sessions in open panes grouped
 // like the sidebar (one group per tab, the current one first), then every other past session.
 // Pure: the panel passes the board, the tabs and the Sessions listing.
 

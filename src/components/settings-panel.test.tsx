@@ -16,18 +16,18 @@ describe("SettingsPanel", () => {
   it("renders a card per theme family, the current one checked", () => {
     render(<SettingsPanel />)
     expect(screen.getByText("Settings")).toBeInTheDocument()
-    for (const name of ["Minimal", "Tokyo Night", "Catppuccin", "Gruvbox"]) {
+    for (const name of ["hexmap", "Minimal", "Tokyo Night", "Catppuccin", "Gruvbox"]) {
       expect(screen.getByRole("radio", { name })).toBeInTheDocument()
     }
-    expect(screen.getByRole("radio", { name: "Minimal" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "hexmap" })).toHaveAttribute("aria-checked", "true")
   })
 
   it("cards preview the variant for the current appearance", () => {
     render(<SettingsPanel />)
-    expect(screen.getByText("Mocha")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("radio", { name: /Light/ }))
-    expect(st().settings.appearance).toBe("light")
     expect(screen.getByText("Latte")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("radio", { name: /Dark/ }))
+    expect(st().settings.appearance).toBe("dark")
+    expect(screen.getByText("Mocha")).toBeInTheDocument()
     expect(ipc.writeSettings).toHaveBeenCalled()
   })
 

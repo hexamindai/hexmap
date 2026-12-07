@@ -8,11 +8,11 @@ import {
 } from "../lib/remote-protocol"
 
 const REASON: Record<AnswerRefusal, string> = {
-  "not-allowed": "This device can only view. Change it in minmux's Settings.",
+  "not-allowed": "This device can only view. Change it in hexmap's Settings.",
   stale: "That question was already answered.",
   changed: "The screen changed. Look again before answering.",
   unsupported: "Answer it in the Terminal view.",
-  "no-window": "The computer's minmux window is closed: answers need it open to check the screen.",
+  "no-window": "The computer's hexmap window is closed: answers need it open to check the screen.",
   error: "Couldn't answer.",
 }
 

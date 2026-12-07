@@ -174,7 +174,7 @@ const api = {
   editorInfo: () => ipcRenderer.invoke("editor:info"),
   notify: (title: string, body: string) => ipcRenderer.send("notify", title, body),
 
-  // Remote control (docs/design/REMOTE_CONTROL.md): Settings, and the pane list while clients
+  // Remote control (docs/architecture/features/REMOTE_CONTROL.md): Settings, and the pane list while clients
   // are connected.
   remoteView: () => ipcRenderer.invoke("remote:view") as Promise<RemoteView | null>,
   onRemoteChanged: (cb: () => void) => {
@@ -301,6 +301,13 @@ const api = {
   paneGitInfo: (reqs: PaneGitRequest[]) =>
     ipcRenderer.invoke("pane:git-info", reqs) as Promise<Record<string, PaneGitInfo>>,
   gitStatus: (cwd: string, wsl?: { distro?: string }) => ipcRenderer.invoke("git:status", cwd, wsl),
+  chatRead: (pane: string, known?: { key: string; rev: number }) =>
+    ipcRenderer.invoke("chat:read", pane, known),
+  chatRelease: (pane: string) => ipcRenderer.send("chat:release", pane),
+  worktreesDir: () => ipcRenderer.invoke("git:worktrees-dir") as Promise<string>,
+  mainRepo: (dir: string) => ipcRenderer.invoke("git:main-repo", dir) as Promise<string | null>,
+  worktreeAdd: (root: string, branch: string, unique?: boolean) =>
+    ipcRenderer.invoke("git:worktree-add", root, branch, unique),
   gitDiff: (cwd: string, file: string, wsl?: { distro?: string }) =>
     ipcRenderer.invoke("git:diff", cwd, file, wsl),
 
@@ -313,6 +320,6 @@ const api = {
   perfMode: () => ipcRenderer.invoke("app:perf-mode") as Promise<boolean>,
 }
 
-contextBridge.exposeInMainWorld("minmux", api)
+contextBridge.exposeInMainWorld("hexmap", api)
 
-export type MinmuxApi = typeof api
+export type HexmapApi = typeof api

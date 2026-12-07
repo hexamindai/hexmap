@@ -33,7 +33,7 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
 
 const panes: RemotePanes = {
   tabs: [
-    { id: "t1", title: "minmux" },
+    { id: "t1", title: "hexmap" },
     { id: "t2", title: "rts" },
   ],
   panes: [
@@ -104,9 +104,9 @@ describe("RemoteApp", () => {
     expect(screen.getByText(/Claude is asking$/)).toBeInTheDocument()
     expect(screen.getByText("not started on the desktop")).toBeInTheDocument()
     expect(screen.getByText("map-editor").closest("button")).toBeDisabled()
-    // Each agent pane shows its agent's mark in its session's colour, as the sidebar does.
+    // Each agent pane shows its agent's own icon (LobeHub colours, not its session's tint).
     const row = screen.getByText("agent-fleet").closest("button")!
-    expect(row.querySelector(".pane-icon svg")).toHaveStyle({ color: "rgb(240, 145, 61)" })
+    expect(row.querySelector(".pane-icon svg[data-icon]")).not.toBeNull()
     fireEvent.click(screen.getByText(/Claude is asking$/))
     expect(screen.getByRole("region", { name: "Claude is asking" })).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText("Back to panes"))
@@ -146,7 +146,7 @@ describe("RemoteApp", () => {
     ws.recv({
       t: "panes",
       panes: {
-        tabs: [{ id: "t1", title: "minmux", sub: "main • ~/term", shell: "zsh" }],
+        tabs: [{ id: "t1", title: "hexmap", sub: "main • ~/term", shell: "zsh" }],
         panes: [
           {
             id: "x",
@@ -179,7 +179,7 @@ describe("RemoteApp", () => {
       t: "panes",
       panes: {
         tabs: [
-          { id: "t1", title: "minmux", sub: "main • ~/term" },
+          { id: "t1", title: "hexmap", sub: "main • ~/term" },
           { id: "t2", title: "other" },
         ],
         panes: [
@@ -311,7 +311,7 @@ describe("RemoteApp", () => {
   it.each([
     ["disconnected", "Disconnected"],
     ["revoked", "This device was removed"],
-    ["version", "minmux was updated"],
+    ["version", "hexmap was updated"],
   ])("bye %s", async (reason, title) => {
     const ws = await connect()
     ws.recv({ t: "bye", reason })

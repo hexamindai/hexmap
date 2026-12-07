@@ -1,4 +1,4 @@
-// The pane list remote clients see (docs/design/REMOTE_CONTROL.md): built from the store while
+// The pane list remote clients see (docs/architecture/features/REMOTE_CONTROL.md): built from the store while
 // a client is connected. An agent pane's status comes from its lead session in the agent graph
 // (the sidebar's signals never flag the pane you're looking at; the phone isn't looking at it).
 
@@ -122,7 +122,7 @@ export function buildRemotePanes(i: RemotePanesInput): RemotePanes {
   const tabs = i.tabs.map((tab) => {
     for (const id of allSessionIds(tab.root)) {
       const s = i.sessions[id]
-      if (!s || s.peer) continue // another minmux's pane: not this machine's to offer
+      if (!s || s.peer) continue // another hexmap's pane: not this machine's to offer
       const lead = leads[id]
       const status: RemoteStatus = lead
         ? AGENT_STATUS[lead.status]

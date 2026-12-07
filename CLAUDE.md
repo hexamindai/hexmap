@@ -1,10 +1,11 @@
-# hexmap (forked from minmux)
+# hexmap (a fork of minmux)
 
 This repo is **hexmap**: a map of coding agents, a policy gate on what they do, and a place to
-run them. It starts as a copy of minmux's code (first commit) and becomes hexmap step by step.
-Read `docs/DESIGN.md` (what we build) and `docs/PLAN.md` (steps, PR order, risks) first.
-Until the rename (PLAN step 0) lands, the code and the notes below still say minmux; they
-describe the codebase as it is.
+run them. Its first commit is a copy of minmux's code (`vcmf/minmux` at `bf5db37`), renamed to
+hexmap; it becomes hexmap step by step. Read `docs/architecture/DESIGN.md` (what we build) and
+`docs/plan/active/PROTOTYPE.md` (steps, PR order, risks) first. The notes below come from
+minmux and describe the codebase as it is. Docs under `docs/architecture/` still say minmux in
+their prose: same code.
 
 hexmap-specific rules on top of minmux's:
 
@@ -15,20 +16,40 @@ hexmap-specific rules on top of minmux's:
 - The policy gate never slows the agent: Allow/Block from memory, fail open to the agent's own
   prompt when hexmap isn't running or an Ask times out.
 
+## PR workflow (each PR)
+
+Prototype until it works → the user tests → `/code-review` rounds. Plans in `docs/plan/active/`
+(to `docs/plan/done/` when merged), architecture in `docs/architecture/`. Push / open a PR
+only when the user asks.
+
+**Severe** (blocks the merge, starts another round): in normal use, it
+
+1. does something the user didn't ask that's hard to undo (keys or text reaching an agent or a
+   shell unseen, a push to the wrong branch, an agent working in the wrong folder, deleted files);
+2. is a security hole (opens or runs something without consent);
+3. crashes, doesn't start, or loses saved state;
+4. breaks a main flow in the common case on macOS (the first platform).
+
+**Not severe** (fixed when cheap, else a follow-up in the PR's plan; starts no round): rare
+races needing fast double actions or odd timing (unless the outcome is 1), Windows/WSL-only
+until targeted, an error shown clearly, cosmetic / wording / docs / convention nits, perf only
+at extremes. After 3 rounds that still find severe ones: pause, check the design with the user,
+then rounds reset.
+
 ---
 
-# minmux
+# hexmap
 
 Cross-platform terminal app (agent-runner focus). Multiple shell sessions in tabs + split panes;
 links open the OS browser; native notifications; per-session status. Docs live in `docs/` — see
-`docs/ARCHITECTURE.md` (design), `docs/ROADMAP.md` (progress), `docs/TESTING.md` (quality bar);
-design docs/RFCs in `docs/design/`.
+`docs/architecture/ARCHITECTURE.md` (design), `docs/plan/done/MINMUX_ROADMAP.md` (progress), `docs/architecture/TESTING.md` (quality bar);
+design docs/RFCs in `docs/architecture/features/`.
 
 ## Stack
 
 Electron (Chromium, **frameless**; macOS keeps its own window buttons) · electron-vite · React + TypeScript · Zustand · xterm.js (WebGL
-renderer) · node-pty · react-resizable-panels · Vitest. UI: `@phosphor-icons/react`, bundled **Geist
-Mono** (chrome) + FiraCode/JetBrains Mono (terminal). Visual design = `mux` (see
+renderer) · node-pty · react-resizable-panels · Vitest. UI: Lucide icons (`lucide-react`, behind
+`src/components/icons.tsx`), bundled **Inter** (chrome) + FiraCode/JetBrains Mono (terminal). Visual design = `mux` (see
 `docs/mux_product_spec.md` + ROADMAP M3.5). (Migrated from Tauri/Rust — see ARCHITECTURE §3.5.)
 
 ## Structure
@@ -36,7 +57,7 @@ Mono** (chrome) + FiraCode/JetBrains Mono (terminal). Visual design = `mux` (see
 ```
 electron/                 main process (Node) — see electron/CLAUDE.md
   main.ts                 BrowserWindow + every ipcMain handler + PTY registry + quit guard
-  preload.ts              contextBridge → window.minmux (mirrors src/lib/ipc.ts)
+  preload.ts              contextBridge → window.hexmap (mirrors src/lib/ipc.ts)
   shell-integration.ts    inlined zsh/bash OSC-133/OSC-7 scripts, listShells (WSL), injection
   git.ts · pane-git.ts    git status/diff (folder + file tabs) · per-terminal branch + gh PR (sidebar)
   agents/                 one adapter per coding agent (claude, codex, opencode + its plugin):
@@ -45,7 +66,7 @@ electron/                 main process (Node) — see electron/CLAUDE.md
   agent-sessions.ts       resume ledger: which session leads each pane (per-agent files)
   agent-liveness.ts       ends sessions whose process exited without a word (OpenCode, fish)
   agent-procs.ts          per pane, the agents' own pids: SIGKILLed on close/quit if they hang on
-  proc-snapshot.ts        what each agent runs: ps snapshot → per pane, by tree + MINMUX_PANE_ID
+  proc-snapshot.ts        what each agent runs: ps snapshot → per pane, by tree + HEXMAP_PANE_ID
                           (proc-scan.ts takes it, in the sessions worker)
   past-sessions.ts        agents list: past sessions, read + searched in the sessions worker
                           (sessions-worker*.ts, session-search.ts, agents/*-history.ts readers)
@@ -55,9 +76,8 @@ electron/                 main process (Node) — see electron/CLAUDE.md
   ssh-config.ts · ssh-service.ts  ~/.ssh/config → host list (watched) · spawn plans (trusted)
   pending-spawns.ts       one spawn per pane while an async (ssh) plan is built
   remote-control.ts       remote control (phone/peers over Tailscale): devices, remote-host worker
-  remote-machines.ts      …the other way: other minmux's panes as surfaces (remote-client worker)
+  remote-machines.ts      …the other way: other hexmap's panes as surfaces (remote-client worker)
   profile.ts              which profile this process is (dev build = `dev`): names + env scrub
-  legacy-migrate.ts       smterm → minmux: copy the old config / user-data dirs on first launch
 src/
   app.tsx · store.ts      compose + global effects/pollers · Zustand state + actions
   types.ts                Session, PaneLeaf/PaneNode (pane = surfaces), Tab, DropZone
@@ -69,7 +89,7 @@ src/
   components/             top-bar, sidebar, terminal-pane (surface tabs, drag & drop),
                           folder-view (a folder entry in a pane: lib/folder-entries,
                           listing-store, fs-reads), pane-layout, theme-picker, palettes/panels, …
-.claude/skills/run-minmux drive the BUILT app with Playwright (real-app verification)
+.claude/skills/run-hexmap drive the BUILT app with Playwright (real-app verification)
 ```
 
 ## Commands
@@ -94,12 +114,12 @@ src/
   hot path** (PTY → renderer → xterm). New background / IPC / hook / integration work must be async
   and must never block keystrokes, rendering, or (for agent integrations) the agent's own loop; keep
   it on a channel separate from terminal data and throttle it. When in doubt, measure with the
-  `MINMUX_PERF=1` harness (`docs/PERF.md`). Weigh this in every design, not as an afterthought.
+  `HEXMAP_PERF=1` harness (`docs/architecture/PERF.md`). Weigh this in every design, not as an afterthought.
 - **Tests with the feature**: push logic into pure functions (pane-tree, session-status,
   shell-integration parsers) and test those; the risky code earns real tests.
 - **Lint is a gate** (pre-commit hook): `tsc` (renderer + electron), eslint, prettier. Run `make fmt` first.
 - **Verify in the real app** when a change touches terminals, focus, rendering, or Claude
-  integration (Vitest can't load node-pty/WebGL): the `run-minmux` skill. Never run the app
+  integration (Vitest can't load node-pty/WebGL): the `run-hexmap` skill. Never run the app
   against the user's real `HOME` — it overwrites their saved layout and hook settings.
 
 ## Invariants
@@ -114,7 +134,7 @@ Rules the code relies on but can't enforce — most past review findings broke o
   when it's a terminal, else the last one: cwd, git, titles). Change both only via
   `lib/tab-focus` (`withFocus`), which also makes the focus its pane's visible surface;
   keyboard focus follows the store, never "whatever just mounted".
-- **A tab holds one machine's terminals** (this computer, one ssh host, or one other minmux):
+- **A tab holds one machine's terminals** (this computer, one ssh host, or one other hexmap):
   `lib/origin`. Every action that adds a terminal to a tab goes through `fitsTab` /
   `addTerminal` in the store (moves: `fitsTab`); the sidebar lists each machine under Remote.
 - **Store actions return the same reference when nothing changed** — `tabs`/`sessions`
@@ -133,10 +153,10 @@ Rules the code relies on but can't enforce — most past review findings broke o
 
 ## Gotchas
 
-One-line landmine flags; full _why_ + fixes in **`docs/GOTCHAS.md`** (anchors below). Main-process
-rules also in `electron/CLAUDE.md` (loaded on demand). Design detail in `docs/ARCHITECTURE.md`.
+One-line landmine flags; full _why_ + fixes in **`docs/architecture/GOTCHAS.md`** (anchors below). Main-process
+rules also in `electron/CLAUDE.md` (loaded on demand). Design detail in `docs/architecture/ARCHITECTURE.md`.
 
-- **Renderer ↔ main only via `src/lib/ipc.ts`** (preload `window.minmux`); no Electron in React.
+- **Renderer ↔ main only via `src/lib/ipc.ts`** (preload `window.hexmap`); no Electron in React.
   Terminals live in `terminal-manager.ts`, outside React (re-attach, don't respawn). → GOTCHAS #seam
 - **Terminal fonts must be bundled `@font-face`**; load explicitly before the WebGL atlas builds.
   Ligatures (WebGL-only) default **off**. → GOTCHAS #fonts
@@ -152,9 +172,9 @@ rules also in `electron/CLAUDE.md` (loaded on demand). Design detail in `docs/AR
 - **zsh/bash history is shared across panes** — integration sets `SHARE_HISTORY`/`histappend`
   (incremental write → also survives close); opt-out via `shareHistory` setting. → GOTCHAS #history
 - **A dev build is the `dev` profile**: own user-data dir (the lock), config dir
-  (`~/.config/minmux-dev`) and shell-integration dir, so it runs beside the installed app;
-  `MINMUX_PROFILE=<name>` picks another (dev builds only; `--profile=<name>` for either).
-  Paths come from `configDir()`, never "minmux". → GOTCHAS #profiles
+  (`~/.config/hexmap-dev`) and shell-integration dir, so it runs beside the installed app;
+  `HEXMAP_PROFILE=<name>` picks another (dev builds only; `--profile=<name>` for either).
+  Paths come from `configDir()`, never "hexmap". → GOTCHAS #profiles
 - **`node-pty` is a native module** — `npx electron-rebuild -o node-pty`; not unit-testable in Vitest. → GOTCHAS #node-pty
 - **On Windows the app spawns `wsl.exe`** — never runs _inside_ WSL. → GOTCHAS #windows
 - **Hidden surfaces (and visited background tabs) are parked** — opened off-screen,
@@ -167,7 +187,7 @@ rules also in `electron/CLAUDE.md` (loaded on demand). Design detail in `docs/AR
 - **`/color` + `/rename` live only in Claude's transcript**; slash commands fire no hook. → GOTCHAS #claude-transcript
 - **Relaunch resumes agent sessions** (Claude, Codex, OpenCode) from a hook-fed ledger: any
   SessionEnd while running clears an entry; a quit freezes it first; one shot per session. → GOTCHAS #resume
-- **Codex's hooks need a `/hooks` approval** in Codex (per profile, again when they change); minmux reads Codex's own trust
+- **Codex's hooks need a `/hooks` approval** in Codex (per profile, again when they change); hexmap reads Codex's own trust
   records to know, and its hook must stay `exec node …` (the pid is Codex). → GOTCHAS #codex
 - **OpenCode is armed by a plugin** merged into the user's `OPENCODE_CONFIG_CONTENT`; it runs
   inside OpenCode (never await; no backticks in its source). It fires nothing on quit, so main
