@@ -87,6 +87,7 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
       hooks.out({ items: stream.log.takeChanged(), reset: true })
     }
     const { query } = await import("@anthropic-ai/claude-agent-sdk")
+    if (closed) return // (closed while the SDK loaded: no process for it)
     q = query({
       prompt: inbox,
       options: {

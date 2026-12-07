@@ -26,6 +26,14 @@ export const chatBusy = (id: string): boolean => {
 // open is under way its updates wait here, then go on top of the host's snapshot.
 const opening = new Map<string, ChatUpdate[]>()
 const opened = new Set<string>()
+// Chats being closed (their agent's process not gone yet): nothing opens them meanwhile, and a
+// second close waits on the first. One state every open and close checks.
+const closing = new Map<string, Promise<void>>()
+// Where a chat's agent session id goes (the store's entry, saved for resume): set by the app.
+let sessionSink: (id: string, sid: string) => void = () => {}
+
+/** Is chat `id` being closed (Open in terminal waits on it)? */
+export const isClosingChat = (id: string): boolean => closing.has(id)
 
 const put = (id: string, fn: (s: ChatState) => ChatState) =>
   useChats.setState((st) => {
@@ -34,18 +42,20 @@ const put = (id: string, fn: (s: ChatState) => ChatState) =>
     return next === cur && st.chats[id] ? st : { chats: { ...st.chats, [id]: next } }
   })
 
-/** After a renderer reload: attach to every chat main still runs (never starts one). */
+// (one main runs that no entry shows, its layout never saved: closed, never left running unseen)
+/** After a renderer reload: attach to every chat main still runs; close the ones no tab holds. */
 export async function attachLiveChats(objects: Record<string, unknown>): Promise<void> {
   const ids = await ipc.chatLive().catch(() => [] as string[])
   for (const id of ids) {
     const e = objects[id] as ChatEntry | undefined
     if (e?.kind === "chat") openChat(id, e)
+    else void closeChat(id)
   }
 }
 
 /** Start (or resume, or attach to) chat `id`'s host; `message`: a new session's first one. */
 export function openChat(id: string, entry: ChatEntry, message?: string): void {
-  if (opened.has(id) || opening.has(id)) return
+  if (opened.has(id) || opening.has(id) || closing.has(id)) return
   opening.set(id, [])
   put(id, (s) => s)
   void ipc
@@ -62,6 +72,8 @@ export function openChat(id: string, entry: ChatEntry, message?: string): void {
       opening.delete(id)
       if (!queued) return // closed meanwhile
       opened.add(id)
+      // (its session, once known, saved on the entry even with no update to bring it)
+      if (snap?.sessionId) sessionSink(id, snap.sessionId)
       put(id, () => {
         let st: ChatState = snap ?? {
           ...EMPTY_CHAT,
@@ -79,6 +91,7 @@ export function applyChatUpdates(
   updates: ChatUpdate[],
   onSession: (id: string, sid: string) => void,
 ) {
+  sessionSink = onSession
   const live: ChatUpdate[] = []
   for (const u of updates) {
     const q = opening.get(u.id)
@@ -111,6 +124,8 @@ export const answerChat = (id: string, askId: string, answer: ChatAnswer) => {
 
 /** End chat `id`'s host (its entry closed, or it moves to a terminal). */
 export function closeChat(id: string): Promise<void> {
+  const already = closing.get(id)
+  if (already) return already
   opening.delete(id)
   opened.delete(id)
   useChats.setState((st) => {
@@ -119,7 +134,17 @@ export function closeChat(id: string): Promise<void> {
     delete chats[id]
     return { chats }
   })
-  return ipc.chatClose(id).catch(() => {})
+  const p = ipc
+    .chatClose(id)
+    .catch(() => {})
+    .finally(() => closing.delete(id))
+  closing.set(id, p)
+  return p
+}
+
+/** Where a chat's session id is saved (the app wires the store's entry). */
+export const setChatSessionSink = (fn: (id: string, sid: string) => void) => {
+  sessionSink = fn
 }
 
 let known: Record<string, ObjectEntry> = {}

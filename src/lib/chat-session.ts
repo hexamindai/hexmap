@@ -1,6 +1,7 @@
 // A headless chat session (docs/plan/active/PR3_HEADLESS_CHAT.md): the agent runs with no terminal,
 // driven by main's chat host (electron/chat), and the renderer draws the conversation. The wire
 // shapes shared by main, the preload and the renderer, and the pure fold of updates. Pure.
+import { AGENT_KINDS } from "./agent-kinds"
 import type { AgentKind } from "./agent-graph"
 import type { ChatItem, ChatQuestion } from "./remote-chat"
 
@@ -118,7 +119,7 @@ export function mergeChatUpdates(a: ChatUpdate, b: ChatUpdate): ChatUpdate {
   return out
 }
 
-const AGENTS = new Set<string>(["claude", "codex", "opencode"])
+const AGENTS = new Set<string>(Object.keys(AGENT_KINDS)) // (agent-kinds: the one list)
 const str = (v: unknown): v is string => typeof v === "string"
 
 /** A chat:open request from the renderer, validated (null: refused). */

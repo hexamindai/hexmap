@@ -1182,7 +1182,11 @@ export const useStore = create<AppState>()(
           const tab = state.tabs.find((t) => t.id === tabId)
           if (!tab) return {}
           return {
-            ...dropSessions(state, allSessionIds(tab.root)),
+            // (its chats too: polled for git like terminals, so their entries go with them)
+            ...dropSessions(state, [
+              ...allSessionIds(tab.root),
+              ...allEntryIds(tab.root).filter(isChatEntry),
+            ]),
             ...dropObjects(state, allEntryIds(tab.root)),
             ...withoutTab(state, tabId),
           }
@@ -1399,7 +1403,7 @@ export const useStore = create<AppState>()(
           const pane = tab && findPaneById(tab.root, paneId)
           if (!tab || !pane) return {}
           const dropped = {
-            ...dropSessions(state, paneSessionIds(pane)),
+            ...dropSessions(state, [...paneSessionIds(pane), ...pane.entryIds.filter(isChatEntry)]),
             ...dropObjects(state, pane.entryIds),
           }
           const root = removePane(tab.root, paneId)

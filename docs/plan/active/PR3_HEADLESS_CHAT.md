@@ -105,3 +105,15 @@ session's scratchpad `agent-protocols/REPORT.md`, summarised below.
     header shows its branch; an auth error stays in plain words; the SDK loads with the first
     chat, not at startup; a docstring in its place.
   - Left as a follow-up: a closed chat's git entry stays in the store until the app restarts.
+- **Round 3** (no severe under the definition: 4 rare races, 6 nits). The review rounds end here.
+  - Pattern behind rounds 1 to 3: two places (the renderer's chat store and main's hosts) decide
+    when a chat is open, closing or gone. Not a redesign: one explicit closing state per chat in
+    the chat store, which every open and close checks (a second close waits on the first,
+    nothing reopens a closing chat, Open in terminal runs once).
+  - Fixed: a chat main runs that no tab holds after a reload is closed (never left running
+    unseen); a session id from main's snapshot is saved on the entry; a chat closed while the
+    SDK loads starts no process; Resume after the tab closed opens nothing; a closed chat's git
+    entries go with it; the Open in terminal note belongs to its chat; agent kinds checked
+    against `AGENT_KINDS`; the header names the sidebar's project.
+  - Follow-ups: read a resumed chat's history in the worker (main parses up to 16 MB today);
+    register headless drivers in `electron/agents` instead of main's wiring.

@@ -46,7 +46,7 @@ import { newSurfaceKey } from "../lib/platform"
 import { resolveDefaultShell } from "../lib/shells"
 import type { DropZone, PaneLeaf } from "../types"
 import { ResumeBanner } from "./resume-banner"
-import { agentSessionTitle, sessionProjectRoot } from "../lib/projects"
+import { agentSessionTitle, chatProjectRoot, sessionProjectRoot } from "../lib/projects"
 import { useNewSession } from "../lib/new-session-store"
 import { AGENT_KINDS } from "../lib/agent-kinds"
 import { IntegrationHint } from "./integration-hint"
@@ -102,9 +102,11 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   }
   const activeKind = objAt(pane.entryIds.indexOf(activeId)).kind
   const activeChat = activeKind === "chat" ? objAt(pane.entryIds.indexOf(activeId)) : undefined
+  // (the sidebar's rule: a hexmap worktree's chat is its project's)
+  const chatWorktrees = useNewSession((n) => n.worktrees)
   const chatProject = useStore((s) => {
     const o = s.objects[activeId]
-    return o?.kind === "chat" ? (o.project ?? o.cwd) : ""
+    return o?.kind === "chat" ? chatProjectRoot(o, chatWorktrees) : ""
   })
   const [folderMenu, setFolderMenu] = useState<{
     x: number
@@ -222,7 +224,8 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   const multi = pane.entryIds.length > 1
   const single = !multi && ((isTerm && !session?.remote && !session?.peer) || !!activeChat)
   const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null)
-  const [chatNote, setChatNote] = useState("") // why "Open in terminal" couldn't
+  // why "Open in terminal" couldn't, for that chat only (another surface shows none)
+  const [chatNote, setChatNoteFor] = useState<{ id: string; text: string } | null>(null)
   // A terminal is being dragged — from this group or another (whose drag opened this one) —
   // → show drop targets (overlay + strip markers).
   const dragging = useStore((s) => s.dragging)
@@ -790,9 +793,9 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
         </>
       ) : (
         <div className="folder-mount" ref={folderRef}>
-          {activeKind === "chat" && chatNote && (
-            <p className="chat-pane-note" role="alert" onClick={() => setChatNote("")}>
-              {chatNote}
+          {activeKind === "chat" && chatNote?.id === activeId && chatNote.text && (
+            <p className="chat-pane-note" role="alert" onClick={() => setChatNoteFor(null)}>
+              {chatNote.text}
             </p>
           )}
           {activeKind === "chat" ? (
@@ -901,7 +904,9 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                   e.preventDefault()
                   setMoreMenu(null)
                   if (e.button === 0)
-                    void openChatInTerminal(tabId, activeId).then((why) => why && setChatNote(why))
+                    void openChatInTerminal(tabId, activeId).then(
+                      (why) => why && setChatNoteFor({ id: activeId, text: why }),
+                    )
                 }}
               >
                 <TerminalWindow size={13} /> Open in terminal

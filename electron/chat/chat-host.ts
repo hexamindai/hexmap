@@ -171,7 +171,6 @@ export class ChatHosts {
     a!.resolve(answer)
   }
 
-  /** End chat `id`: its asks denied, its agent stopped. */
   /** End chat `id`: resolves once its agent's process is gone (or after a bounded wait). */
   async close(id: string): Promise<void> {
     const h = this.hosts.get(id)

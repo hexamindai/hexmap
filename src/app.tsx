@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from "react"
 import { nextGitPollDelay } from "./lib/git-poll"
-import { applyChatUpdates, syncChatEntries } from "./lib/chat-store"
+import { applyChatUpdates, setChatSessionSink, syncChatEntries } from "./lib/chat-store"
 import { chatSessions } from "./lib/folder-entries"
 import { ipc } from "./lib/ipc"
 import { installUnsavedGuard } from "./lib/unsaved-guard"
@@ -61,6 +61,9 @@ let persistBlocked = false
 let layoutBlocked = false
 
 /** How long after mount the host list is first fetched (the first tab spawns before). */
+// (a chat's session id, from main's snapshot or an update, saved on its entry for resume)
+setChatSessionSink((id, sid) => useStore.getState().setChatSession(id, sid))
+
 const SSH_HOSTS_DELAY_MS = 800
 
 function App() {
@@ -199,8 +202,6 @@ function App() {
           const livePtys = await ipc.ptyLiveIds().catch(() => [] as string[])
           if (cancelled) return
           store.restoreWorkspace(restored, livePtys)
-          // (chats main still runs, after a renderer reload: attached, so their state shows)
-          void attachLiveChats(useStore.getState().objects)
           for (const [id, plan] of Object.entries(plans)) {
             if (plan.status === "skip") ipc.resumeConsume(id, plan.sessionId) // can't succeed — tell
             store.setResume(
@@ -219,6 +220,9 @@ function App() {
             for (const [paneId, meta] of all) useStore.getState().setAgentMeta(paneId, meta)
           })
         } else if (shells[0]) store.newTab(shells[0])
+        // Chats main still runs (a renderer reload): attached, so their state shows; one no tab
+        // holds any more (its layout never saved) is closed, restored or not.
+        void attachLiveChats(useStore.getState().objects)
       }
     })()
     return () => {

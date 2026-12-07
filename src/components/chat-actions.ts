@@ -5,7 +5,7 @@ import { ipc } from "../lib/ipc"
 import { resolveDefaultShell } from "../lib/shells"
 import { resumeLine } from "../lib/new-session"
 import type { ChatEntry } from "../lib/folder-entries"
-import { chatBusy, closeChat, openChat, useChats } from "../lib/chat-store"
+import { chatBusy, closeChat, isClosingChat, openChat, useChats } from "../lib/chat-store"
 import { setSessionTitle } from "../lib/session-view-store"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { agentInfo } from "../lib/agent-kinds"
@@ -28,6 +28,19 @@ export function chatSessionOf(id: string): string | null {
 // same session goes on in the agent's own terminal UI, in the chat's folder.
 /** Close chat `id` and resume its session in a new terminal tab. */
 export async function openChatInTerminal(tabId: string, id: string): Promise<string> {
+  // (once: a second click while the first still waits for the process would resume it twice)
+  if (moving.has(id) || isClosingChat(id)) return ""
+  moving.add(id)
+  try {
+    return await moveToTerminal(tabId, id)
+  } finally {
+    moving.delete(id)
+  }
+}
+
+const moving = new Set<string>()
+
+async function moveToTerminal(tabId: string, id: string): Promise<string> {
   const s = useStore.getState()
   const e = s.objects[id]
   if (e?.kind !== "chat") return "This isn't a chat session."

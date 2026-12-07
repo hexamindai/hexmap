@@ -74,9 +74,11 @@ export function HeadlessChatView({ entryId, focused }: { entryId: string; focuse
   const again = (fresh = false) => {
     setNote("")
     if (fresh) useStore.getState().setChatSession(entryId, undefined)
-    void closeChat(entryId).then(() =>
-      openChat(entryId, useStore.getState().objects[entryId] as ChatEntry),
-    )
+    void closeChat(entryId).then(() => {
+      // (its tab may have closed meanwhile: nothing to open then)
+      const e = useStore.getState().objects[entryId]
+      if (e?.kind === "chat") openChat(entryId, e)
+    })
   }
 
   return (

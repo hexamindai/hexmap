@@ -5,6 +5,8 @@
 //  - Otherwise workspace.json wins, and the folder entries whose pane is still there are put back
 //    at the end of that pane.
 // Pure; main only reads and writes the files.
+import { AGENT_KINDS } from "./agent-kinds"
+import type { AgentKind } from "./agent-graph"
 import type { PaneLeaf, PaneNode, Tab } from "../types"
 import type { WorkspaceState } from "./workspace"
 import type { ChatEntry, FileEntry, FolderEntry, ObjectEntry, FolderView } from "./folder-entries"
@@ -85,10 +87,10 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter(str) : []
 function parseChat(v: unknown): ChatEntry | undefined {
   const o = v as Partial<Record<keyof ChatEntry, unknown>> | null
   if (!o || o.kind !== "chat" || !str(o.cwd) || !o.cwd) return undefined
-  if (o.agent !== "claude" && o.agent !== "codex" && o.agent !== "opencode") return undefined
+  if (typeof o.agent !== "string" || !(o.agent in AGENT_KINDS)) return undefined
   return {
     kind: "chat",
-    agent: o.agent,
+    agent: o.agent as AgentKind,
     cwd: o.cwd,
     ...(str(o.project) && o.project ? { project: o.project } : {}),
     ...(str(o.title) && o.title ? { title: o.title } : {}),
