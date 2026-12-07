@@ -29,6 +29,15 @@ const put = (id: string, fn: (s: ChatState) => ChatState) =>
   })
 
 /** Start (or resume, or attach to) chat `id`'s host; `message`: a new session's first one. */
+/** After a renderer reload: attach to every chat main still runs (never starts one). */
+export async function attachLiveChats(objects: Record<string, unknown>): Promise<void> {
+  const ids = await ipc.chatLive().catch(() => [] as string[])
+  for (const id of ids) {
+    const e = objects[id] as ChatEntry | undefined
+    if (e?.kind === "chat") openChat(id, e)
+  }
+}
+
 export function openChat(id: string, entry: ChatEntry, message?: string): void {
   if (opened.has(id) || opening.has(id)) return
   opening.set(id, [])

@@ -8,7 +8,7 @@
 import type { PaneNode } from "../types"
 import type { AgentKind } from "./agent-graph"
 import { agentInfo } from "./agent-kinds"
-import { allSessionIds, findPane, findPaneById } from "./pane-tree"
+import { allEntryIds, findPane, findPaneById } from "./pane-tree"
 
 /** A close awaiting the confirm dialog. */
 export type CloseConfirm =
@@ -43,7 +43,8 @@ export function confirmStillValid(
 ): boolean {
   const tab = tabs.find((t) => t.id === c.tabId)
   if (!tab) return false
-  if (c.kind === "terminal") return allSessionIds(tab.root).includes(c.sessionId)
+  // (a terminal, or a chat entry closing the same way)
+  if (c.kind === "terminal") return allEntryIds(tab.root).includes(c.sessionId)
   if (c.kind === "pane") return !!findPaneById(tab.root, c.paneId)
   if (c.kind === "file") return !!findPane(tab.root, c.entryId)
   if (c.kind === "unsaved" && c.paneId) return !!findPaneById(tab.root, c.paneId)

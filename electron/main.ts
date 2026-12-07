@@ -1843,6 +1843,9 @@ function registerIpc() {
     const a = parseChatAnswer(answer)
     if (typeof id === "string" && typeof askId === "string" && a) chatHosts.answer(id, askId, a)
   })
+  // A reloaded renderer: the chats still running here (it attaches to each, so a background one
+  // waiting on an ask shows on the Map and in the sidebar again).
+  ipcMain.handle("chat:live", () => chatHosts.liveIds())
   ipcMain.handle("chat:close", (_e, id: unknown) => {
     if (typeof id === "string") chatHosts.close(id)
   })

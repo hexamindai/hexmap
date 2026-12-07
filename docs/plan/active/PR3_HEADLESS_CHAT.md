@@ -80,3 +80,16 @@ session's scratchpad `agent-protocols/REPORT.md`, summarised below.
 ## Review rounds
 
 (filled in as rounds run)
+
+- **Round 1** (3 severe, 3 not severe, 4 nits; all fixed):
+  - Severe: two sends folded into one turn left the chat "working" for good; the turn state now
+    comes from the result's own `queued_turn_count` (tests for folded and pending sends).
+  - Severe: the Agents list didn't see a running chat as open and offered to resume its session
+    in a terminal (two `claude` writing one session). Chat entries count as open panes there, and
+    a click goes to the chat (test).
+  - Severe: closing a chat at work (tab, pane, or the chat itself) ended its turn without asking.
+    It asks first while it works or waits; an idle chat closes at once (tests).
+  - Fixed: a refused message goes back in the box; a session that can't be resumed offers "Start
+    a new session"; after a renderer reload hexmap attaches to every chat main still runs; a new
+    question card starts with nothing picked; chat item lists are capped; a failed start's event
+    names its agent; a docstring on one line.

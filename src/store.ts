@@ -43,7 +43,7 @@ import {
   type FolderView,
   type ObjectEntry,
 } from "./lib/folder-entries"
-import { chatId, isTerminalEntry } from "./lib/entries"
+import { chatId, isChatEntry, isTerminalEntry } from "./lib/entries"
 import { inheritShell, resolveDefaultShell } from "./lib/shells"
 import { hostShellOption, sameHosts } from "./lib/ssh-hosts-ui"
 import { pushRecent, toggleHidden, togglePinned } from "./lib/ssh-host-list"
@@ -69,6 +69,7 @@ import {
   emptyGraph,
   dropPaneSessions,
   agentByPane,
+  paneLeads,
   type AgentKind,
 } from "./lib/agent-graph"
 import {
@@ -335,7 +336,7 @@ export interface AppState {
   /** A headless chat session in a tab of its own, focused: its entry id. */
   newChatTab: (entry: ChatEntry) => string
   /** A chat entry's agent session id (once the agent confirmed it); same state when unchanged. */
-  setChatSession: (id: string, sessionId: string) => void
+  setChatSession: (id: string, sessionId: string | undefined) => void // undefined: start afresh
   splitWith: (direction: "row" | "column", shell: ShellOption) => void // a new tab if none
   closeTab: (tabId: string) => void
   moveTab: (tabId: string, insertAt: number) => void // reorder (drag & drop; lands before insertAt)
@@ -393,6 +394,17 @@ const closing =
     if (!c || !next.tabs || confirmStillValid(c, next.tabs)) return next
     return { ...next, closeConfirm: null }
   }
+
+/** Chat entries whose agent is mid-turn or waiting on you: closing ends that work. */
+function busyChats(state: AppState, entryIds: string[]): TerminalState[] {
+  const leads = paneLeads(state.agents)
+  return entryIds.flatMap((id) => {
+    const n = isChatEntry(id) ? leads[id] : undefined
+    return n && (n.status === "working" || n.status === "waiting")
+      ? [{ id, running: true, agent: n.agent }]
+      : []
+  })
+}
 
 /** What closing needs to know about terminals: running a command, or a live agent. */
 function terminalStates(state: AppState, ids: string[]): TerminalState[] {
@@ -1161,7 +1173,9 @@ export const useStore = create<AppState>()(
       set((state) => {
         const cur = state.objects[id]
         if (cur?.kind !== "chat" || cur.sessionId === sessionId) return state
-        return { objects: { ...state.objects, [id]: { ...cur, sessionId } } }
+        const next = { ...cur, sessionId }
+        if (!sessionId) delete next.sessionId // (start afresh: no session to resume)
+        return { objects: { ...state.objects, [id]: next } }
       }),
 
     closeTab: (tabId) =>
@@ -1418,6 +1432,12 @@ export const useStore = create<AppState>()(
       // Files with unsaved changes ask first, whatever else is in the pane.
       const unsaved = unsavedCloseConfirm(tabId, unsavedNames(pane.entryIds), ids.length, paneId)
       if (unsaved) return set({ closeConfirm: unsaved })
+      // A chat at work here: closing ends its turn (and denies what it asks), so ask first.
+      const chats = busyChats(get(), pane.entryIds)
+      if (chats.length)
+        return set({
+          closeConfirm: { kind: "pane", tabId, paneId, count: ids.length + chats.length },
+        })
       if (ids.length > 1) {
         set({ closeConfirm: { kind: "pane", tabId, paneId, count: ids.length } })
       } else if (ids[0] && pane.entryIds.length === 1) {
@@ -1453,7 +1473,10 @@ export const useStore = create<AppState>()(
       const ids = allSessionIds(tab.root).filter((id) => !s.sessions[id]?.peer)
       const unsaved = unsavedCloseConfirm(tabId, unsavedNames(allEntryIds(tab.root)), ids.length)
       if (unsaved) return set({ closeConfirm: unsaved })
-      const ask = tabCloseConfirm(tabId, title, terminalStates(s, ids))
+      const ask = tabCloseConfirm(tabId, title, [
+        ...terminalStates(s, ids),
+        ...busyChats(s, allEntryIds(tab.root)), // (a chat at work ends with its tab)
+      ])
       if (ask) set({ closeConfirm: ask })
       else s.closeTab(tabId)
     },
@@ -1487,6 +1510,14 @@ export const useStore = create<AppState>()(
 
     requestCloseEntry: (tabId, entryId) => {
       if (isTerminalEntry(entryId)) return get().requestCloseTerminal(tabId, entryId)
+      const [chat] = busyChats(get(), [entryId])
+      if (chat) {
+        const o = get().objects[entryId]
+        const title = (o?.kind === "chat" && o.title) || "Chat"
+        return set({
+          closeConfirm: { kind: "terminal", tabId, sessionId: entryId, title, agent: chat.agent },
+        })
+      }
       edits.flushAll()
       // A file with unsaved changes: save them, drop them, or keep it open.
       const path = edits.isUnsaved(entryId) ? edits.path(entryId) : undefined

@@ -22,6 +22,7 @@ export function HeadlessChatView({ entryId, focused }: { entryId: string; focuse
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const stick = useRef(true) // following the newest message (scrolled to the bottom)
+  const refill = useRef<((text: string) => void) | null>(null)
   const [note, setNote] = useState("")
 
   // Shown: its host opens (a new session's is already opening; after a relaunch it resumes now).
@@ -63,12 +64,16 @@ export function HeadlessChatView({ entryId, focused }: { entryId: string; focuse
     setNote("")
     stick.current = true
     void sendChat(entryId, msg).then((ok) => {
-      if (!ok) setNote(`${label} couldn't take that message now: it's still in the box.`)
+      if (ok) return
+      refill.current?.(text) // (refused: back in the box, as the note says)
+      setNote(`${label} couldn't take that message now: it's still in the box.`)
     })
     return true
   }
-  const again = () => {
+  // (`fresh`: a new session in its place, when the saved one can't be resumed any more)
+  const again = (fresh = false) => {
     setNote("")
+    if (fresh) useStore.getState().setChatSession(entryId, undefined)
     void closeChat(entryId).then(() =>
       openChat(entryId, useStore.getState().objects[entryId] as ChatEntry),
     )
@@ -116,16 +121,21 @@ export function HeadlessChatView({ entryId, focused }: { entryId: string; focuse
                 <span className="chat-dot" /> {label} is working…
               </p>
             )}
-            {ask && <AskCard entryId={entryId} ask={ask} label={label} />}
+            {ask && <AskCard key={ask.id} entryId={entryId} ask={ask} label={label} />}
             {(phase === "ended" || phase === "failed") && (
               <div className={`chat-ended${phase === "failed" ? " failed" : ""}`} role="status">
                 <span>
                   {chat?.error ||
                     (phase === "failed" ? `${label} stopped.` : `${label} isn't running.`)}
                 </span>
-                <button className="chat-ask-btn quiet" onClick={again}>
+                <button className="chat-ask-btn quiet" onClick={() => again()}>
                   {entry.sessionId || chat?.sessionId ? "Resume" : "Start again"}
                 </button>
+                {phase === "failed" && entry.sessionId && (
+                  <button className="chat-ask-btn quiet" onClick={() => again(true)}>
+                    Start a new session
+                  </button>
+                )}
               </div>
             )}
             {ready && chat?.error && <p className="chat-note error">{chat.error}</p>}
@@ -137,6 +147,7 @@ export function HeadlessChatView({ entryId, focused }: { entryId: string; focuse
           </p>
         )}
         <Composer
+          refill={refill}
           inputRef={inputRef}
           kind={kind}
           label={label}

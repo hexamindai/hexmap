@@ -194,6 +194,7 @@ export interface Ipc {
   chatRelease: (pane: string) => void // a chat view closed: the worker drops its reader
   // Headless chat sessions (lib/chat-session): open starts, resumes or attaches to its host.
   chatOpen: (o: ChatOpenOpts) => Promise<ChatState | null>
+  chatLive: () => Promise<string[]> // the chats main still runs (a reloaded renderer attaches)
   chatSend: (id: string, text: string) => Promise<boolean> // false: it can't take one now
   chatInterrupt: (id: string) => void // Stop: ends the running turn
   chatAnswer: (id: string, askId: string, answer: ChatAnswer) => void

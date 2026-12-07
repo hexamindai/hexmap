@@ -307,6 +307,7 @@ const api = {
   chatRelease: (pane: string) => ipcRenderer.send("chat:release", pane),
   // Headless chat sessions (electron/chat): their own channel, never terminal data.
   chatOpen: (o: ChatOpenOpts) => ipcRenderer.invoke("chat:open", o) as Promise<ChatState | null>,
+  chatLive: () => ipcRenderer.invoke("chat:live") as Promise<string[]>,
   chatSend: (id: string, text: string) =>
     ipcRenderer.invoke("chat:send", id, text) as Promise<boolean>,
   chatInterrupt: (id: string) => ipcRenderer.send("chat:interrupt", id),

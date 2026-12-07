@@ -317,8 +317,10 @@ export function Composer(props: {
   onSend: (text: string) => boolean
   onTerminal?: () => void
   onStop?: () => void // shown (in place of Send) while the agent works
+  refill?: React.MutableRefObject<((text: string) => void) | null> // puts a refused message back
 }) {
   const [text, setText] = useState("")
+  if (props.refill) props.refill.current = setText
   const submit = () => {
     if (props.onSend(text)) setText("")
   }

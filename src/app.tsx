@@ -32,6 +32,7 @@ import {
 import { anyToResolve, planEditPoll } from "./lib/agent-work"
 import type { PaneGitInfo } from "./lib/pane-git"
 import { TerminalManager } from "./terminal/terminal-manager"
+import { attachLiveChats } from "./lib/chat-store"
 import { activeTheme, focusedTerminal, useStore } from "./store"
 import { focusActiveEntry } from "./components/refocus-terminal"
 import { ensureNotificationPermission } from "./lib/notify"
@@ -198,6 +199,8 @@ function App() {
           const livePtys = await ipc.ptyLiveIds().catch(() => [] as string[])
           if (cancelled) return
           store.restoreWorkspace(restored, livePtys)
+          // (chats main still runs, after a renderer reload: attached, so their state shows)
+          void attachLiveChats(useStore.getState().objects)
           for (const [id, plan] of Object.entries(plans)) {
             if (plan.status === "skip") ipc.resumeConsume(id, plan.sessionId) // can't succeed — tell
             store.setResume(

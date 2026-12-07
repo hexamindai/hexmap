@@ -95,3 +95,21 @@ describe("chat IPC validation", () => {
     expect(parseChatAnswer({ kind: "rm" })).toBeNull()
   })
 })
+
+describe("upsertItems: a long session", () => {
+  it("keeps the newest CHAT_MAX_ITEMS", async () => {
+    const { upsertItems, CHAT_MAX_ITEMS } = await import("./chat-session")
+    const many = Array.from({ length: CHAT_MAX_ITEMS }, (_, i) => ({
+      id: `i${i}`,
+      kind: "assistant" as const,
+      text: "x",
+      seq: i,
+    }))
+    const out = upsertItems(many, [
+      { id: "new", kind: "assistant", text: "y", seq: CHAT_MAX_ITEMS },
+    ])
+    expect(out).toHaveLength(CHAT_MAX_ITEMS)
+    expect(out[0]!.id).toBe("i1")
+    expect(out[out.length - 1]!.id).toBe("new")
+  })
+})

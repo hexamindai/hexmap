@@ -4,7 +4,7 @@
 
 import type { AgentGraph, AgentKind, AgentNode } from "./agent-graph"
 import type { PastSession } from "./past-sessions"
-import { allSessionIds } from "./pane-tree"
+import { allEntryIds } from "./pane-tree"
 import type { Tab } from "../types"
 
 /** A session in an open pane: the board's root for it, and its past-sessions entry if listed. */
@@ -47,7 +47,8 @@ export function activeGroups(o: {
   shows: (agent: AgentKind, cwd?: string) => boolean
 }): { groups: ActiveGroup[]; keys: ReadonlySet<string> } {
   const tabOf = new Map<string, string>()
-  for (const t of o.tabs) for (const id of allSessionIds(t.root)) tabOf.set(id, t.id)
+  // (every entry: a headless chat runs its session in a chat entry, not a terminal)
+  for (const t of o.tabs) for (const id of allEntryIds(t.root)) tabOf.set(id, t.id)
 
   const rows: ActiveRow[] = []
   const elsewhere: ActiveRow[] = []

@@ -78,6 +78,9 @@ export function applyChatUpdate(state: ChatState, u: ChatUpdate): ChatState {
   return next
 }
 
+/** The most items a chat keeps (the transcript readers' MAX_ITEMS). */
+export const CHAT_MAX_ITEMS = 2000
+
 /** Items with `changed` upserted by id (an update keeps its place; a new one goes by seq). */
 export function upsertItems(items: ChatItem[], changed: ChatItem[]): ChatItem[] {
   const out = items.slice()
@@ -93,8 +96,12 @@ export function upsertItems(items: ChatItem[], changed: ChatItem[]): ChatItem[] 
   // (a late item with an earlier seq goes where it belongs: stable by seq, unseq'd ones last)
   const seqOf = (it: ChatItem) => it.seq ?? Number.MAX_SAFE_INTEGER
   for (let i = 1; i < out.length; i++)
-    if (seqOf(out[i - 1]!) > seqOf(out[i]!)) return out.sort((a, b) => seqOf(a) - seqOf(b))
-  return out
+    if (seqOf(out[i - 1]!) > seqOf(out[i]!)) {
+      out.sort((a, b) => seqOf(a) - seqOf(b))
+      break
+    }
+  // (the newest only, as the transcript readers keep: a long session never grows without end)
+  return out.length > CHAT_MAX_ITEMS ? out.slice(-CHAT_MAX_ITEMS) : out
 }
 
 /** Merge queued updates for one chat into one (sent per tick). */

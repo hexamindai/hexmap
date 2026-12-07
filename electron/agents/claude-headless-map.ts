@@ -192,7 +192,12 @@ export class ClaudeStream {
 
   private result(m: Rec): StreamOut {
     const text = str(m.result)
-    this.queued = Math.max(0, this.queued - 1)
+    // (the result says how many sends still wait: queued ones can fold into fewer turns, so a
+    // count of our own would wait for a result that never comes)
+    this.queued =
+      typeof m.queued_turn_count === "number"
+        ? Math.max(0, m.queued_turn_count)
+        : Math.max(0, this.queued - 1)
     const out: StreamOut = {
       // (a message sent during this turn starts the next one: still working)
       phase: this.queued ? "working" : "idle",

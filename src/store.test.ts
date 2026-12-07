@@ -7,6 +7,7 @@ import { resetStore, testHost, testShell as shell } from "./test/helpers"
 import { hostShellOption } from "./lib/ssh-hosts-ui"
 import { RIGHT_PANEL_MIN, RIGHT_PANEL_MAX } from "./lib/right-panel"
 import type { ShellOption } from "./types"
+import type { AgentEvent } from "./lib/agent-graph"
 
 const st = () => useStore.getState()
 
@@ -2137,5 +2138,52 @@ describe("store — one machine per tab", () => {
     st().moveTerminal(local, { kind: "join", tabId: peerTab })
     expect(allEntryIds(activeTab().root)).toHaveLength(1)
     expect(st().tabs).toHaveLength(2)
+  })
+})
+
+describe("closing a headless chat at work", () => {
+  const chatAt = (status: "working" | "waiting" | "idle") => {
+    const id = useStore
+      .getState()
+      .newChatTab({ kind: "chat", agent: "claude", cwd: "/w/shop", title: "Fix it" })!
+    const events: AgentEvent[] = [
+      { agent: "claude", event: "SessionStart", sessionId: "s1", paneId: id },
+    ]
+    if (status !== "idle")
+      events.push({ agent: "claude", event: "UserPromptSubmit", sessionId: "s1", paneId: id })
+    if (status === "waiting")
+      events.push({
+        agent: "claude",
+        event: "PermissionRequest",
+        sessionId: "s1",
+        paneId: id,
+        toolName: "Bash",
+        toolKey: "t1",
+      })
+    useStore.getState().applyAgentEvents(events)
+    return { id, tabId: useStore.getState().activeTabId! }
+  }
+
+  it("its tab asks first while it works or waits; an idle chat closes at once", () => {
+    const { tabId } = chatAt("working")
+    useStore.getState().requestCloseTab(tabId)
+    expect(useStore.getState().closeConfirm).toMatchObject({ kind: "tab", agents: ["claude"] })
+    useStore.getState().cancelClose()
+    const idle = chatAt("idle")
+    useStore.getState().requestCloseTab(idle.tabId)
+    expect(useStore.getState().closeConfirm).toBeNull()
+    expect(useStore.getState().tabs.some((t) => t.id === idle.tabId)).toBe(false)
+  })
+
+  it("its own close (the entry) asks too, and the confirm holds", () => {
+    const { id, tabId } = chatAt("waiting")
+    useStore.getState().requestCloseEntry(tabId, id)
+    expect(useStore.getState().closeConfirm).toMatchObject({
+      kind: "terminal",
+      sessionId: id,
+      title: "Fix it",
+    })
+    useStore.getState().confirmClose()
+    expect(useStore.getState().tabs.some((t) => t.id === tabId)).toBe(false)
   })
 })

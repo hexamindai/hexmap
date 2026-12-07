@@ -135,6 +135,7 @@ const hexmapStub = {
   chatRead: vi.fn(async () => null),
   chatRelease: vi.fn(),
   chatOpen: vi.fn(async () => null),
+  chatLive: vi.fn(async () => []),
   chatSend: vi.fn(async () => true),
   chatInterrupt: vi.fn(),
   chatAnswer: vi.fn(),

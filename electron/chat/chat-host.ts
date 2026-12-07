@@ -81,6 +81,11 @@ export class ChatHosts {
     return n
   }
 
+  /** The chats with a live agent, by id (a reloaded renderer attaches to them all). */
+  liveIds(): string[] {
+    return [...this.hosts].flatMap(([id, h]) => (h.ended ? [] : [id]))
+  }
+
   /** Open chat `o.id`: its host's state (a live one is attached to as it is). */
   async open(o: ChatOpenOpts): Promise<ChatState> {
     const cur = this.hosts.get(o.id)
@@ -135,7 +140,7 @@ export class ChatHosts {
         hooks,
       )
     } catch (err) {
-      hooks.ended({ event: "SessionEnd", sessionId, paneId: o.id }, String(err))
+      hooks.ended({ agent: o.agent, event: "SessionEnd", sessionId, paneId: o.id }, String(err))
     }
     return host.state
   }

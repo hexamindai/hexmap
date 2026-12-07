@@ -81,6 +81,24 @@ describe("AgentsList", () => {
     expect(ipc.resumeOne).not.toHaveBeenCalled()
   })
 
+  it("a session a headless chat runs: open there (a click goes to the chat, never resumes it)", async () => {
+    const chat = useStore
+      .getState()
+      .newChatTab({ kind: "chat", agent: "codex", cwd: "/w/other", title: "fix" })
+    useStore.setState((s) => ({
+      agents: reduceAgentEvents(
+        [{ agent: "codex", event: "SessionStart", sessionId: PAST, paneId: chat, cwd: "/w/other" }],
+        s.agents,
+      ),
+    }))
+    const focus = vi.fn()
+    useStore.setState({ focusSession: focus })
+    render(<AgentsList />)
+    fireEvent.click(await screen.findByText("fix the quit drain"))
+    expect(focus).toHaveBeenCalledWith(chat)
+    expect(ipc.resumeOne).not.toHaveBeenCalled()
+  })
+
   it("another session: asks main for its plan and resumes it in a split", async () => {
     const plan: ResumePlan = {
       status: "resume",

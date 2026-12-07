@@ -53,8 +53,8 @@ export function sessionProjectRoot(
   return s.cwd || home
 }
 
-/** The project a headless chat session belongs to: the one it was started in, else its folder
- *  (a worktree hexmap made maps back to its project). */
+// (a worktree hexmap made maps back to its project)
+/** A chat's project: the one it started in, else its worktree's project, else its folder. */
 export function chatProjectRoot(
   entry: Pick<ChatEntry, "cwd" | "project">,
   worktrees: Record<string, string>,

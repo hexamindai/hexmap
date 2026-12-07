@@ -151,6 +151,24 @@ describe("ClaudeStream", () => {
     expect(second.events!.map((e) => e.event)).toEqual(["Stop"])
   })
 
+  it("two sends folded into one turn: idle on its result (the result's own count)", () => {
+    const s = new ClaudeStream(PANE, SID)
+    s.sent("one", "m1")
+    s.sent("two", "m2")
+    const only = s.take({ type: "result", subtype: "success", result: "a", queued_turn_count: 0 })
+    expect(only.phase).toBe("idle")
+    expect(only.events!.map((e) => e.event)).toEqual(["Stop"])
+  })
+
+  it("the result says one more send waits: still working", () => {
+    const s = new ClaudeStream(PANE, SID)
+    s.sent("one", "m1")
+    s.sent("two", "m2")
+    expect(s.take({ type: "result", subtype: "success", queued_turn_count: 1 }).phase).toBe(
+      "working",
+    )
+  })
+
   it("an auth error on the reply is said plainly", () => {
     const s = new ClaudeStream(PANE, SID)
     const out = s.take({
