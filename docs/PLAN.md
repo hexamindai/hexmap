@@ -32,10 +32,10 @@ What minmux doesn't have, and the prototype must add:
 5. **A background service.** In minmux everything lives in the Electron main process, so the
    app has to be running.
 
-How the fork is made: import minmux's history into this repo (`git remote add upstream`, then
-merge with `--allow-unrelated-histories`), so fixes can be cherry-picked from minmux while the
-two still look alike. We stop syncing once the restructure (step 4) has changed the shared files
-too much, and we write down the commit where that happened.
+How the fork is made: the first commit is a copy of minmux's `main` at `bf5db37` (v0.1.76 plus
+the README update), without minmux's history. A fix in minmux that hexmap also needs is ported
+by hand (`git diff` in minmux, `git apply` here) while the files still look alike; after the
+rewire (step 4) that stops being worth it.
 
 ## How each step is described
 
@@ -80,7 +80,7 @@ touching the other's state.
 | --- | --- | --- |
 | A missed rename makes hexmap and minmux share a hook, a drop dir or a ledger: events land in the wrong app, resumes go wrong, the user's minmux breaks | M / H | grep gate in CI for `MINMUX_` and `minmux` in env, paths and hook strings; a real-app test with both apps running and an agent in each |
 | Codex re-asks `/hooks` approval for the renamed hooks | H / L | expected; say so in the connect flow |
-| Upstream merges get painful after the reskin | H / M | sync only until step 4, record the cut-off commit |
+| minmux fixes after `bf5db37` are missed | M / L | check minmux's changelog before each hexmap PR; port by hand while files still match |
 | License and attribution | L / M | keep minmux's MIT notice and copyright in LICENSE |
 
 **Done when**: hexmap and minmux run side by side, each with a Claude session, and each sees
@@ -384,7 +384,7 @@ rewire. The policy layer comes after, and sessions started outside hexmap last.
 
 | Order | Pull request | Steps | Notes |
 | --- | --- | --- | --- |
-| base | minmux history imported onto `main` (no PR) | fork | an upstream remote; nothing to review, it's minmux as is |
+| base | first commit: minmux `main` at `bf5db37`, no history (no PR) | fork | nothing to review, it's minmux as is |
 | 1 | **Workspace reskin** | 0 rename, 2 reskin, 3 map, 6 new session, 5 chat view | one commit per step; 5 last since it's the most new UI (minmux's chat lives in the phone's worker); split it off if it grows |
 | 2 | **Projects replace groups** | 4 | the rewire; checkpoint with the user on look and feel |
 | 3 | **Policy layer** | 1 spikes, 7 Allow and Block | spikes first in the branch, their numbers in the PR body; they decide the hook client |

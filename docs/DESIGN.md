@@ -234,7 +234,7 @@ avatar, action summary, outcome, decided by (rule name, you, or "timed out → a
   `lib/fleet-places`, `lib/pr-stacks`, and for the workspace `terminal-manager` (xterm
   attach/park), `shell-integration` (cwd via OSC 7), the chat readers, `answers.ts`,
   `agent-sessions` (resume ledger) and `pending-spawns`. The prototype starts as a fork of
-  minmux with its history (upstream remote), so these come with it.
+  minmux (first commit: minmux `main` at `bf5db37`), so these come with it.
 
 ### Observe hooks
 
