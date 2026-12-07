@@ -185,7 +185,7 @@ tab is the first tab.
 - **Round 12** (2 severe, 1 important-not-severe, 3 nits). Design check with the user: the
   severe findings since round 8 all sit in one mechanism, typing into an agent's TUI. Decision:
   keep the composer for PR 1 with these fixes, accept that it isn't perfect, and track the real
-  fix in a GitHub issue (a session's mode is chosen when it's created: a chat session runs the
+  fix in a GitHub issue (#1: a session's mode is chosen when it's created: a chat session runs the
   agent headless through its structured interface; a terminal session runs the TUI, its chat a
   read-only view). Review rounds from here: rare, heuristic cases of the typing path go to that
   issue; severe findings elsewhere are still fixed.

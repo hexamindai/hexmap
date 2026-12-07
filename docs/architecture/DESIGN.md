@@ -318,9 +318,10 @@ Step by step, with risks and prototype-vs-final distance per step: [PLAN.md](../
    yes, since the agent can then try another way.
 4. Do we show sessions that started before hexmap connected (from transcripts on disk)?
 5. Presets: what exactly goes in Balanced.
-6. Chat view source: the agent's TUI in a PTY with the chat read from its transcript
-   (one session, two views; recommended, and what minmux's remote control already does), or
-   each agent's headless mode (Claude Agent SDK / `claude -p --output-format stream-json`,
-   `codex exec --json`, `opencode serve`), which gives a cleaner chat but no TUI to switch to.
+6. Chat view source: decided after PR 1's reviews (issue #1). A session's mode is chosen when
+   it's created: a chat session runs the agent headless through its structured interface (Agent
+   SDK / stream-json, `codex app-server`, `opencode serve`); a terminal session runs its TUI, with
+   a read-only chat from its transcript. PR 1 ships the interim: a composer that types into the
+   TUI, guarded by the screen and the hooks.
 7. Order: workspace first (M2) then the gate (M3), as planned, or the gate right after the
    reskin? The plan allows either.
