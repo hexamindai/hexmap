@@ -45,8 +45,8 @@ export function keyPan(
   }
 }
 
-// `top`: where the visible part starts (below the dock of other repos when it's shown); a root
-// counts with its label (240px wide, about 60px below the circle), as `bounds` does.
+// `top`: where the visible part starts (below the dock of other repos when it's shown). A
+// project's hexagon carries its text inside, as `bounds` counts it.
 /** Whether a card shows whole in the view. */
 export function cardInView(
   n: FleetNode,
@@ -55,13 +55,12 @@ export function cardInView(
   margin = 24,
 ): boolean {
   const { x, y } = toScreen(n, cam, view.w, view.h)
-  const half = n.kind === "root" ? Math.max(n.w, 240) / 2 : n.w / 2
-  const below = n.kind === "root" ? 60 : 0
+  const half = n.w / 2
   return (
     x - half >= margin &&
     x + half <= view.w - margin &&
     y - n.h / 2 >= view.top + margin &&
-    y + n.h / 2 + below <= view.h - margin
+    y + n.h / 2 <= view.h - margin
   )
 }
 

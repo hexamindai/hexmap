@@ -79,6 +79,23 @@ describe("NewSessionDialog", () => {
     expect(st().tabs).toHaveLength(tabs)
   })
 
+  it("closed while starting: nothing starts", async () => {
+    let finish!: (v: { ok: true; path: string; branch: string }) => void
+    vi.mocked(ipc.worktreeAdd).mockReturnValueOnce(new Promise((r) => (finish = r)))
+    openNewSession()
+    const { unmount } = render(<NewSessionDialog />)
+    await screen.findByRole("dialog")
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start session/ })).toBeEnabled())
+    const tabs = st().tabs.length
+    fireEvent.click(screen.getByRole("button", { name: /Start session/ }))
+    await waitFor(() => expect(ipc.worktreeAdd).toHaveBeenCalled())
+    unmount() // Escape / Cancel
+    finish({ ok: true, path: "/w/x", branch: "x" })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(st().tabs).toHaveLength(tabs)
+    expect(TerminalManager.launchOnStart).not.toHaveBeenCalled()
+  })
+
   it("a plain terminal: no agent typed, no first message asked", async () => {
     openNewSession()
     render(<NewSessionDialog />)

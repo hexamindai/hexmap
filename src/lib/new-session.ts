@@ -11,15 +11,24 @@ export function knownProjects(
   paneGit: Record<string, Pick<PaneGitInfo, "root">>,
   focused?: string,
   local: (id: string) => boolean = () => true,
+  worktrees: Record<string, string> = {}, // a worktree hexmap made → its project
 ): string[] {
-  const roots = [
-    ...new Set(Object.entries(paneGit).flatMap(([id, g]) => (g.root && local(id) ? [g.root] : []))),
-  ]
+  // A session's own worktree is its project's (known: mapped; from an earlier run: left out).
+  const project = (root: string) => worktrees[root] ?? (isHexmapWorktree(root) ? null : root)
+  const rootOf = (id: string) => {
+    const r = paneGit[id]?.root
+    return r && local(id) ? project(r) : null
+  }
+  const roots = [...new Set(Object.keys(paneGit).flatMap((id) => rootOf(id) ?? []))]
   const name = (p: string) => p.split(/[\\/]/).pop()!.toLowerCase()
   roots.sort((a, b) => name(a).localeCompare(name(b)))
-  const first = focused && local(focused) && paneGit[focused]?.root
+  const first = focused && rootOf(focused)
   return first ? [first, ...roots.filter((r) => r !== first)] : roots
 }
+
+/** A folder in hexmap's worktrees dir (`…/worktrees/<repo>-<hash6>/<branch>`, electron/worktree). */
+export const isHexmapWorktree = (p: string) =>
+  /[\\/]hexmap[^\\/]*[\\/]worktrees[\\/][^\\/]+-[0-9a-f]{6}[\\/][^\\/]+[\\/]?$/.test(p)
 
 /** A branch name from a session's first words: `hexmap/<slug>`, or `hexmap/session-<n>`. */
 export function branchFromText(text: string, fallback: number): string {

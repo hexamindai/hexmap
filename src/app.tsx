@@ -16,6 +16,7 @@ import { FleetView } from "./components/fleet-view"
 import { FilePreview } from "./components/file-preview"
 import { CloseConfirmDialog } from "./components/close-confirm-dialog"
 import { NewSessionDialog } from "./components/new-session-dialog"
+import { useNewSession } from "./lib/new-session-store"
 import { ApprovalDialog } from "./components/approval-dialog"
 import { RightPanelResizer } from "./components/right-panel-resizer"
 import { useActiveWorkCwd, getActiveWsl } from "./lib/use-active-cwd"
@@ -742,8 +743,8 @@ function App() {
       // A key the file editor used (its find, its keymap) isn't the app's too.
       if (e.defaultPrevented && (e.target as HTMLElement | null)?.closest?.(".cm-editor")) return
       const k = e.key.toLowerCase()
-      // The close confirm is modal: no palette / find / new terminal behind it.
-      if (useStore.getState().closeConfirm) return
+      // The close confirm and New session are modal: no palette / find / new terminal behind.
+      if (useStore.getState().closeConfirm || useNewSession.getState().open) return
       if (appShortcut(e, { isMac }) === "new-surface") {
         e.preventDefault()
         if (e.repeat) return // holding the chord must not spawn a shell per key-repeat

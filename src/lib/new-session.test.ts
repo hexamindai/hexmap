@@ -7,6 +7,13 @@ describe("knownProjects", () => {
     expect(knownProjects(git)).toEqual(["/w/alpha", "/w/zeta"])
     expect(knownProjects(git, "c")).toEqual(["/w/zeta", "/w/alpha"])
   })
+  it("a session's worktree counts as its project, never as a project of its own", () => {
+    const wt = "/u/.config/hexmap/worktrees/shop-1a2b3c/hexmap-fix"
+    const old = "/u/.config/hexmap-dev/worktrees/shop-1a2b3c/hexmap-older"
+    const git = { a: { root: "/w/shop" }, b: { root: wt }, c: { root: old } }
+    expect(knownProjects(git, "b", undefined, { [wt]: "/w/shop" })).toEqual(["/w/shop"])
+    expect(knownProjects(git, "c")).toEqual(["/w/shop"]) // from an earlier run: left out
+  })
   it("leaves out terminals on other filesystems (ssh, WSL)", () => {
     const git = { a: { root: "/w/zeta" }, w: { root: "/home/u/linux" } }
     expect(knownProjects(git, "w", (id) => id !== "w")).toEqual(["/w/zeta"])

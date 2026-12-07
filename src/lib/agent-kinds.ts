@@ -124,3 +124,7 @@ const TOOL_KINDS: Record<string, ToolKind> = {
 }
 
 export const toolKind = (name: string): ToolKind => TOOL_KINDS[name] ?? "other"
+
+/** The agent a new session starts with: the first in AGENT_KINDS that's installed here. */
+export const defaultAgent = (installed: { kind: AgentKind }[]): AgentKind | undefined =>
+  (Object.keys(AGENT_KINDS) as AgentKind[]).find((k) => installed.some((a) => a.kind === k))

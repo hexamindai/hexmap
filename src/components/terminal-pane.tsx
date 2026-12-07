@@ -49,7 +49,7 @@ import { agentIcon } from "./agent-icon"
 import { FolderView } from "./folder-view"
 import { FileView } from "./file-view"
 import { ContextMenu } from "./context-menu"
-import { focusEntry } from "./refocus-terminal"
+import { focusEntry, isFocusedEntry } from "./refocus-terminal"
 import { UnsavedMark } from "./unsaved-mark"
 import { isTerminalEntry } from "../lib/entries"
 import { folderChoices, type FolderChoice } from "../lib/folder-entries"
@@ -108,6 +108,17 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   // An agent in the shown terminal: it reads as a chat unless switched to its terminal.
   const activeAgent = (agentFlags[pane.entryIds.indexOf(activeId)] || "") as AgentKind | ""
   const shownView = useSessionView((v) => viewOf(v.views, activeId, !!activeAgent))
+  // The pane owns the keyboard across Chat ⇄ Terminal: whichever way the view changed (the
+  // header's switch, "Answer in the terminal", the composer's chip), the shown one gets it,
+  // when this pane has the focus. (TerminalManager.focus picks the composer while it's a chat.)
+  const lastView = useRef(shownView)
+  useEffect(() => {
+    if (lastView.current === shownView) return
+    lastView.current = shownView
+    if (!isFocusedEntry(tabId, activeId)) return
+    const id = activeId
+    requestAnimationFrame(() => TerminalManager.focus(id))
+  }, [shownView, activeId, tabId])
   const drivenBy = useDriven((s) => (session ? s.by[session.id] : undefined))
   const focused = useStore(
     (s) =>
@@ -571,8 +582,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                 onMouseDown={(e) => {
                   e.stopPropagation()
                   e.preventDefault()
-                  setSessionView(activeId, v)
-                  if (v === "terminal") requestAnimationFrame(() => TerminalManager.focus(activeId))
+                  setSessionView(activeId, v) // (the pane hands the keyboard over, below)
                 }}
               >
                 {v === "chat" ? <ChatText size={13} /> : <TerminalWindow size={13} />}

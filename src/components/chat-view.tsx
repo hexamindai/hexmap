@@ -278,18 +278,29 @@ function verb(name: string): string {
   return VERB[toolKind(name)] ?? name
 }
 
+/** A link that shows its own address (a bare URL the reply wrote out): nothing hidden. */
+const shownAs = (text: string, href: string) => {
+  const t = text.trim().replace(/\/$/, "")
+  const h = href.trim().replace(/\/$/, "")
+  return t === h || `mailto:${t}` === h
+}
+
 function Markdown({ text }: { text: string }) {
   const html = useMemo(() => chatMarkdown(text), [text])
   return (
     <div
       className="chat-assistant md"
       dangerouslySetInnerHTML={{ __html: html }}
-      // A link opens in the system's browser (the window never opens one itself).
+      // A link opens in the system's browser (the window never opens one itself). One whose
+      // text isn't its address asks first, naming it, as the terminal's hyperlinks do: an
+      // agent's reply can carry a link written by a page it read.
       onClick={(e) => {
         const a = (e.target as HTMLElement).closest?.("a[href]")
         if (!a) return
         e.preventDefault()
-        ipc.openExternal(a.getAttribute("href")!)
+        const href = a.getAttribute("href")!
+        if (shownAs(a.textContent ?? "", href)) ipc.openExternal(href)
+        else ipc.openExternalConfirm(href)
       }}
     />
   )

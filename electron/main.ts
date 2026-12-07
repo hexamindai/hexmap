@@ -473,6 +473,12 @@ function askRenderer(what: "paste" | "screen", pane: string): Promise<unknown> {
     w.webContents.send("remote:ask", id, what, pane)
   })
 }
+// Panes whose chat the history worker has read: only those are released (never starts it).
+const chatPanes = new Set<string>()
+const releaseChat = (pane: string) => {
+  if (!chatPanes.delete(pane)) return
+  historyWorker.chat(pane, null).catch(() => {})
+}
 const askPasteMode = async (pane: string) => {
   const v = await askRenderer("paste", pane)
   return typeof v === "boolean" ? v : undefined
@@ -1417,6 +1423,7 @@ function registerIpc() {
   ipcMain.handle("pty:live-ids", async () => [...sessions.keys(), ...(remoteMachines?.ids() ?? [])])
   ipcMain.on("pty:kill", (_e, id: string) => {
     untrackMeta(id, false) // the pane is gone — nothing left to accent
+    releaseChat(id) // its chat's reader too, if it ever showed one
     sessionLedger().drop(id) // closed on purpose — don't resume its Claude session
     remoteControl?.paneGone(id)
     if (sessions.get(id)?.tapped) remoteControl?.tapReset(id) // a watching device hears it's gone
@@ -1778,6 +1785,7 @@ function registerIpc() {
   // the view is on screen, polled by it; nothing on the terminal path).
   ipcMain.handle("chat:read", async (_e, pane: unknown) => {
     if (typeof pane !== "string") return null
+    chatPanes.add(pane)
     const e = sessionLedger().get(pane)
     const lead =
       e && !e.carried
@@ -1794,7 +1802,7 @@ function registerIpc() {
   })
   // A chat view closed: the worker lets go of that pane's reader (its log, OpenCode's database).
   ipcMain.on("chat:release", (_e, pane: unknown) => {
-    if (typeof pane === "string") historyWorker.chat(pane, null).catch(() => {})
+    if (typeof pane === "string") releaseChat(pane)
   })
   // A new session's own copy of its project (the New session dialog; local repos only).
   ipcMain.handle("git:worktree-add", async (_e, root: unknown, branch: unknown, unique: unknown) =>

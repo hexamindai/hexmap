@@ -138,7 +138,11 @@ export class SessionsOps {
     { key: string; reader: ChatReader; reading: Promise<void> | null }
   >()
 
+  // Releases per pane: a read that began before one doesn't keep the reader it then made.
+  private released = new Map<string, number>()
+
   private async chat(pane: string, lead: ChatLead | null): Promise<ChatTail | null> {
+    const gen = this.released.get(pane) ?? 0
     const key = lead ? `${lead.agent}:${lead.sessionId}:${lead.files.join("|")}` : ""
     let c = this.chats.get(pane)
     if (c && c.key !== key) {
@@ -146,19 +150,24 @@ export class SessionsOps {
       this.chats.delete(pane)
       c = undefined
     }
-    if (!lead) return null
+    if (!lead) {
+      this.released.set(pane, gen + 1)
+      return null
+    }
     if (c) {
       this.chats.delete(pane) // (re-inserted below: the Map's order is least recently read first)
       this.chats.set(pane, c)
     } else {
       // (loaded on first use: the readers pull in node:sqlite, only ever in this worker)
       const { chatReaderFor } = await import("./agents/chat")
+      // released while loading: no reader for a chat that's gone
+      if ((this.released.get(pane) ?? 0) !== gen) return null
       const reader = chatReaderFor(lead)
       if (!reader) return null
       c = { key, reader, reading: null }
       this.chats.set(pane, c)
-      // Readers kept for at most a few panes (a closed pane's is dropped by main; this caps
-      // the rest): the least recently read one goes.
+      // Readers kept for at most a few panes (a closed chat's, or a closed pane's, is released
+      // by main; this caps the rest): the least recently read one goes.
       while (this.chats.size > CHATS_KEPT) {
         const [old, o] = this.chats.entries().next().value!
         o.reader.close()

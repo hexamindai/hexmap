@@ -6,7 +6,7 @@ import { focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { resolveDefaultShell } from "../lib/shells"
 import { wslContext } from "../lib/wsl"
-import { AGENT_KINDS, type InstalledAgent } from "../lib/agent-kinds"
+import { AGENT_KINDS, defaultAgent, type InstalledAgent } from "../lib/agent-kinds"
 import type { AgentKind } from "../lib/agent-graph"
 import {
   absoluteFolder,
@@ -16,12 +16,12 @@ import {
   takesPrompt,
 } from "../lib/new-session"
 import { TerminalManager } from "../terminal/terminal-manager"
-import { closeNewSession, useNewSession } from "../lib/new-session-store"
+import { closeNewSession, rememberWorktree, useNewSession } from "../lib/new-session-store"
 import { setSessionView, type SessionView } from "../lib/session-view-store"
 import { agentIcon } from "./agent-icon"
 import { TerminalWindow, X } from "./icons"
 
-const close = closeNewSession
+const close = () => closeNewSession()
 
 type Start = AgentKind | "terminal"
 const ORDER = Object.keys(AGENT_KINDS) as AgentKind[]
@@ -38,19 +38,33 @@ function Dialog({ asked }: { asked?: string }) {
   const focused = useStore((s) => focusedTerminal(s))
   const tabCount = useStore((s) => s.tabs.length) // (a branch name's fallback number)
   const sessions = useStore((s) => s.sessions)
+  const worktrees = useNewSession((s) => s.worktrees)
   const home = useStore((s) => s.home)
   // (local terminals only: an ssh or WSL pane's paths mean nothing to this computer's git)
   const projects = useMemo(
     () =>
-      knownProjects(paneGit, focused, (id) => {
-        const t = sessions[id]
-        return !!t && !t.remote && !wslContext(t.command, t.args ?? [])
-      }),
-    [paneGit, focused, sessions],
+      knownProjects(
+        paneGit,
+        focused,
+        (id) => {
+          const t = sessions[id]
+          return !!t && !t.remote && !wslContext(t.command, t.args ?? [])
+        },
+        worktrees,
+      ),
+    [paneGit, focused, sessions, worktrees],
   )
   const [project, setProject] = useState(asked ?? projects[0] ?? "")
   const [installed, setInstalled] = useState<InstalledAgent[] | null>(null)
-  const [start, setStart] = useState<Start>("claude")
+  const [start, setStart] = useState<Start>(ORDER[0]!)
+  // Closed (Escape, Cancel, the scrim) while starting: the start stops at its next step.
+  const cancelled = useRef(false)
+  useEffect(
+    () => () => {
+      cancelled.current = true
+    },
+    [],
+  )
   const [where, setWhere] = useState<"worktree" | "folder">("worktree")
   const [view, setView] = useState<SessionView>("chat")
   const [message, setMessage] = useState("")
@@ -67,7 +81,7 @@ function Dialog({ asked }: { asked?: string }) {
       .then((a) => {
         if (!live) return
         setInstalled(a)
-        if (!a.some((x) => x.kind === "claude")) setStart(a[0]?.kind ?? "terminal")
+        setStart(defaultAgent(a) ?? "terminal")
       })
       .catch(() => live && setInstalled([]))
     first.current?.focus()
@@ -87,7 +101,11 @@ function Dialog({ asked }: { asked?: string }) {
   const go = async () => {
     const shell = resolveDefaultShell(shells, shellPref)
     // (not before the agents are known: an agent picked but not yet found would open a bare shell)
-    if (!shell || !project.trim() || busy || installed === null) return
+    if (!project.trim() || busy || installed === null) return
+    if (!shell) {
+      setError("No shell found on this computer yet: try again in a moment.")
+      return
+    }
     if (start !== "terminal" && !agent) {
       setError(`${AGENT_KINDS[start].label} isn't installed on this computer.`)
       return
@@ -97,19 +115,23 @@ function Dialog({ asked }: { asked?: string }) {
     // (a typed folder: absolute, `~` and relative ones against home, and a folder, not a file —
     // the spawn would otherwise fall back to home without a word)
     let cwd = isRepo ? project.trim() : absoluteFolder(project.trim(), home)
-    if (!isRepo && !(await ipc.pathIsDir(cwd).catch(() => false))) {
+    const isDir = isRepo || (await ipc.pathIsDir(cwd).catch(() => false))
+    if (cancelled.current) return
+    if (!isDir) {
       setBusy(false)
       setError(`There's no folder at ${cwd}.`)
       return
     }
     if (worktree) {
       const r = await ipc.worktreeAdd(cwd, shownBranch, !branchEdited)
+      if (cancelled.current) return // (a worktree made meanwhile stays: git lists it, nothing runs)
       if (!r.ok) {
         setBusy(false)
         setError(r.error)
         return
       }
       cwd = r.path
+      rememberWorktree(r.path, project.trim())
     }
     useStore.getState().newTab(shell, cwd)
     const { tabs, activeTabId } = useStore.getState()
@@ -323,7 +345,12 @@ function Dialog({ asked }: { asked?: string }) {
           <button
             type="submit"
             className="btn primary"
-            disabled={busy || !project.trim() || installed === null}
+            disabled={
+              busy ||
+              !project.trim() ||
+              installed === null ||
+              !resolveDefaultShell(shells, shellPref)
+            }
           >
             {busy ? "Starting…" : "Start session"} <span className="ns-kbd">⌘↵</span>
           </button>

@@ -60,6 +60,16 @@ tab is the first tab.
   - Found while checking: a second `fs:is-dir` handler stopped the app from starting. A test
     now reads main's source and fails on any channel registered twice.
 
+- **Round 3** (4 important, 5 nits): fixed all. Third round with important findings: design
+  check with the user, no redesign (a big PR; the findings shrink round to round). One root fix:
+  the pane owns the keyboard across Chat ⇄ Terminal (any switch hands it to the shown view).
+  - Disguised links in a reply (text ≠ address) ask first, as the terminal's hyperlinks do.
+  - Cancelling New session mid-start stops it; worktrees hexmap made count as their project,
+    never as new ones; Start says when no shell is found; the default agent comes from
+    agent-kinds; ⌘T / ⌘K / ⌘F wait while the dialog is open.
+  - A chat reader released while loading isn't kept; a closed pane releases its reader.
+  - The Map's fit-to-view no longer leaves room for labels the tiles don't have.
+
 ## Risks seen while building
 
 - **Transcript formats** change between agent versions: the readers parse best-effort (minmux

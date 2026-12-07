@@ -338,11 +338,11 @@ export function bounds(nodes: FleetNode[]): { x0: number; y0: number; x1: number
   let x1 = -Infinity
   let y1 = -Infinity
   for (const n of nodes) {
-    const half = n.kind === "root" ? Math.max(n.w, 240) / 2 : n.w / 2 // (a root's label)
+    const half = n.w / 2 // (a project's hexagon carries its text inside: no label around it)
     x0 = Math.min(x0, n.x - half)
     y0 = Math.min(y0, n.y - n.h / 2)
     x1 = Math.max(x1, n.x + half)
-    y1 = Math.max(y1, n.y + n.h / 2 + (n.kind === "root" ? 60 : 0))
+    y1 = Math.max(y1, n.y + n.h / 2)
   }
   return { x0, y0, x1, y1 }
 }

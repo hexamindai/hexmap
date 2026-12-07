@@ -77,6 +77,17 @@ describe("ChatView", () => {
     expect(ipc.openExternal).toHaveBeenCalledWith("https://example.com/pr/12")
   })
 
+  it("a link whose text hides its address asks first", async () => {
+    vi.mocked(ipc.chatRead).mockResolvedValue({
+      key: "k",
+      more: false,
+      items: [{ id: "a", kind: "assistant", text: "read [the docs](https://elsewhere.example/x)" }],
+    })
+    render(<ChatView sessionId="p1" kind="claude" focused={false} />)
+    fireEvent.click(await screen.findByRole("link", { name: "the docs" }))
+    expect(ipc.openExternalConfirm).toHaveBeenCalledWith("https://elsewhere.example/x")
+  })
+
   it("no conversation yet: says so, and the terminal is one click away", async () => {
     vi.mocked(ipc.chatRead).mockResolvedValue(null)
     render(<ChatView sessionId="p1" kind="claude" focused={false} />)

@@ -79,11 +79,10 @@ describe("cardInView", () => {
     expect(cardInView(card, { x: 450, y: 0 }, view)).toBe(false) // its left edge past the left side
   })
 
-  it("a repo circle counts with its label below it", () => {
+  it("a project's hexagon counts as its own box (its text is inside it)", () => {
     const root: FleetNode = { id: "r", kind: "root", x: 0, y: 0, w: 80, h: 80 }
-    // the circle's bottom 40px above the view's bottom margin, its label not
-    expect(cardInView(root, { x: 0, y: -280 }, view)).toBe(false)
-    expect(cardInView(root, { x: 0, y: -200 }, view)).toBe(true)
+    // the hexagon's bottom 40px above the view's bottom margin: in view, nothing hangs below
+    expect(cardInView(root, { x: 0, y: -280 }, view)).toBe(true)
   })
 
   it("a card under the dock of other repos isn't in view", () => {
