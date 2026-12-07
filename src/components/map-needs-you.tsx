@@ -10,16 +10,8 @@ import { agoText, waitingTool } from "../lib/fleet-filter"
 import type { FleetAgent, FleetRepo } from "../lib/fleet-model"
 import type { AgentKind } from "../lib/agent-graph"
 import { agentIcon } from "./agent-icon"
-import { focusEntry } from "./refocus-terminal"
+import { openSession } from "./refocus-terminal"
 import { CheckCircle } from "./icons"
-
-/** Leave the Map for a session's pane, the keyboard in it. */
-export function openSession(paneId: string): void {
-  const s = useStore.getState()
-  s.focusSession(paneId)
-  s.showTerminals()
-  requestAnimationFrame(() => focusEntry(paneId))
-}
 
 /** An agent's icon on a round chip (the design's avatar). */
 export function MapAvatar({ kind, size = 24 }: { kind: AgentKind; size?: number }) {

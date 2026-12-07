@@ -19,7 +19,7 @@ import { useSessionView } from "../lib/session-view-store"
 import { RemoteSection } from "./remote-section"
 import { RemoteClients, UpdateBadge } from "./footer-notices"
 import { agentIcon } from "./agent-icon"
-import { focusEntry } from "./refocus-terminal"
+import { focusEntry, openSession } from "./refocus-terminal"
 import type { Tab } from "../types"
 import {
   CaretDown,
@@ -38,14 +38,6 @@ import {
 import brandIcon from "../assets/icon.png"
 
 const ORDER = Object.keys(AGENT_KINDS) as (keyof typeof AGENT_KINDS)[]
-
-/** Show session `id`: its tab, its pane, the keyboard (leaving the Map if it's on screen). */
-function openSession(id: string) {
-  const s = useStore.getState()
-  s.focusSession(id)
-  if (s.activeView) s.showTerminals()
-  requestAnimationFrame(() => focusEntry(id))
-}
 
 export function Sidebar() {
   const sessions = useStore((s) => s.sessions)

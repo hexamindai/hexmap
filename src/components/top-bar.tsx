@@ -218,7 +218,9 @@ export function TopBar() {
 
   return (
     // macOS: room for its own window buttons — none in full screen, where they hide
-    <div className={`topbar${activeView ? " on-view" : ""}`}>
+    // (on the Map the strip hides: its header is the drag area; kept while the sidebar is
+    // folded, as its button is the way back)
+    <div className={`topbar${activeView && !sidebarCollapsed ? " on-view" : ""}`}>
       {sidebarCollapsed && (
         <button
           className="iconbtn"

@@ -53,7 +53,8 @@ import {
 import { type Selection, type NodeInfo, RepoCounts, FleetCard, FleetPanel } from "./fleet-cards"
 import { FleetInventory } from "./fleet-inventory"
 import { useFleetLayout } from "./use-fleet-layout"
-import { NeedsYou, openSession } from "./map-needs-you"
+import { NeedsYou } from "./map-needs-you"
+import { openSession } from "./refocus-terminal"
 import { filterCounts, filterRepos, waitingAgents, type MapFilter } from "../lib/fleet-filter"
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
