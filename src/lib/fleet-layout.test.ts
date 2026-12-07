@@ -79,6 +79,12 @@ describe("rootSize", () => {
   })
 })
 
+describe("honeycombCols", () => {
+  it("keeps the honeycomb about square", () => {
+    expect([1, 2, 3, 4, 5, 9, 10].map(honeycombCols)).toEqual([1, 2, 2, 2, 3, 3, 4])
+  })
+})
+
 describe("overviewLayout", () => {
   it("lays the repos out as a honeycomb centred on the graph; one repo sits at the centre", () => {
     const ns = overviewLayout([repo({ key: "a" }), repo({ key: "b" }), repo({ key: "c" })])

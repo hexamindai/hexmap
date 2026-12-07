@@ -52,8 +52,9 @@ export const rootSize = (repo: FleetRepo) => Math.min(132, 92 + repo.counts.agen
 /** The overview's tiles: hexagons in a honeycomb (hexmap's Map), each with its text inside. */
 export const TILE = { w: 200, h: 230, dx: 216, dy: 190 } as const
 
-/** How many tiles a honeycomb row holds for `n` repos (a little wider than tall). */
-export const honeycombCols = (n: number) => Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.6))))
+/** How many tiles a honeycomb row holds for `n` repos: about square (3 → 2 + 1, 5 → 3 + 2),
+ *  so a few projects fit the map without zooming out. */
+export const honeycombCols = (n: number) => Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n))))
 
 /** Every repo as a tile in a honeycomb centred on the graph, in the model's order: odd rows sit
  *  half a tile to the right, so the hexagons nest. */
