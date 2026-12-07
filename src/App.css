@@ -6362,3 +6362,24 @@ button.chat-tool-line {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* the strip's tabs: the design's session tabs (agent icon, name, status dot) */
+.topbar .tab {
+  height: 30px;
+  padding: 0 10px;
+  gap: 8px;
+  border-radius: 8px;
+}
+.topbar .tab.active {
+  background: var(--panel);
+  border-color: var(--border2);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.topbar .tab-title {
+  font-size: 13px;
+  max-width: 220px;
+}
+.topbar .tab .side-agent {
+  width: 16px;
+  height: 16px;
+}

@@ -1,5 +1,9 @@
 import { openNewSession } from "../lib/new-session-store"
 import { useProjects } from "./use-projects"
+import { useShallow } from "zustand/react/shallow"
+import { paneLeads, type AgentKind } from "../lib/agent-graph"
+import { agentSessionTitle } from "../lib/projects"
+import { useSessionView } from "../lib/session-view-store"
 import { useEffect, useMemo, useState } from "react"
 import { useTabDrag } from "./use-tab-drag"
 import { useTabRename } from "./use-tab-rename"
@@ -126,6 +130,23 @@ export function TopBar() {
       ? tabs.filter((t) => keyOf(t.activeSessionId) === null)
       : tabs.filter((t) => allSessionIds(t.root).some((id) => keyOf(id) === activeKey))
   const projectRoot = focusedId ? rootOf(focusedId) : null
+
+  // Each strip tab's agent and name (flat: a hook event re-renders only when these change)
+  const agentsFlat = useStore(
+    useShallow((s) => {
+      const leads = paneLeads(s.agents)
+      return s.tabs.flatMap((t) => {
+        const n = leads[t.activeSessionId]
+        return n && n.status !== "done" ? [t.activeSessionId, n.agent] : []
+      })
+    }),
+  )
+  const tabAgents: Record<string, string> = {}
+  for (let i = 0; i < agentsFlat.length; i += 2) tabAgents[agentsFlat[i]!] = agentsFlat[i + 1]!
+  const agentMeta = useStore((s) => s.agentMeta)
+  const titles = useSessionView((v) => v.titles)
+  const paneGit = useStore((s) => s.paneGit)
+  const paneBranch = (id: string) => paneGit[id]?.branch
 
   const rename = useTabRename()
   const editingId = rename.editingId
@@ -261,8 +282,24 @@ export function TopBar() {
                 ) : (
                   (() => {
                     const { base, more } = tabTitleParts(tab, sessions, home)
+                    // (an agent's tab: its icon and the session's name, as in the sidebar)
+                    const kind = tabAgents[tab.activeSessionId] as AgentKind | undefined
+                    const Icon = kind ? agentIcon(kind) : null
+                    const label = kind
+                      ? agentSessionTitle({
+                          name: agentMeta[tab.activeSessionId]?.name,
+                          firstMessage: titles[tab.activeSessionId],
+                          branch: paneBranch(tab.activeSessionId),
+                          label: AGENT_KINDS[kind].label,
+                        })
+                      : base
                     return (
                       <>
+                        {Icon && (
+                          <span className={`side-agent ${kind}`}>
+                            <Icon size={11} />
+                          </span>
+                        )}
                         {sessions[tab.activeSessionId]?.peer && (
                           <Desktop
                             size={12}
@@ -270,7 +307,7 @@ export function TopBar() {
                             aria-label={`On ${sessions[tab.activeSessionId]!.peer!.machine}`}
                           />
                         )}
-                        <span className="tab-title">{base}</span>
+                        <span className="tab-title">{label}</span>
                         {more && (
                           <span className="tab-more" title="Panes here run on other places too">
                             {more}

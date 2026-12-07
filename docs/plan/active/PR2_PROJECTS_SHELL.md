@@ -17,9 +17,11 @@ Policies, Activity and the radial project page stay with their own PRs (3 to 5).
 
 ## Scope
 
-1. **Projects** (pure `lib/projects.ts`): a tab's project is its first terminal's git root (a
-   hexmap worktree maps back to its main checkout), else its folder. Derived, not persisted:
-   the workspace file stays readable by older builds.
+1. **Projects** (pure `lib/projects.ts`): a terminal's project is its git root (a hexmap
+   worktree maps back to its main checkout), else its folder. Per terminal, not per tab: four
+   terminals of one tab in three repos are three projects (seen in the first real-app run, where
+   grouping by tab put them all under the first). Derived, not persisted: the workspace file
+   stays readable by older builds.
 2. **Sidebar**: brand row with New session, search (opens the palette), nav (Map), Projects tree
    with each project's sessions across its tabs, Remote kept below, footer with agents
    connected, theme and settings.
@@ -33,8 +35,8 @@ Policies, Activity and the radial project page stay with their own PRs (3 to 5).
 
 ## Shortcuts
 
-- Project derived each render from the tab's first terminal; final: stored records (PROTOTYPE
-  step 4, Final).
+- Projects derived on each render from each terminal's folder; final: stored records
+  (PROTOTYPE step 4, Final).
 - Nav shows Map only until Approvals, Policies and Activity exist.
 
 ## Review rounds
