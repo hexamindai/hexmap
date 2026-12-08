@@ -1,10 +1,32 @@
 import { defineConfig, externalizeDepsPlugin } from "electron-vite"
 import react from "@vitejs/plugin-react"
+import { build as esbuild } from "esbuild"
 import { cspPlugin } from "./electron/csp"
+
+// The terminal sessions' policy gate runs outside Electron, under the user's `node`: one CommonJS
+// file with the engine inlined, built after main (docs/plan/active/PR4_POLICY_GATE.md).
+const policyGate = {
+  name: "hexmap-policy-gate",
+  async closeBundle() {
+    await esbuild({
+      stdin: {
+        contents: 'import { main } from "./electron/policy-gate"; main()',
+        resolveDir: __dirname,
+        loader: "ts",
+      },
+      bundle: true,
+      platform: "node",
+      format: "cjs",
+      target: "node18",
+      outfile: "out/main/policy-gate.cjs",
+      logLevel: "warning",
+    })
+  },
+}
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    plugins: [externalizeDepsPlugin(), policyGate],
     build: {
       outDir: "out/main",
       // Utility processes main forks: fs-worker (folder reads), sessions-worker (past sessions),

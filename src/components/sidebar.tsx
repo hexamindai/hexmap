@@ -30,6 +30,7 @@ import {
   GearSix,
   GithubLogo,
   MagnifyingGlass,
+  ListChecks,
   MapIcon,
   Moon,
   Plus,
@@ -204,6 +205,13 @@ export function Sidebar() {
         >
           <MapIcon size={16} />
           <span className="side-name">Map</span>
+        </button>
+        <button
+          className={`side-row side-link${activeView === "policies" ? " on" : ""}`}
+          onClick={() => useStore.getState().openView("policies")}
+        >
+          <ListChecks size={16} />
+          <span className="side-name">Policies</span>
         </button>
       </nav>
 

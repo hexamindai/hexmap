@@ -19,6 +19,7 @@ import { focusChat } from "../terminal/chat-shown"
 import { ChatSide } from "./chat-side"
 import { agentIcon } from "./agent-icon"
 import { Row } from "./chat-cards"
+import { ChatPane } from "./chat-pane"
 import { ArrowUp, ShieldWarning, Square, TerminalWindow } from "./icons"
 import "./chat.css"
 
@@ -255,7 +256,12 @@ export function ChatView({
               <p className="chat-empty">Older messages are in the terminal&apos;s history.</p>
             )}
             {rows.map((r) => (
-              <Row key={r.kind === "tools" ? `t:${r.id}` : r.item.id} row={r} />
+              <ChatPane.Provider
+                key={r.kind === "tools" ? `t:${r.id}` : r.item.id}
+                value={sessionId}
+              >
+                <Row row={r} />
+              </ChatPane.Provider>
             ))}
             {status === "working" && !waiting && (
               <p className="chat-working">

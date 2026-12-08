@@ -123,6 +123,8 @@ import { isHtmlPath } from "../src/lib/file-actions"
 import { ChatHosts } from "./chat/chat-host"
 import { startClaudeChat } from "./agents/claude-headless"
 import { parseChatAnswer, parseChatOpen } from "../src/lib/chat-session"
+import { PolicyHost, type DecisionRecord } from "./policy/policy-host"
+import { decide } from "../src/lib/policy/resolve"
 
 // This process's profile (a dev build is `dev`): picked before anything reads a path. An
 // invalid HEXMAP_PROFILE stops here, synchronously — before any name, path or lock is set —
@@ -773,7 +775,7 @@ async function startAgentObservability(): Promise<void> {
     for (const a of adapters) {
       try {
         fs.mkdirSync(path.join(eventsDir, a.kind))
-        a.install(cfg)
+        a.install(cfg, { policyGate: path.join(dir, "policy-gate.cjs") })
         ready.push(a)
       } catch (err) {
         diag("agent-install-failed", { agent: a.kind, err: String(err) })
@@ -784,6 +786,7 @@ async function startAgentObservability(): Promise<void> {
       return
     }
     armed = ready // before the watcher: its first batch looks adapters up here
+    policy() // (compiles the rules the terminal gate reads before any project is known)
     const normalizers: Partial<Record<AgentKind, DropNormalizer>> = {}
     for (const a of ready) normalizers[a.kind] = a.normalize
     const fold = (events: AgentEvent[]) => {
@@ -791,7 +794,9 @@ async function startAgentObservability(): Promise<void> {
       // + its WSL distro) and tag each event lead/nested from it, then forward it at once
       // (keeps the board live). Token totals are priced from the transcripts afterwards,
       // async and incremental — off the terminal hot path and the agent's loop.
+      logDecisions(events) // (the terminal gate's decisions: the log, then the renderer below)
       for (const ev of events) {
+        if (ev.event === "PolicyDecision") continue // (a decision, not a session's life)
         // Session lifecycle only (never per-tool events): traceable when resume goes wrong.
         if (TRACED_HOOKS.has(ev.event)) diag("hook", hookTrace(ev))
         const r = sessionLedger().apply(
@@ -1289,9 +1294,57 @@ const installedAgents = agentInstallLookup({
   isFile: isFileAsync,
   now: Date.now,
 })
+// The policy gate's files (docs/plan/active/PR4_POLICY_GATE.md): read and watched in main,
+// compiled for the terminal hook, decided here for chat sessions. Made on first use.
+let policyHost: PolicyHost | null = null
+const policy = (): PolicyHost =>
+  (policyHost ??= new PolicyHost(configDir(), (state) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("policy:state", state)
+  }))
+/** A decision from the gate (a chat's, or a terminal hook's drop), into the log. */
+const logDecisions = (events: AgentEvent[]) => {
+  const ds: DecisionRecord[] = []
+  for (const ev of events)
+    if (ev.event === "PolicyDecision" && ev.policy)
+      ds.push({
+        at: Date.now(),
+        project: ev.policy.project ?? null,
+        rule: ev.policy.rule,
+        decision: ev.policy.decision,
+        tool: ev.toolName ?? "",
+        session: ev.sessionId,
+      })
+  void policy().record(ds)
+}
+
 // Headless chat sessions (electron/chat): their updates on the chat channel, their agents'
 // events beside the hooks' (the board, Needs you); the agent is the user's own executable.
 const chatHosts = new ChatHosts({
+  gate: (call) => {
+    try {
+      const v = decide(
+        policy().compiled(),
+        {
+          agent: call.agent,
+          tool: call.tool,
+          input: call.input,
+          cwd: call.cwd,
+          home: os.homedir(),
+        },
+        fs.realpathSync.native,
+      )
+      if (!v.decision || !v.rule) return null
+      return {
+        decision: v.decision,
+        rule: v.rule.name,
+        reason: v.rule.reason,
+        source: v.rule.source,
+        project: v.project,
+      }
+    } catch {
+      return null // fail open: the agent behaves as it normally does
+    }
+  },
   drivers: { claude: startClaudeChat },
   executable: async (agent) => {
     const a = (await installedAgents()).find((x) => x.kind === agent)
@@ -1300,7 +1353,10 @@ const chatHosts = new ChatHosts({
   emit: (updates, events) => {
     if (!mainWindow || mainWindow.isDestroyed()) return
     if (updates.length) mainWindow.webContents.send("chat:update", updates)
-    if (events.length) mainWindow.webContents.send("agents:events", events)
+    if (events.length) {
+      logDecisions(events)
+      mainWindow.webContents.send("agents:events", events)
+    }
   },
   newId: () => randomUUID(),
 })
@@ -1846,6 +1902,29 @@ function registerIpc() {
   // A reloaded renderer: the chats still running here (it attaches to each, so a background one
   // waiting on an ask shows on the Map and in the sidebar again).
   ipcMain.handle("chat:live", () => chatHosts.liveIds())
+  // The policy gate's page (docs/plan/active/PR4_POLICY_GATE.md)
+  ipcMain.handle("policy:state", () => policy().state())
+  ipcMain.on("policy:projects", (_e, roots: unknown, worktrees: unknown) => {
+    if (!Array.isArray(roots) || !worktrees || typeof worktrees !== "object") return
+    const ok = (x: unknown): x is string => typeof x === "string" && path.isAbsolute(x)
+    const wt: Record<string, string> = {}
+    for (const [k, v] of Object.entries(worktrees)) if (ok(k) && ok(v)) wt[k] = v
+    policy().setProjects(roots.filter(ok).slice(0, 500), wt)
+  })
+  ipcMain.handle("policy:save", (_e, which: unknown, text: unknown) => {
+    if (typeof text !== "string" || text.length > 512 * 1024) return "That file is too large."
+    const w = which as { kind?: unknown; root?: unknown } | null
+    if (w?.kind === "user") return policy().save({ kind: "user" }, text)
+    if (w?.kind === "project" && typeof w.root === "string")
+      return policy().save({ kind: "project", root: w.root }, text)
+    return "Unknown file."
+  })
+  ipcMain.handle("policy:trust", (_e, root: unknown, hash: unknown) =>
+    typeof root === "string" && (typeof hash === "string" || hash === null)
+      ? policy().setTrust(root, hash)
+      : false,
+  )
+  ipcMain.handle("policy:counts", () => policy().counts(7))
   // (answers once the agent's process is gone: Open in terminal resumes the session only then)
   ipcMain.handle("chat:close", async (_e, id: unknown) => {
     if (typeof id === "string") await chatHosts.close(id)

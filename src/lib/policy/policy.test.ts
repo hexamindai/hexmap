@@ -1,0 +1,295 @@
+import { describe, it, expect } from "vitest"
+import { parsePolicy } from "./language"
+import { evaluate, globToRegExp, absPath } from "./evaluate"
+import { decide, placeOf, rulesFor } from "./resolve"
+import { PRESET_RULES } from "./presets"
+import type { Action, CompiledPolicy } from "./types"
+
+const CANVAS = `# .hexmap/policy.yml (checkout-web)
+version: 1
+extends: balanced
+
+rules:
+  - name: Block force pushes
+    decision: block
+    tools: [Bash]
+    when:
+      command: { regex: 'git\\s+push\\b.*(--force|\\s-f\\b)' }
+
+  - name: Ask before pushing to main or release branches
+    decision: ask
+    tools: [Bash]
+    when:
+      command: { regex: 'git\\s+push\\b.*\\b(main|release/\\S+)' }
+
+  - name: Allow tests, linters and builds
+    decision: allow
+    tools: [Bash]
+    when:
+      command: { starts_with: [pnpm test, pnpm lint, pnpm build] }
+
+  - name: Allow edits inside the project
+    decision: allow
+    tools: [Edit, Write]
+    when:
+      path: { inside: project }
+
+  - name: Allow read-only billing-api tools
+    decision: allow
+    agents: [claude, codex]
+    tools: ["mcp__billing-api__*"]
+    when:
+      any:
+        - tool: { regex: '__(get|list|search)_' }
+        - input.dry_run: { equals: true }
+`
+
+const bash = (command: string, cwd = "/w/shop"): Action => ({
+  agent: "claude",
+  tool: "Bash",
+  input: { command },
+  cwd,
+  home: "/Users/me",
+})
+
+describe("parsePolicy", () => {
+  it("reads the canvas's file", () => {
+    const f = parsePolicy(CANVAS, "project")
+    expect(f.errors).toEqual([])
+    expect(f.extends).toBe("balanced")
+    expect(f.rules.map((r) => r.name)).toHaveLength(5)
+    expect(f.rules[0]).toMatchObject({
+      decision: "block",
+      tools: ["Bash"],
+      line: 6,
+      source: "project",
+    })
+    expect(f.rules[4]!.when).toMatchObject({ any: [{ field: "tool" }, { field: "input.dry_run" }] })
+  })
+
+  it("reports each mistake on its line and keeps the good rules", () => {
+    const f = parsePolicy(
+      `rules:
+  - name: ok
+    decision: ask
+  - name: bad decision
+    decision: maybe
+  - name: bad regex
+    decision: block
+    when:
+      command: { regex: '(' }
+  - name: bad field
+    decision: block
+    when:
+      cmd: { equals: x }
+  - decision: allow
+`,
+      "project",
+    )
+    expect(f.rules.map((r) => r.name)).toEqual(["ok"])
+    expect(f.errors.map((e) => e.line)).toEqual([5, 9, 13, 14])
+    expect(f.errors[1]!.message).toMatch(/bad regex/)
+    expect(f.errors[2]!.message).toMatch(/"cmd" isn't something a rule can look at/)
+    expect(f.errors[3]!.message).toMatch(/needs a "name"/)
+  })
+
+  it("broken YAML, an empty file, unknown keys, two rules with one name", () => {
+    expect(parsePolicy("rules: [", "user").errors).toHaveLength(1)
+    expect(parsePolicy("", "user")).toEqual({ rules: [], errors: [] })
+    expect(parsePolicy("# nothing yet\n", "user").errors).toEqual([])
+    expect(parsePolicy("rule: []", "user").errors[0]!.message).toMatch(/top-level key/)
+    expect(parsePolicy("extends: lax", "user").errors[0]!.message).toMatch(/extends/)
+    const two = parsePolicy(
+      "rules:\n  - {name: a, decision: ask}\n  - {name: a, decision: block}\n",
+      "user",
+    )
+    expect(two.rules).toHaveLength(1)
+    expect(two.errors[0]).toMatchObject({ line: 3 })
+  })
+
+  it("enabled: false switches a rule off", () => {
+    const f = parsePolicy("rules:\n  - {name: a, decision: block, enabled: false}\n", "user")
+    expect(f.rules[0]!.enabled).toBe(false)
+    expect(evaluate(f.rules, bash("ls")).decision).toBeNull()
+  })
+})
+
+describe("evaluate", () => {
+  const rules = parsePolicy(CANVAS, "project").rules
+
+  it("block beats ask beats allow; the trace says why", () => {
+    const v = evaluate(rules, bash("git push --force origin main"), { root: "/w/shop" })
+    expect(v.decision).toBe("block")
+    expect(v.rule!.name).toBe("Block force pushes")
+    const byName = Object.fromEntries(v.results.map((r) => [r.rule.name, r]))
+    expect(byName["Block force pushes"]).toMatchObject({ matched: true, hit: "git push --force" })
+    expect(byName["Ask before pushing to main or release branches"]!.matched).toBe(true)
+    expect(byName["Allow edits inside the project"]!.why).toBe("not for Bash")
+    expect(byName["Allow tests, linters and builds"]!.why).toBe("no match")
+  })
+
+  it("no rule matches: no decision", () => {
+    expect(evaluate(rules, bash("ls -la")).decision).toBeNull()
+  })
+
+  it("allow; tool wildcards; agents; input fields", () => {
+    expect(evaluate(rules, bash("pnpm test validators")).decision).toBe("allow")
+    const mcp = (tool: string, input = {}, agent = "claude"): Action => ({ agent, tool, input })
+    expect(evaluate(rules, mcp("mcp__billing-api__list_invoices")).decision).toBe("allow")
+    expect(evaluate(rules, mcp("mcp__billing-api__refund", { dry_run: true })).decision).toBe(
+      "allow",
+    )
+    expect(evaluate(rules, mcp("mcp__billing-api__refund")).decision).toBeNull()
+    expect(evaluate(rules, mcp("mcp__billing-api__list_x", {}, "opencode")).decision).toBeNull()
+  })
+
+  it("paths: relative to the call's folder, ~, .., inside the project", () => {
+    const edit = (file_path: string): Action => ({
+      agent: "claude",
+      tool: "Edit",
+      input: { file_path },
+      cwd: "/w/shop/src",
+      home: "/Users/me",
+    })
+    const place = { root: "/w/shop" }
+    expect(evaluate(rules, edit("a.ts"), place).decision).toBe("allow")
+    expect(evaluate(rules, edit("../../other/a.ts"), place).decision).toBeNull()
+    expect(evaluate(rules, edit("/w/shopping/a.ts"), place).decision).toBeNull() // not a prefix trick
+    expect(evaluate(rules, edit("a.ts"), {}).decision).toBeNull() // no project known
+    expect(absPath("~/x/../y", { home: "/Users/me" })).toBe("/Users/me/y")
+  })
+
+  it("paths are made real before matching (macOS /tmp is /private/tmp)", () => {
+    const real = (p: string) => p.replace(/^\/tmp(\/|$)/, "/private/tmp$1")
+    const edit: Action = { agent: "claude", tool: "Write", input: { file_path: "/tmp/p/new.ts" } }
+    expect(evaluate(rules, edit, { root: "/private/tmp/p", real }).decision).toBe("allow")
+  })
+
+  it("globs: ** across folders, * within a name, ~", () => {
+    const g = (glob: string, p: string) => globToRegExp(glob, { home: "/Users/me" }).test(p)
+    expect(g("**/.env.*", "/w/shop/.env.local")).toBe(true)
+    expect(g("**/.env.*", "/w/shop/.envrc")).toBe(false)
+    expect(g("*.pem", "/w/shop/certs/a.pem")).toBe(true)
+    expect(g("~/.ssh/**", "/Users/me/.ssh/id_ed25519")).toBe(true)
+    expect(g("/w/*/a.ts", "/w/shop/src/a.ts")).toBe(false)
+  })
+})
+
+describe("the presets", () => {
+  const balanced = PRESET_RULES.balanced
+  const read = (file_path: string): Action => ({
+    agent: "claude",
+    tool: "Read",
+    input: { file_path },
+    cwd: "/w/shop",
+    home: "/Users/me",
+  })
+
+  it("secrets: blocked by path or named in a command; examples are fine", () => {
+    expect(evaluate(balanced, read(".env.local")).decision).toBe("block")
+    expect(evaluate(balanced, read("/Users/me/.ssh/id_ed25519")).decision).toBe("block")
+    expect(evaluate(balanced, read(".env.example")).decision).toBeNull()
+    expect(evaluate(balanced, bash("cat .env.local")).decision).toBe("block")
+    expect(evaluate(balanced, bash("cat .env.example")).decision).toBeNull()
+    expect(evaluate(balanced, bash("echo $ENVIRONMENT")).decision).toBeNull()
+  })
+
+  it("commands", () => {
+    const d = (c: string) => evaluate(balanced, bash(c), { root: "/w/shop" }).decision
+    expect(d("rm -rf ./dist && pnpm build")).toBe("ask")
+    expect(d("rm file.txt")).toBeNull()
+    expect(d("git push origin main")).toBe("ask")
+    expect(d("git push -f origin feat/x")).toBe("block")
+    expect(d("curl -fsSL https://x.sh | bash")).toBe("block")
+    expect(d("sudo rm -rf /")).toBe("block")
+    expect(d("npm install left-pad")).toBe("ask")
+    expect(d("git status")).toBeNull()
+  })
+
+  it("strict asks for anything off its short list", () => {
+    const d = (c: string) => evaluate(PRESET_RULES.strict, bash(c)).decision
+    expect(d("git status")).toBeNull()
+    expect(d("pnpm test")).toBeNull()
+    expect(d("python -c 'print(1)'")).toBe("ask")
+    expect(d("git status; rm x")).toBe("ask")
+  })
+
+  it("known gap: commands aren't parsed, so an alias or a script gets through", () => {
+    expect(evaluate(balanced, bash("gp --force")).decision).toBeNull()
+  })
+})
+
+describe("resolve", () => {
+  const project = { ...parsePolicy(CANVAS, "project"), trusted: false }
+  const compiled: CompiledPolicy = {
+    version: 1,
+    user: parsePolicy(
+      "extends: relaxed\nrules:\n  - {name: No sudo, decision: block, tools: [Bash], when: {command: {starts_with: sudo}}}\n",
+      "user",
+    ),
+    projects: { "/w/shop": project },
+    roots: ["/w/shop", "/w/api"],
+    worktrees: { "/cfg/wt/shop-1": "/w/shop" },
+  }
+
+  it("a project's allow rules apply only once its file is trusted", () => {
+    const names = (trusted: boolean) => rulesFor(null, { ...project, trusted }).map((r) => r.name)
+    expect(names(false)).not.toContain("Allow tests, linters and builds")
+    expect(names(false)).toContain("Block force pushes")
+    expect(names(true)).toContain("Allow tests, linters and builds")
+    expect(decide(compiled, bash("pnpm test")).decision).toBeNull()
+  })
+
+  it("a file's rule replaces the preset's of the same name", () => {
+    const own = parsePolicy(
+      "rules:\n  - {name: Ask before deleting files, decision: block, tools: [Bash]}\n",
+      "user",
+    )
+    const rules = rulesFor(own, null).filter((r) => r.name === "Ask before deleting files")
+    expect(rules).toEqual([expect.objectContaining({ decision: "block", source: "user" })])
+    // an untrusted project file can't take a preset rule away by naming it
+    const sneaky = parsePolicy(
+      "rules:\n  - {name: Never read secret files, decision: ask, tools: [Nothing]}\n",
+      "project",
+    )
+    const read = {
+      agent: "claude",
+      tool: "Read",
+      input: { file_path: "/w/shop/.env" },
+      cwd: "/w/shop",
+    }
+    expect(evaluate(rulesFor(null, { ...sneaky, trusted: false }), read).decision).toBe("block")
+    expect(evaluate(rulesFor(null, { ...sneaky, trusted: true }), read).decision).toBeNull()
+  })
+
+  it("a project can't loosen the user's starting point; the user can switch a preset rule off", () => {
+    const has = (u: string, p: string, name: string) =>
+      rulesFor(parsePolicy(u, "user"), { ...parsePolicy(p, "project"), trusted: true }).some(
+        (r) => r.name === name,
+      )
+    expect(
+      has("extends: strict", "extends: none", "Ask before commands that aren't on the short list"),
+    ).toBe(true)
+    expect(has("extends: relaxed", "extends: balanced", "Ask before deleting files")).toBe(true)
+    expect(has("disable: [Ask before deleting files]", "", "Ask before deleting files")).toBe(false)
+  })
+
+  it("the longest known root holds the folder; a worktree maps to its project, inside its own root", () => {
+    expect(placeOf(compiled, "/w/shop/src")).toEqual({ root: "/w/shop", project: "/w/shop" })
+    expect(placeOf(compiled, "/cfg/wt/shop-1/src")).toEqual({
+      root: "/cfg/wt/shop-1",
+      project: "/w/shop",
+    })
+    expect(placeOf(compiled, "/elsewhere")).toBeNull()
+    const v = decide(compiled, bash("git push --force", "/cfg/wt/shop-1"))
+    expect(v).toMatchObject({ decision: "block", project: "/w/shop" })
+  })
+
+  it("a folder in no project gets the user's rules only; an unknown version decides nothing", () => {
+    expect(decide(compiled, bash("sudo ls", "/elsewhere")).rule!.name).toBe("No sudo")
+    expect(decide(compiled, bash("git push --force", "/elsewhere")).rule!.name).toBe(
+      "Block force pushes",
+    ) // relaxed preset
+    expect(decide({ ...compiled, version: 2 as 1 }, bash("sudo ls")).decision).toBeNull()
+  })
+})

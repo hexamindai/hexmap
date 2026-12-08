@@ -63,6 +63,7 @@ export type AgentEventName =
   | "TokenUsage"
   | "SessionTitle"
   | "Toolbox"
+  | "PolicyDecision"
 
 /** The agent an event (or ledger entry) belongs to: absent means Claude's. */
 export const agentOf = (x: { agent?: AgentKind }): AgentKind => x.agent ?? "claude"
@@ -96,6 +97,9 @@ export interface AgentEvent {
   permissionMode?: string // permission_mode (default | acceptEdits | plan | bypassPermissions …)
   title?: string // SessionTitle: the session's name as the agent reports it
   toolbox?: Toolbox // synthetic "Toolbox" event: the session's MCP servers and skills so far
+  toolUseId?: string // tool_use_id: one tool call (PreToolUse, PolicyDecision)
+  // "PolicyDecision" (the policy gate): what a rule decided for one tool call
+  policy?: { decision: "allow" | "ask" | "block"; rule: string; source?: string; project?: string }
 }
 
 /** A git worktree an agent created (WorktreeCreate), for the "open a terminal here" chip. */
@@ -165,6 +169,8 @@ const withFile = (files: string[], path?: string): string[] =>
 
 /** Fold one hook event into the graph, returning a new graph (pure). */
 export function reduceAgentEvent(graph: AgentGraph, ev: AgentEvent): AgentGraph {
+  // The policy gate's decisions live in their own store (lib/policy-store): never a node.
+  if (ev.event === "PolicyDecision") return graph
   // Synthetic token update (main computes it off-band from the transcript): a targeted
   // set on an EXISTING node only — never create/resurrect a node, so a late total for a
   // sub-agent already dropped at end-of-turn is silently ignored.

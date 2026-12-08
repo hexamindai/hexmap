@@ -1,7 +1,9 @@
 // The chat's cards (docs/architecture/DESIGN.md, "Session: Chat and Terminal"): a conversation's
 // items as the chat views draw them, quiet tool calls folded to one line. Shared by the
 // terminal session's chat (chat-view) and the headless one (headless-chat-view).
-import { useMemo, useState } from "react"
+import { useContext, useMemo, useState } from "react"
+import { ChatPane } from "./chat-pane"
+import { usePolicy } from "../lib/policy-store"
 import { ipc } from "../lib/ipc"
 import { chatMarkdown } from "../lib/chat-markdown"
 import { foldLabel, type ChatRow } from "../lib/chat-fold"
@@ -21,6 +23,19 @@ import {
   Wrench,
   XCircle,
 } from "./icons"
+
+/** The rule that blocked tool call `id` in this pane, if one did. */
+function useBlockedBy(id: string): string | undefined {
+  const pane = useContext(ChatPane)
+  return usePolicy((s) => {
+    if (!pane) return undefined
+    const ds = s.decisions[pane]
+    if (!ds) return undefined
+    for (let i = ds.length - 1; i >= 0; i--)
+      if (ds[i]!.toolUseId === id) return ds[i]!.decision === "block" ? ds[i]!.rule : undefined
+    return undefined
+  })
+}
 
 export function Row({ row }: { row: ChatRow }) {
   if (row.kind === "tools") return <ToolsRow row={row} />
@@ -110,20 +125,29 @@ function ItemRow({ item: it }: { item: ChatItem }) {
             </div>
           </div>
         )
-      const Icon = TOOL_ICON[toolKind(it.name)]
-      return (
-        <div className={`chat-tool${it.error && !it.stopped ? " failed" : ""}`}>
-          <div className="chat-tool-line static" title={it.result}>
-            <Icon size={15} className="chat-tool-icon" />
-            <span className="chat-tool-text">
-              {verb(it.name)} <span className="chat-mono">{it.summary}</span>
-            </span>
-            <OutcomeMark o={toolOutcome(it)} />
-          </div>
-        </div>
-      )
+      return <ToolRow item={it} />
     }
   }
+}
+
+function ToolRow({ item: it }: { item: Extract<ChatItem, { kind: "tool" }> }) {
+  const blockedBy = useBlockedBy(it.id)
+  const Icon = TOOL_ICON[toolKind(it.name)]
+  return (
+    <div className={`chat-tool${(it.error && !it.stopped) || blockedBy ? " failed" : ""}`}>
+      <div className="chat-tool-line static" title={it.result}>
+        <Icon size={15} className="chat-tool-icon" />
+        <span className="chat-tool-text">
+          {verb(it.name)} <span className="chat-mono">{it.summary}</span>
+        </span>
+        {blockedBy ? (
+          <span className="chat-outcome bad">Blocked by {blockedBy}</span>
+        ) : (
+          <OutcomeMark o={toolOutcome(it)} />
+        )}
+      </div>
+    </div>
+  )
 }
 
 /** A tool's name as a verb (a shell → Ran, an edit → Edited); others as they are. */

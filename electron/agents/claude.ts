@@ -41,7 +41,7 @@ const TOOL_EVENTS = new Set(["PreToolUse", "PostToolUse", "PostToolUseFailure"])
 /** Claude Code hook-settings JSON that drops each event as a file into
  *  `$HEXMAP_AGENT_EVENTS/claude/` via the inline `node -e` writer. Holds no path, so the same
  *  file serves native and WSL panes. Pure — unit-tested. */
-export function buildHookSettings(): string {
+export function buildHookSettings(gate?: string): string {
   // async: don't block the agent's tool loop waiting on the drop; timeout: a hard backstop
   // so a stalled writer (slow/full disk, slow /mnt/c drvfs write) can never hang the agent
   // — the guarantee the old http hook's `timeout: 3` gave (AGENT_OBSERVABILITY §8).
@@ -55,6 +55,13 @@ export function buildHookSettings(): string {
   const hooks: Record<string, unknown[]> = {}
   for (const e of EVENTS)
     hooks[e] = [TOOL_EVENTS.has(e) ? { matcher: "", hooks: [hook] } : { hooks: [hook] }]
+  // The policy gate (docs/plan/active/PR4_POLICY_GATE.md): synchronous, since Claude waits for
+  // its answer; it fails open on its own, the timeout is a backstop.
+  if (gate)
+    hooks.PreToolUse!.push({
+      matcher: "",
+      hooks: [{ type: "command", command: "node", args: [gate], timeout: 5 }],
+    })
   return `${JSON.stringify({ hooks }, null, 2)}\n`
 }
 
@@ -108,6 +115,22 @@ export function normalizeHookEvent(raw: unknown, paneId?: string): AgentEvent | 
     source: str(r.source),
     reason: str(r.reason),
     permissionMode: str(r.permission_mode),
+    toolUseId: str(r.tool_use_id),
+    policy: policyOf(r),
+  }
+}
+
+/** A PolicyDecision drop (the policy gate hook's): what it decided, by which rule. */
+function policyOf(r: Record<string, unknown>): AgentEvent["policy"] {
+  if (r.hook_event_name !== "PolicyDecision") return undefined
+  const d = r.decision
+  if ((d !== "allow" && d !== "ask" && d !== "block") || typeof r.rule !== "string")
+    return undefined
+  return {
+    decision: d,
+    rule: r.rule.slice(0, 200),
+    source: typeof r.rule_source === "string" ? r.rule_source : undefined,
+    project: typeof r.project === "string" ? r.project : undefined,
   }
 }
 
@@ -185,6 +208,30 @@ const foldRead = (a: Read, line: string): Read => {
   return tokens === a.tokens && kit === a.kit ? a : { tokens, kit }
 }
 
+/** Copies the bundled policy gate beside the compiled rules (it reads `policy/compiled.json`
+ *  next to itself); its path, or none (no bundle: tests, or Windows, where Claude runs in WSL). */
+function installGate(cfgDir: string, bundle?: string): string | undefined {
+  if (!bundle || process.platform === "win32") return undefined
+  try {
+    const to = path.join(cfgDir, "policy-gate.cjs")
+    const text = fs.readFileSync(bundle)
+    let same = false
+    try {
+      same = fs.readFileSync(to).equals(text)
+    } catch {
+      /* first copy */
+    }
+    if (!same) {
+      const tmp = `${to}.${process.pid}.tmp`
+      fs.writeFileSync(tmp, text)
+      fs.renameSync(tmp, to)
+    }
+    return to
+  } catch {
+    return undefined
+  }
+}
+
 /** A Claude adapter: `install` writes the scoped hook settings, `env` points panes at them. */
 export function createClaudeAdapter(): AgentAdapter {
   let settingsPath: string | null = null
@@ -196,9 +243,9 @@ export function createClaudeAdapter(): AgentAdapter {
   const tickets = new Tickets()
   return {
     kind: "claude",
-    install(cfgDir) {
+    install(cfgDir, files) {
       const p = path.join(cfgDir, "claude-hooks.json")
-      fs.writeFileSync(p, buildHookSettings())
+      fs.writeFileSync(p, buildHookSettings(installGate(cfgDir, files?.policyGate)))
       // Older Windows builds also wrote a WSL variant addressing the drop dir via /mnt/c.
       if (process.platform === "win32")
         fs.rmSync(path.join(cfgDir, "claude-hooks.wsl.json"), { force: true })

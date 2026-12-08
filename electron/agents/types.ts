@@ -39,7 +39,7 @@ export interface AgentShell {
 export interface AgentAdapter {
   kind: AgentKind
   /** Write this launch's files into the config dir (hook settings…); throws on failure. */
-  install(cfgDir: string): void
+  install(cfgDir: string, files?: { policyGate?: string }): void
   /** Env that arms the agent in one local pane (after `install`). */
   env(): Record<string, string>
   /** A raw drop from this agent's folder → an event (or null). Never throws on bad input. */

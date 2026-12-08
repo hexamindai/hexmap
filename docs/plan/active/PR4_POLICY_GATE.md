@@ -1,0 +1,132 @@
+# PR 4: the policy gate (rules in YAML, checked before every Claude tool call)
+
+The user's ask (2026-12-08): go straight to the policy gate after the headless chat, with a
+simple YAML rule language (allow, ask or block, with conditions on a tool's arguments: equals,
+regex, glob…) "just to showcase", the rules shown when an agent is clicked on the Map, and the
+canvas's look (https://claude.ai/artifact/RYbkiSjAw6H9kqugqCSR9X: Policies, Policies:
+policy.yml, Chat, Project map + agent panel, Agent panel: Session).
+
+Based on `feat/headless-chat` (PR #4).
+
+## Decisions
+
+- **The gate is Claude's PreToolUse hook**, for both kinds of session. It runs before every
+  tool call, whatever the user's own allow rules say. (`canUseTool` is only called when Claude
+  would ask, so the user's allow rules skip it: seen in PR 3's real check.)
+  - **Chat sessions**: an in-process hook callback on the SDK query (`options.hooks.PreToolUse`).
+  - **Terminal sessions**: a second command hook in the `--settings` file hexmap already passes
+    to `claude` in its panes: `node <cfg>/policy-gate.cjs`, synchronous (not `async` like the
+    observer), timeout 5 s.
+- **No daemon, no round trip.** Main compiles the YAML files into one JSON file
+  (`<cfg>/policy/compiled.json`) whenever they change; the terminal hook reads that file and
+  answers on its own. So the gate works the same with hexmap closed, and the canvas's "lock"
+  and "no answer in 5 min" cases go away (dropped from the design).
+- **Ask** returns `permissionDecision: "ask"`: in a terminal Claude shows its own prompt (the
+  Map's Needs you sees it, as today); in a chat it reaches `canUseTool`, so the chat's card
+  shows, now naming the rule that asked.
+- **Fail open, said plainly**: a missing or broken compiled file, a bad rule, a timeout or a
+  crash gives no decision, and Claude behaves as it normally does. The Policies page says
+  "a guardrail, not a sandbox". An invalid YAML file keeps the last good rules and shows the
+  error on the page.
+- Claude only. Codex and OpenCode sessions show "rules not enforced for Codex yet" on the panel.
+- **A project's file can't approve on its own** (challenge, point 1): it ships with the repo, so
+  a cloned repo could say `allow Bash *`. Its block and ask rules apply at once; its allow rules
+  apply once the user trusts that exact file (a hash kept in the user's config; any change asks
+  again). Its `extends` can't loosen the user's: the stricter preset wins.
+
+## The language
+
+```yaml
+version: 1
+extends: balanced # relaxed | balanced | strict (built-in rule sets) | none
+rules:
+  - name: Block force pushes
+    decision: block # allow | ask | block
+    tools: [Bash] # tool names, `*` wildcards (mcp__billing-api__*)
+    agents: [claude] # optional
+    when: # optional: every key must match (all), or any / all / not
+      command: { regex: 'git\s+push\b.*(--force|\s-f\b)' }
+    reason: Rewrites shared history. # optional, shown to the agent and the user
+```
+
+- Fields: `command` (Bash), `path` (any tool's file_path / path / notebook_path), `url`
+  (WebFetch), `tool` (the tool's name), `input.<key>` (any argument).
+- Tests: `equals`, `starts_with`, `contains`, `regex`, `glob`, `inside` (`project`, or a path).
+  A list value means "any of these".
+- Order: **block beats ask beats allow** among the rules that match; no rule matches → no
+  decision.
+- Files: `<project>/.hexmap/policy.yml` and `~/.config/hexmap/policy.yml` (the profile's config
+  dir); both apply. The project file's `extends` picks the preset (else the user file's, else
+  balanced).
+- Commands are matched as written: no shell parsing (`a && rm -rf x` matches `\brm\s+-\w*r`
+  because regex searches the whole string; `starts_with` only sees the start). Known gap.
+
+## The challenge (2026-12-08, one agent, five points; all taken)
+
+1. Allow rules from a project file: trusted by hash first (above).
+2. The terminal hook only has the call's cwd: `compiled.json` lists every project root and its
+   worktrees, the longest prefix wins, a folder in none gets the user's rules only; paths are
+   resolved against the call's cwd and realpath'd on both sides (`/tmp` is `/private/tmp`).
+3. The ask card's rule: kept by the call's `tool_use_id` in the hook, read in `canUseTool`;
+   the hook's output always carries `hookEventName: "PreToolUse"` (a malformed one fails open
+   silently, which would look like "no rule matched").
+4. A hook copy from another build: `compiled.json` has a version; an unknown one → no decision.
+5. The UI was too big: the chat timeline restyle and the agent panel's Session tab move to the
+   next PR (5, "the canvas's session views").
+
+## Scope
+
+1. **Engine** (`src/lib/policy/`, pure, shared by main and the hook): parse + validate (the
+   `yaml` package; errors with line numbers), compile, evaluate (decision, the rules that
+   matched, why each did or didn't: the "Test an action" trace). Presets as rule lists.
+2. **Main** (`electron/policy/`): read and watch the two files per known project, compile to
+   `compiled.json` (atomic write), serve the page (rules, sources, errors, save); the hook
+   script built as its own entry (`out/main/policy-gate.cjs`, engine + evaluate only, no YAML)
+   and copied to the config dir at start.
+3. **Enforcement**: the SDK hook in `claude-headless.ts`; the command hook in
+   `buildHookSettings`. Each decision with a matched rule becomes a neutral `AgentEvent`
+   (`PolicyDecision`: session, tool call, decision, rule name): the terminal hook drops it like
+   the observer hook does, the chat host sends it directly.
+4. **UI, from the canvas**:
+   - **Policies** in the sidebar nav, per project (a picker when there are several):
+     - Rules: the starting point (Relaxed, Balanced, Strict: writes `extends`), the rules grouped
+       as on the canvas, each with its source tag (the project, you, the preset), its
+       condition, its outcome, what it applies to, its switch (writes `enabled: false` to the
+       rule's file; a preset rule is switched off from the user's file) and its count over 7
+       days (a daily JSONL of decisions in the config dir); Test an action (tool + input → the
+       decision and its trace); "a guardrail, not a sandbox"; a project file waiting for trust.
+     - policy.yml: the file in the CodeMirror editor hexmap already has, Valid or its errors,
+       Save, the same Test an action.
+   - **Chat**: a blocked tool call says "Blocked by <rule>"; the ask card names its rule.
+   - **Agent panel** on the Map: "Rules on this agent", each rule that matched in the session
+     with what it did.
+
+## Shortcuts and distance
+
+- No Approvals or Activity page (later PRs). The chat timeline and the agent panel's Session
+  tab are PR 5.
+- Context breakdown (messages, tools, memory…): not in this PR; the bar shows used of the limit
+  only. Claude doesn't write the breakdown anywhere hexmap reads.
+- The Map's open project keeps minmux's radial layout; only the panel moves to the canvas.
+- **Distance: L** (a new engine, two enforcement points, the Policies page).
+
+| Risk                                                                                | L / I | Mitigation                                                                                                   |
+| ----------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------ |
+| Users read Blocked as safe; commands bypass regexes (aliases, scripts, `python -c`) | H / H | "a guardrail, not a sandbox" on the page; tests that show the known gaps                                     |
+| The terminal hook adds latency to every tool call (a `node` start)                  | H / M | measured (budget p95 < 100 ms); no YAML in the hook, one small JSON read                                     |
+| A broken gate blocks the agent                                                      | L / H | the hook always exits 0 with no output on any error; tested with a corrupt file and a missing one            |
+| The compiled file lags the YAML (saved in an editor while hexmap is closed)         | M / M | compiled again at start and on change; the page shows when the file is newer than its last compile           |
+| SDK hook output shape drifts (`hookSpecificOutput.permissionDecision`)              | M / M | one real-model check per decision kind (allow, ask, block) before review                                     |
+| A rule in one project applies in another (path matching across worktrees)           | M / M | a worktree hexmap made maps to its project (as the sidebar); `inside: project` is the session's project root |
+
+## Built and checked (2026-12-08)
+
+- The terminal hook (`policy-gate.cjs`, engine bundled, ~14 KB) answers in **39 ms p50, 42 ms
+  p95** (30 runs, `node` start included): under half the budget.
+- Real model, a chat through hexmap's own driver and the user's `claude` 2.1.337: three echo
+  commands, one per rule. Allow ran; block never ran and Claude named "hexmap: Test block"; ask
+  reached `canUseTool` with the rule on the card, Deny went back. A `claude -p` with the bundled
+  hook in its `--settings`: blocked, the rule named. ~$0.14 each.
+- Found while building: a rule named like a preset rule replaced it, so an untrusted project file
+  could take "Never read secret files" away by naming a rule so. Only the user's file, or a
+  project file they trust, replaces a preset rule now (test).

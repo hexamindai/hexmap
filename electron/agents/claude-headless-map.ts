@@ -3,6 +3,7 @@
 // reply being streamed, and neutral AgentEvents for the sidebar, the Map and Needs you.
 // Best-effort over the SDK's shapes: unknown messages are skipped, nothing throws. Pure.
 
+import type { GateVerdict } from "../chat/chat-host"
 import type { AgentEvent } from "../../src/lib/agent-graph"
 import type { ChatItem } from "../../src/lib/remote-chat"
 import type { ChatAnswer, ChatAsk, ChatPhase } from "../../src/lib/chat-session"
@@ -46,6 +47,20 @@ export class ClaudeStream {
   /** An event of this session, in its pane. */
   ev(event: string, extra: Partial<AgentEvent> = {}): AgentEvent {
     return { agent: "claude", event, sessionId: this.sessionId, paneId: this.paneId, ...extra }
+  }
+
+  /** A hexmap rule decided a tool call (the policy gate). */
+  policy(toolUseId: string, toolName: string, v: GateVerdict): AgentEvent {
+    return this.ev("PolicyDecision", {
+      toolName,
+      toolUseId,
+      policy: {
+        decision: v.decision,
+        rule: v.rule,
+        source: v.source,
+        project: v.project ?? undefined,
+      },
+    })
   }
 
   /** The session started (or resumed) in `cwd`. */
@@ -240,7 +255,7 @@ export function askFor(
   toolName: string,
   input: Record<string, unknown>,
   toolUseID: string,
-  opts: { title?: string; always?: boolean } = {},
+  opts: { title?: string; always?: boolean; rule?: string } = {},
 ): ChatAsk {
   if (toolName === "AskUserQuestion") {
     const questions = questionsOf(input)
@@ -252,6 +267,7 @@ export function askFor(
     tool: toolName,
     summary: toolSummary(toolName, input),
     ...(opts.title ? { title: opts.title } : {}),
+    ...(opts.rule ? { rule: opts.rule } : {}),
     always: opts.always !== false,
   }
 }

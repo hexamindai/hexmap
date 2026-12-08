@@ -56,6 +56,9 @@ import {
   PinOff,
   Plug,
   Plus as LPlus,
+  ListChecks as LListChecks,
+  ShieldCheck as LShieldCheck,
+  Lock as LLock,
   Rows2,
   Scan,
   RotateCcw,
@@ -171,6 +174,9 @@ export const Palette = wrap(LPalette)
 export const PencilSimple = wrap(Pencil)
 export const Plugs = wrap(Plug)
 export const Plus = wrap(LPlus)
+export const ListChecks = wrap(LListChecks)
+export const ShieldCheck = wrap(LShieldCheck)
+export const Lock = wrap(LLock)
 export const PushPin = wrap(Pin)
 export const PushPinSlash = wrap(PinOff)
 export const Rows = wrap(Rows2)

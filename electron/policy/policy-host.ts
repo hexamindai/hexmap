@@ -1,0 +1,265 @@
+// The policy files, in main (docs/plan/active/PR4_POLICY_GATE.md): the user's
+// (`<config>/policy.yml`) and each known project's (`<root>/.hexmap/policy.yml`), read and
+// watched; compiled into `<config>/policy/compiled.json` for the terminal hook; the project
+// files the user trusts (by hash); the decisions log (one JSONL per day) and its counts.
+// Never on the terminal hot path: polls a handful of files, writes only on a change.
+import { createHash } from "node:crypto"
+import fs from "node:fs"
+import fsp from "node:fs/promises"
+import path from "node:path"
+import { parsePolicy } from "../../src/lib/policy/language"
+import { COMPILED_VERSION } from "../../src/lib/policy/resolve"
+import type { CompiledPolicy, PolicyFileState, PolicyState } from "../../src/lib/policy/types"
+
+export type { PolicyFileState, PolicyState }
+
+/** One decision, as logged. */
+export interface DecisionRecord {
+  at: number
+  project: string | null
+  rule: string
+  decision: string
+  tool: string
+  session?: string
+}
+
+const KEEP_DAYS = 30
+const POLL_MS = 1500
+const sha = (t: string) => createHash("sha256").update(t).digest("hex")
+const day = (t: number) => new Date(t).toISOString().slice(0, 10)
+
+/** The project file of a root. */
+export const projectPolicyPath = (root: string) => path.join(root, ".hexmap", "policy.yml")
+
+function writeAtomic(file: string, text: string) {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`
+  fs.writeFileSync(tmp, text)
+  fs.renameSync(tmp, file)
+}
+
+export class PolicyHost {
+  private readonly dir: string // <config>/policy
+  private readonly userPath: string
+  private user: PolicyFileState
+  private projects = new Map<string, PolicyFileState>()
+  private worktrees: Record<string, string> = {}
+  private trust: Record<string, string> = {} // root → the hash the user trusted
+  private lastCompiled = ""
+  private memo: CompiledPolicy | null = null
+  private polled = new Set<string>()
+
+  constructor(
+    private readonly config: string,
+    private readonly onChange: (s: PolicyState) => void,
+  ) {
+    this.dir = path.join(config, "policy")
+    this.userPath = path.join(config, "policy.yml")
+    try {
+      const t = JSON.parse(fs.readFileSync(this.trustPath, "utf8")) as unknown
+      if (t && typeof t === "object") this.trust = t as Record<string, string>
+    } catch {
+      /* none yet */
+    }
+    this.user = this.read(this.userPath, "user")
+    this.poll(this.userPath)
+    this.compile()
+  }
+
+  private get trustPath() {
+    return path.join(this.dir, "trust.json")
+  }
+  get compiledPath() {
+    return path.join(this.dir, "compiled.json")
+  }
+
+  private read(file: string, kind: "user" | "project", root?: string): PolicyFileState {
+    let text = ""
+    let exists = false
+    try {
+      text = fs.readFileSync(file, "utf8")
+      exists = true
+    } catch {
+      /* no file: no rules */
+    }
+    const hash = exists ? sha(text) : null
+    const s: PolicyFileState = { path: file, exists, text, hash, file: parsePolicy(text, kind) }
+    if (root) s.trusted = !!hash && this.trust[root] === hash
+    return s
+  }
+
+  private poll(file: string) {
+    if (this.polled.has(file)) return
+    this.polled.add(file)
+    fs.watchFile(file, { interval: POLL_MS }, () => this.reload())
+  }
+
+  /** Read every file again; a change compiles and tells the page. */
+  reload() {
+    let changed = false
+    const u = this.read(this.userPath, "user")
+    if (u.hash !== this.user.hash) {
+      this.user = u
+      changed = true
+    }
+    for (const [root, old] of this.projects) {
+      const p = this.read(old.path, "project", root)
+      if (p.hash !== old.hash || p.trusted !== old.trusted) {
+        this.projects.set(root, p)
+        changed = true
+      }
+    }
+    if (changed) this.changed()
+  }
+
+  private changed() {
+    this.memo = null
+    this.compile()
+    this.onChange(this.state())
+  }
+
+  /** The projects hexmap knows (the sidebar's) and the worktrees it made → their project. */
+  setProjects(roots: string[], worktrees: Record<string, string>) {
+    let changed = JSON.stringify(worktrees) !== JSON.stringify(this.worktrees)
+    this.worktrees = worktrees
+    for (const root of roots) {
+      if (this.projects.has(root)) continue
+      const file = projectPolicyPath(root)
+      this.projects.set(root, this.read(file, "project", root))
+      this.poll(file)
+      changed = true
+    }
+    if (changed) this.changed()
+  }
+
+  state(): PolicyState {
+    return {
+      user: this.user,
+      projects: Object.fromEntries(this.projects),
+      worktrees: this.worktrees,
+    }
+  }
+
+  compiled(): CompiledPolicy {
+    if (this.memo) return this.memo
+    const projects: CompiledPolicy["projects"] = {}
+    for (const [root, s] of this.projects)
+      if (s.exists) projects[root] = { ...s.file, trusted: !!s.trusted }
+    this.memo = {
+      version: COMPILED_VERSION,
+      user: this.user.exists ? this.user.file : null,
+      projects,
+      roots: [...this.projects.keys()],
+      worktrees: this.worktrees,
+    }
+    return this.memo
+  }
+
+  private compile() {
+    const text = `${JSON.stringify(this.compiled())}\n`
+    if (text === this.lastCompiled) return
+    try {
+      writeAtomic(this.compiledPath, text)
+      this.lastCompiled = text
+    } catch {
+      /* the hook keeps the last file; the page still shows the rules */
+    }
+  }
+
+  /** Save a file (the page's editor and switches). The user wrote it here, so a project file
+   *  they trusted stays trusted with its new text; one they didn't stays untrusted. */
+  save(which: { kind: "user" } | { kind: "project"; root: string }, text: string): string | null {
+    const file =
+      which.kind === "user"
+        ? this.userPath
+        : this.projects.has(which.root)
+          ? projectPolicyPath(which.root)
+          : null
+    if (!file) return "That project isn't open in hexmap."
+    const keepTrust = which.kind === "project" && !!this.projects.get(which.root)?.trusted
+    try {
+      writeAtomic(file, text)
+    } catch (e) {
+      return `Couldn't save: ${(e as Error).message}`
+    }
+    if (keepTrust && which.kind === "project") {
+      this.trust[which.root] = sha(text)
+      try {
+        writeAtomic(this.trustPath, `${JSON.stringify(this.trust, null, 2)}\n`)
+      } catch {
+        /* trusted until the app restarts */
+      }
+    }
+    this.reload()
+    return null
+  }
+
+  /** Trust a project's file as it is now (`hash`: the text the user saw). */
+  setTrust(root: string, hash: string | null): boolean {
+    const s = this.projects.get(root)
+    if (!s) return false
+    if (hash === null) delete this.trust[root]
+    else if (s.hash === hash) this.trust[root] = hash
+    else return false
+    try {
+      writeAtomic(this.trustPath, `${JSON.stringify(this.trust, null, 2)}\n`)
+    } catch {
+      return false
+    }
+    this.reload()
+    return true
+  }
+
+  /** Append decisions to today's log (best-effort, async). */
+  async record(ds: DecisionRecord[]) {
+    if (!ds.length) return
+    const lines = ds.map((d) => JSON.stringify(d)).join("\n") + "\n"
+    try {
+      await fsp.mkdir(path.join(this.dir, "log"), { recursive: true })
+      await fsp.appendFile(path.join(this.dir, "log", `${day(ds[0]!.at)}.jsonl`), lines)
+    } catch {
+      /* best-effort */
+    }
+  }
+
+  /** Each rule's decisions over the last `days` days, per project ("" = none). Prunes old logs. */
+  async counts(days = 7, now = Date.now()): Promise<Record<string, Record<string, number>>> {
+    const out: Record<string, Record<string, number>> = {}
+    const logDir = path.join(this.dir, "log")
+    let files: string[]
+    try {
+      files = await fsp.readdir(logDir)
+    } catch {
+      return out
+    }
+    const since = day(now - (days - 1) * 86_400_000)
+    const drop = day(now - KEEP_DAYS * 86_400_000)
+    for (const f of files) {
+      const d = f.replace(/\.jsonl$/, "")
+      if (d < drop) void fsp.rm(path.join(logDir, f), { force: true })
+      if (d < since) continue
+      let text: string
+      try {
+        text = await fsp.readFile(path.join(logDir, f), "utf8")
+      } catch {
+        continue
+      }
+      for (const line of text.split("\n")) {
+        if (!line) continue
+        try {
+          const r = JSON.parse(line) as DecisionRecord
+          const p = (out[r.project ?? ""] ??= {})
+          p[r.rule] = (p[r.rule] ?? 0) + 1
+        } catch {
+          /* a torn line */
+        }
+      }
+    }
+    return out
+  }
+
+  dispose() {
+    for (const f of this.polled) fs.unwatchFile(f)
+    this.polled.clear()
+  }
+}

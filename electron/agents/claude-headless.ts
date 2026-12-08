@@ -5,7 +5,13 @@
 
 import path from "node:path"
 // (the SDK, ~1.5 MB, loads with the first chat: never at startup)
-import type { CanUseTool, Query, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
+import type {
+  CanUseTool,
+  HookCallback,
+  PreToolUseHookInput,
+  Query,
+  SDKUserMessage,
+} from "@anthropic-ai/claude-agent-sdk"
 import { claudeProjectDirName } from "../../src/lib/claude-project"
 import type { ChatItem } from "../../src/lib/remote-chat"
 import type { ChatDriver, DriverHooks, DriverOpts } from "../chat/chat-host"
@@ -67,10 +73,45 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
   let closed = false
   let q: Query | null = null
 
+  // The policy gate (docs/plan/active/PR4_POLICY_GATE.md): before every tool call, whatever
+  // the user's own allow rules say. An ask comes back through canUseTool: the rule that asked
+  // is kept by the call's id for its card.
+  const askedBy = new Map<string, string>()
+  const preToolUse: HookCallback = async (input) => {
+    const h = input as PreToolUseHookInput
+    if (h.hook_event_name !== "PreToolUse" || !o.gate || closed) return {}
+    const v = o.gate({
+      agent: "claude",
+      tool: h.tool_name,
+      input: (h.tool_input && typeof h.tool_input === "object" ? h.tool_input : {}) as Record<
+        string,
+        unknown
+      >,
+      cwd: h.cwd || o.cwd,
+      sessionId: h.session_id || o.sessionId,
+    })
+    if (!v) return {}
+    hooks.out({ events: [stream.policy(h.tool_use_id, h.tool_name, v)] })
+    if (v.decision === "ask") {
+      askedBy.set(h.tool_use_id, v.rule)
+      if (askedBy.size > 200) askedBy.delete(askedBy.keys().next().value!)
+    }
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: v.decision === "block" ? "deny" : v.decision,
+        permissionDecisionReason: `hexmap: ${v.rule}${v.reason ? ` (${v.reason})` : ""}`,
+      },
+    }
+  }
+
   const canUseTool: CanUseTool = async (toolName, input, opts) => {
+    const rule = askedBy.get(opts.toolUseID)
+    askedBy.delete(opts.toolUseID)
     const ask = askFor(toolName, input, opts.toolUseID, {
       title: opts.title,
       always: !opts.suppressAlwaysAllowRule,
+      rule,
     })
     hooks.out({ events: stream.asking(ask) })
     const answer = await hooks.ask(ask, opts.signal)
@@ -99,6 +140,7 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
         // (asks come to hexmap's cards: never a classifier's or a settings file's silent mode)
         permissionMode: "default",
         canUseTool,
+        hooks: { PreToolUse: [{ hooks: [preToolUse] }] },
         abortController: abort,
         env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: "hexmap" },
         stderr: (d) => (stderr = (stderr + d).slice(-STDERR_KEEP)),

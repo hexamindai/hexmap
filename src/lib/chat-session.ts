@@ -16,6 +16,7 @@ export type ChatAsk =
       tool: string
       summary: string // what it runs or touches (a command, a path)
       title?: string // the agent's own sentence for it ("Claude wants to …")
+      rule?: string // the hexmap rule that asked (the policy gate)
       always: boolean // "Always (for this session)" is offered
     }
   | { id: string; kind: "question"; questions: ChatQuestion[] }

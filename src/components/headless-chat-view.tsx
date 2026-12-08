@@ -12,6 +12,7 @@ import { answerChat, closeChat, openChat, sendChat, stopChat, useChats } from ".
 import { focusChat } from "../terminal/chat-shown"
 import { overlayOpen } from "./refocus-terminal"
 import { Markdown, Row } from "./chat-cards"
+import { ChatPane } from "./chat-pane"
 import { Composer } from "./chat-view"
 import { ChatCircle, ShieldWarning } from "./icons"
 import "./chat.css"
@@ -115,7 +116,9 @@ export function HeadlessChatView({ entryId, focused }: { entryId: string; focuse
               </p>
             )}
             {rows.map((r) => (
-              <Row key={r.kind === "tools" ? `t:${r.id}` : r.item.id} row={r} />
+              <ChatPane.Provider key={r.kind === "tools" ? `t:${r.id}` : r.item.id} value={entryId}>
+                <Row row={r} />
+              </ChatPane.Provider>
             ))}
             {draft && <Markdown text={draft} />}
             {phase === "working" && !ask && !draft && (
@@ -182,6 +185,12 @@ function AskCard({ entryId, ask, label }: { entryId: string; ask: ChatAsk; label
         </div>
         {ask.summary && ask.summary !== ask.tool && (
           <code className="chat-ask-cmd">{ask.summary}</code>
+        )}
+        {ask.rule && (
+          <div className="chat-ask-rule">
+            Asked by your rule{" "}
+            <button onClick={() => useStore.getState().openView("policies")}>{ask.rule}</button>
+          </div>
         )}
         <div className="chat-ask-foot">
           <button
