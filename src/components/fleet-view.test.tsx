@@ -81,7 +81,7 @@ describe("FleetView", () => {
     const agent = screen.getByRole("button", { name: /^Claude agent .*working$/ })
     fireEvent.click(agent)
     const focus = vi.spyOn(useStore.getState(), "focusSession")
-    fireEvent.click(screen.getByText("Go to pane"))
+    fireEvent.click(screen.getByText("Go to the terminal"))
     expect(focus).toHaveBeenCalledWith("p1")
   })
 

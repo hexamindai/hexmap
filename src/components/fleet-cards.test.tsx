@@ -215,7 +215,8 @@ describe("FleetPanel", () => {
       branches: [{ name: "fix", agents: [], linked: [a], dirs: [] }],
     })
     panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: r, agent: a }) })
-    expect(screen.getByText("also")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Session" }))
+    expect(screen.getByText("Also")).toBeInTheDocument()
     expect(screen.getByText("#9 · fix")).toBeInTheDocument()
     expect(screen.getByText("/w/r-wt")).toBeInTheDocument()
     expect(screen.getByText("r-x · r-y")).toBeInTheDocument()
@@ -224,6 +225,7 @@ describe("FleetPanel", () => {
   it("an agent with no PR, sub-agents or tokens", () => {
     const a = agent({ status: "done" })
     panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: repo(), agent: a }) })
+    fireEvent.click(screen.getByRole("button", { name: "Session" }))
     expect(screen.getByText("Sub-agents · 0")).toBeInTheDocument()
     expect(screen.getAllByText("none").length).toBeGreaterThan(0)
   })
@@ -231,7 +233,12 @@ describe("FleetPanel", () => {
   it("an agent's MCP servers and skills: unsupported, none, none seen, failed only", () => {
     const show = (toolbox: FleetAgent["toolbox"]) => {
       const a = agent({ kind: "codex", toolbox })
-      return panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: repo(), agent: a }) })
+      const r = panel({
+        sel: { kind: "agent", id: "a" },
+        agentOf: () => ({ repo: repo(), agent: a }),
+      })
+      fireEvent.click(screen.getByRole("button", { name: "Session" }))
+      return r
     }
     let r = show({ mcp: {}, mcpFailed: { echo: 2 }, mcpLoaded: ["echo"], skills: null })
     expect(screen.getByText("not supported yet")).toBeInTheDocument()
@@ -246,6 +253,7 @@ describe("FleetPanel", () => {
 
   it("an agent before its first turn ends", () => {
     panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: repo(), agent: agent() }) })
+    fireEvent.click(screen.getByRole("button", { name: "Session" }))
     expect(screen.getAllByText("after its first turn").length).toBe(2)
   })
 

@@ -159,7 +159,28 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
     })
     hooks.out({ phase: "idle" })
     if (o.message) send(o.message)
-    for await (const m of q) hooks.out(stream.take(m))
+    for await (const m of q) {
+      hooks.out(stream.take(m))
+      // (a turn over: what fills its context now, the agent panel's breakdown; best-effort)
+      if ((m as { type?: string }).type === "result") void contextNow()
+    }
+  }
+
+  const contextNow = async () => {
+    try {
+      const u = await q?.getContextUsage({ detail: "summary" })
+      if (!u || closed) return
+      const context = {
+        total: u.totalTokens,
+        max: u.maxTokens,
+        parts: u.categories
+          .filter((c) => c.tokens > 0)
+          .map((c) => ({ name: c.name, tokens: c.tokens, kind: c.kind })),
+      }
+      hooks.out({ events: [stream.ev("ContextUsage", { context })] })
+    } catch {
+      /* an older claude: no breakdown */
+    }
   }
 
   const send = (text: string) => {

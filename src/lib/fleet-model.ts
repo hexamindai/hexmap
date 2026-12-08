@@ -11,6 +11,7 @@ import type {
   AgentKind,
   AgentNode,
   AgentStatus,
+  ContextBreakdown,
   TokenUsage,
   Toolbox,
 } from "./agent-graph"
@@ -46,6 +47,7 @@ export interface FleetAgent {
   currentTool?: string
   tokens?: TokenUsage
   toolbox?: Toolbox // its MCP servers and skills (after its first turn)
+  context?: ContextBreakdown // what fills its context, by part (chats)
   subs: FleetSub[]
 }
 
@@ -139,6 +141,7 @@ function toAgent(graph: AgentGraph, n: AgentNode, paneId: string, input: FleetIn
     ...(n.currentTool ? { currentTool: n.currentTool } : {}),
     ...(n.tokens ? { tokens: n.tokens } : {}),
     ...(n.toolbox ? { toolbox: n.toolbox } : {}),
+    ...(n.context ? { context: n.context } : {}),
     subs: n.childIds.flatMap((id) => {
       const c = graph.nodes[id]
       return c ? [{ id: c.id, type: c.agentType, status: c.status }] : []

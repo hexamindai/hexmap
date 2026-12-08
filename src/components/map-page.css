@@ -482,3 +482,221 @@
 .fleet-rule-n.ask {
   color: var(--pol-ask);
 }
+
+/* ── the agent panel (the canvas's "Project map + agent panel"): Overview and Session ── */
+.fleet-panel.ap {
+  gap: 14px;
+}
+.ap-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ap-avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--map-avatar-claude);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+}
+.ap-title {
+  min-width: 0;
+}
+.ap-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ap-sub {
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 2px;
+}
+.ap-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--map-switch);
+  border-radius: 9px;
+}
+.ap-tabs button {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ap-tabs button[aria-pressed="true"] {
+  background: var(--map-surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.ap-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ap-chip,
+.ap-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: var(--map-switch);
+  color: var(--text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-chip.mono,
+.ap-panel .mono,
+.ap-facts .mono,
+.ap-sub-row .mono {
+  font-family: var(--mono-font);
+  font-variant-ligatures: none;
+}
+.ap-status {
+  font-weight: 600;
+}
+.ap-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--map-idle-dot);
+}
+.ap-status.needs {
+  color: var(--map-needs);
+  background: var(--map-needs-tint);
+}
+.ap-status.needs i {
+  background: var(--map-needs-dot);
+}
+.ap-status.working {
+  color: var(--map-working);
+  background: color-mix(in srgb, var(--map-working-dot) 14%, var(--map-surface));
+}
+.ap-status.working i {
+  background: var(--map-working-dot);
+}
+.ap-status.small {
+  font-size: 11px;
+  padding: 1px 8px;
+  background: none;
+  font-weight: 500;
+}
+.ap-context {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.ap-context-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text);
+}
+.ap-label {
+  font-weight: 600;
+  color: var(--dim);
+}
+.ap-bar {
+  display: flex;
+  gap: 1px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--map-switch);
+}
+.ap-bar.big {
+  height: 10px;
+  border-radius: 5px;
+}
+.ap-bar span {
+  display: block;
+  height: 100%;
+}
+.ap-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  color: var(--text);
+}
+.ap-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ap-legend > div > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-legend i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+.ap-legend i.free {
+  box-sizing: border-box;
+  border: 1px solid var(--map-line);
+}
+.ap-num {
+  font-family: var(--mono-font);
+}
+.ap-note {
+  font-size: 12px;
+}
+.ap-go {
+  align-self: stretch;
+  height: 36px;
+  justify-content: center;
+}
+.ap-facts {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  row-gap: 7px;
+  column-gap: 10px;
+  margin: 0;
+  font-size: 13px;
+}
+.ap-facts dt {
+  color: var(--dim);
+}
+.ap-facts dd {
+  margin: 0;
+  min-width: 0;
+}
+.ap-facts dd.mono {
+  font-size: 12px;
+}
+.ap-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.fleet-panel.ap .fleet-chip {
+  border-radius: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--map-line);
+  background: var(--map-surface);
+  font-family: var(--mono-font);
+  font-size: 12px;
+}

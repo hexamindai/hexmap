@@ -11,7 +11,7 @@ function repoAgentKinds(r: FleetRepo): AgentKind[] {
   ].map((a) => a.kind)
 }
 import { ArrowSquareOut, Folder, FolderGit, GitBranch, GitPullRequest } from "./icons"
-import { useMemo, type CSSProperties } from "react"
+import { useMemo, useState, type CSSProperties } from "react"
 import { rulesInPane, usePolicy, type PaneDecision } from "../lib/policy-store"
 import type { Decision } from "../lib/policy/types"
 import "./policies-page.css"
@@ -336,111 +336,14 @@ export function FleetPanel(props: {
         .filter((b) => b.linked.some((x) => x.id === a.id))
         .map((b) => (b.name === DETACHED ? "detached HEAD" : b.name)),
     ]
-    const window = contextWindow(a.kind, a.tokens)
-    const ctx = a.tokens && window ? Math.round((a.tokens.context / window.size) * 100) : null
     return (
-      <aside className="fleet-panel" aria-label="Agent">
-        <button className="fleet-back" onClick={() => props.onRepo(agent.repo.key)}>
-          ← {agent.repo.label}
-          {pr ? ` › #${pr.number}` : ""}
-        </button>
-        <h2 className="one">{agentName(a)}</h2>
-        <div className="fleet-panel-row">
-          <span className="fleet-kind">
-            <AgentMark kind={a.kind} size={13} />
-          </span>
-          {agentInfo(a.kind).label} · <span className={statusTone(a.status)}>{agentDoing(a)}</span>
-        </div>
-        <button className="btn primary" onClick={() => goToPane(a.paneId)}>
-          Go to pane
-        </button>
-        <dl className="fleet-facts">
-          <dt>PR</dt>
-          <dd className="one">{pr ? `#${pr.number} ${pr.row?.title ?? ""}` : "none"}</dd>
-          {also.length > 0 && (
-            <>
-              <dt>also</dt>
-              <dd className="one">{also.join(" · ")}</dd>
-            </>
-          )}
-          <dt>branch</dt>
-          <dd className="one">{a.branch ?? "—"}</dd>
-          {a.dir && (
-            <>
-              <dt>checkout</dt>
-              <dd className="one" title={a.dir}>
-                {a.dir}
-              </dd>
-            </>
-          )}
-          {!!a.more?.length && (
-            <>
-              <dt>also in</dt>
-              <dd className="one" title={a.more.join("\n")}>
-                {a.more.map((d) => folderName(d)).join(" · ")}
-              </dd>
-            </>
-          )}
-          {a.cwd && (
-            <>
-              <dt>cwd</dt>
-              <dd className="one">{a.cwd}</dd>
-            </>
-          )}
-          {a.tokens?.model && (
-            <>
-              <dt>model</dt>
-              <dd className="one">{a.tokens.model}</dd>
-            </>
-          )}
-        </dl>
-        {!!a.tokens?.context && (
-          <div className="fleet-context">
-            <div className="fleet-context-head">
-              <span className="faint">context</span>
-              <span>
-                {formatTokens(a.tokens.context)}
-                {window ? ` / ${window.guess ? "~" : ""}${formatTokens(window.size)}` : ""}
-              </span>
-            </div>
-            {ctx !== null && (
-              <div
-                className="fleet-meter"
-                role="meter"
-                aria-label="context used"
-                aria-valuenow={Math.min(100, ctx)}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <span
-                  style={{ width: `${Math.min(100, ctx)}%` }}
-                  // (a guessed window may be too small: no alarm on a guess)
-                  className={window?.guess ? "" : ctx > 90 ? "bad" : ctx > 75 ? "warn" : ""}
-                />
-              </div>
-            )}
-          </div>
-        )}
-        <RulesSection paneId={a.paneId} sessionId={a.sessionId} kind={a.kind} />
-        <h3>Sub-agents · {a.subs.length}</h3>
-        {a.subs.length ? (
-          a.subs.map((s) => (
-            <div key={s.id} className="fleet-panel-row">
-              {s.type}{" "}
-              <span className={statusTone(s.status)}>· {AGENT_STATUS_UI[s.status].word}</span>
-            </div>
-          ))
-        ) : (
-          <div className="faint">none</div>
-        )}
-        <ToolSection title="MCP servers" list={a.toolbox && mcpList(a.toolbox)} unit="call" />
-        <ToolSection
-          title="Skills"
-          list={a.toolbox && skillList(a.toolbox)}
-          unit="use"
-          unsupported={!!a.toolbox && a.toolbox.skills === null}
-        />
-      </aside>
+      <AgentPanel
+        a={a}
+        repoLabel={agent.repo.label}
+        pr={pr}
+        also={also}
+        onBack={() => props.onRepo(agent.repo.key)}
+      />
     )
   }
 
@@ -598,5 +501,210 @@ function RulesSection(o: { paneId: string; sessionId: string; kind: AgentKind })
         <div className="faint">No rule has decided anything in this session yet.</div>
       )}
     </>
+  )
+}
+
+/** A part of the context's bar: its colour (used ones by part, free and reserved quiet). */
+const PART_TONE: Record<string, string> = {
+  Messages: "var(--brand)",
+  "System tools": "color-mix(in srgb, var(--brand) 65%, var(--panel))",
+  "System prompt": "color-mix(in srgb, var(--text) 45%, var(--panel))",
+  "Memory files": "color-mix(in srgb, var(--brand) 40%, var(--panel))",
+  "MCP tools": "color-mix(in srgb, var(--text) 30%, var(--panel))",
+  Skills: "color-mix(in srgb, var(--brand) 25%, var(--panel))",
+}
+const partTone = (name: string, i: number) =>
+  PART_TONE[name] ?? `color-mix(in srgb, var(--brand) ${Math.max(20, 70 - i * 12)}%, var(--panel))`
+
+/** The context: used of the window, by part when the agent said (a chat's `/context`). */
+function ContextBar({ a, big }: { a: FleetAgent; big?: boolean }) {
+  const window = contextWindow(a.kind, a.tokens)
+  const used = a.context?.total ?? a.tokens?.context
+  const max = a.context?.max ?? window?.size
+  if (!used || !max) return null
+  const parts = (a.context?.parts ?? []).filter((p) => p.kind === "used")
+  const pct = Math.min(100, Math.round((used / max) * 100))
+  return (
+    <div className="ap-context">
+      <div className="ap-context-head">
+        <span className="ap-label">Context</span>
+        <span>
+          {formatTokens(used)} of {window?.guess && !a.context ? "~" : ""}
+          {formatTokens(max)} · {pct}%
+        </span>
+      </div>
+      <div
+        className={`ap-bar${big ? " big" : ""}`}
+        role="meter"
+        aria-label="context used"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        {parts.length ? (
+          parts.map((p, i) => (
+            <span
+              key={p.name}
+              title={`${p.name}: ${formatTokens(p.tokens)}`}
+              style={{ width: `${(p.tokens / max) * 100}%`, background: partTone(p.name, i) }}
+            />
+          ))
+        ) : (
+          <span style={{ width: `${pct}%`, background: "var(--brand)" }} />
+        )}
+      </div>
+      {big && parts.length > 0 && (
+        <div className="ap-legend">
+          {parts.map((p, i) => (
+            <div key={p.name}>
+              <i style={{ background: partTone(p.name, i) }} />
+              <span>{p.name}</span>
+              <span className="ap-num">{formatTokens(p.tokens)}</span>
+            </div>
+          ))}
+          <div className="faint">
+            <i className="free" />
+            <span>Free</span>
+            <span className="ap-num">{formatTokens(Math.max(0, max - used))}</span>
+          </div>
+        </div>
+      )}
+      {big && !parts.length && (
+        <div className="faint ap-note">
+          {a.kind === "claude"
+            ? "The breakdown by part comes with Chat sessions."
+            : "No breakdown for this agent."}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The agent panel (the canvas's "Project map + agent panel"): Overview (status, context, the
+ *  rules on it) and Session (where it works, its context by part, sub-agents, MCP, skills). */
+function AgentPanel(o: {
+  a: FleetAgent
+  repoLabel: string
+  pr: FleetPr | undefined
+  also: string[]
+  onBack: () => void
+}) {
+  const { a, pr } = o
+  const [tab, setTab] = useState<"overview" | "session">("overview")
+  const chat = a.paneId.startsWith("chat-")
+  const tone = a.status === "waiting" ? "needs" : a.status === "working" ? "working" : "idle"
+  return (
+    <aside className="fleet-panel ap" aria-label="Agent">
+      <button className="fleet-back" onClick={o.onBack}>
+        ← {o.repoLabel}
+        {pr ? ` › #${pr.number}` : ""}
+      </button>
+      <div className="ap-head">
+        <span className="ap-avatar">
+          <AgentMark kind={a.kind} size={20} />
+        </span>
+        <div className="ap-title">
+          <h2 className="one">{agentName(a)}</h2>
+          <div className="ap-sub">
+            {agentInfo(a.kind).label} · {chat ? "Chat session" : "Terminal session"}
+          </div>
+        </div>
+      </div>
+      <nav className="ap-tabs" aria-label="Agent panel">
+        <button aria-pressed={tab === "overview"} onClick={() => setTab("overview")}>
+          Overview
+        </button>
+        <button aria-pressed={tab === "session"} onClick={() => setTab("session")}>
+          Session
+        </button>
+      </nav>
+      {tab === "overview" ? (
+        <>
+          <div className="ap-chips">
+            <span className={`ap-status ${tone}`}>
+              <i />
+              {AGENT_STATUS_UI[a.status].word}
+              {a.status !== "idle" && a.currentTool ? ` · ${a.currentTool}` : ""}
+            </span>
+            {a.branch && <span className="ap-chip mono">{a.branch}</span>}
+            {pr && <span className="ap-chip">PR #{pr.number}</span>}
+          </div>
+          <ContextBar a={a} />
+          <button className="btn primary ap-go" onClick={() => goToPane(a.paneId)}>
+            Go to {chat ? "the chat" : "the terminal"}
+          </button>
+          <RulesSection paneId={a.paneId} sessionId={a.sessionId} kind={a.kind} />
+        </>
+      ) : (
+        <>
+          <dl className="ap-facts">
+            <dt>PR</dt>
+            <dd className="one">{pr ? `#${pr.number} ${pr.row?.title ?? ""}` : "none"}</dd>
+            {o.also.length > 0 && (
+              <>
+                <dt>Also</dt>
+                <dd className="one">{o.also.join(" · ")}</dd>
+              </>
+            )}
+            <dt>Branch</dt>
+            <dd className="one mono">{a.branch ?? "—"}</dd>
+            {a.dir && (
+              <>
+                <dt>Checkout</dt>
+                <dd className="one mono" title={a.dir}>
+                  {a.dir}
+                </dd>
+              </>
+            )}
+            {!!a.more?.length && (
+              <>
+                <dt>Also in</dt>
+                <dd className="one mono" title={a.more.join("\n")}>
+                  {a.more.map((d) => folderName(d)).join(" · ")}
+                </dd>
+              </>
+            )}
+            {a.cwd && (
+              <>
+                <dt>Folder</dt>
+                <dd className="one mono">{a.cwd}</dd>
+              </>
+            )}
+            {a.tokens?.model && (
+              <>
+                <dt>Model</dt>
+                <dd className="one">{a.tokens.model}</dd>
+              </>
+            )}
+            <dt>Runs as</dt>
+            <dd className="one">{chat ? "Chat session (headless)" : "Terminal session (TUI)"}</dd>
+          </dl>
+          <ContextBar a={a} big />
+          <h3>Sub-agents · {a.subs.length}</h3>
+          {a.subs.length ? (
+            a.subs.map((s) => (
+              <div key={s.id} className="ap-sub-row">
+                <span className="mono">{s.type}</span>
+                <span
+                  className={`ap-status small ${s.status === "working" ? "working" : s.status === "waiting" ? "needs" : "idle"}`}
+                >
+                  <i />
+                  {AGENT_STATUS_UI[s.status].word}
+                </span>
+              </div>
+            ))
+          ) : (
+            <div className="faint">none</div>
+          )}
+          <ToolSection title="MCP servers" list={a.toolbox && mcpList(a.toolbox)} unit="call" />
+          <ToolSection
+            title="Skills"
+            list={a.toolbox && skillList(a.toolbox)}
+            unit="use"
+            unsupported={!!a.toolbox && a.toolbox.skills === null}
+          />
+        </>
+      )}
+    </aside>
   )
 }
