@@ -1,14 +1,15 @@
 import { openNewSession } from "../lib/new-session-store"
+import { useProjects } from "./use-projects"
+import { useShallow } from "zustand/react/shallow"
+import { paneLeads, type AgentKind } from "../lib/agent-graph"
+import { agentSessionTitle } from "../lib/projects"
+import { titleFor, useSessionView } from "../lib/session-view-store"
 import { useEffect, useMemo, useState } from "react"
 import { useTabDrag } from "./use-tab-drag"
 import { useTabRename } from "./use-tab-rename"
 import {
-  MapIcon,
   Plus,
   CaretDown,
-  MagnifyingGlass,
-  GearSix,
-  GithubLogo,
   Bell,
   Minus,
   Square,
@@ -16,16 +17,12 @@ import {
   Copy,
   CornersIn,
   SidebarSimple,
-  Sun,
-  Moon,
   Globe,
   Plugs,
   Desktop,
 } from "./icons"
-import { VIEW_LABEL, viewDot } from "../lib/view-tabs"
-import { activeTheme, focusedTerminal, useStore } from "../store"
+import { activeTheme, useStore } from "../store"
 import { ipc } from "../lib/ipc"
-import { AgentsIcon } from "./agent-marks"
 import { agentIcon } from "./agent-icon"
 import { AGENT_KINDS, agentColor, launchCommand, type InstalledAgent } from "../lib/agent-kinds"
 import { wslContext } from "../lib/wsl"
@@ -38,7 +35,6 @@ import { resolveDefaultShell } from "../lib/shells"
 import { envTitle } from "../lib/ssh-hosts-ui"
 import { hostSections, visibleHosts } from "../lib/ssh-host-list"
 import { TerminalManager } from "../terminal/terminal-manager"
-import brandIcon from "../assets/icon.png"
 import { isMac } from "../lib/platform"
 import type { ShellOption } from "../types"
 
@@ -72,16 +68,12 @@ function useGhMissing(): boolean {
 
 export function TopBar() {
   const tabDrag = useTabDrag("x") // reorder sessions by dragging a tab
-  const ghMissing = useGhMissing()
+  useGhMissing() // (keeps the store's gh check: the PR dialog reads it)
   const tabs = useStore((s) => s.tabs)
   // The terminal tab on screen (none while a view covers the panes): its highlight, and the
   // "driving" rule below (a hidden pane isn't being driven).
   const activeTabId = useStore((s) => (s.activeView ? null : s.activeTabId))
-  const views = useStore((s) => s.views)
   const activeView = useStore((s) => s.activeView)
-  const fleetDot = useStore((s) =>
-    viewDot("fleet", s.agents, s.windowFocused && !s.activeView ? focusedTerminal(s) : undefined),
-  )
   const shells = useStore((s) => s.shells)
   const sshHosts = useStore((s) => s.sshHosts)
   const sshPinned = useStore((s) => s.settings.ssh.pinned)
@@ -105,10 +97,8 @@ export function TopBar() {
   )
   const home = useStore((s) => s.home)
   const defaultShellPref = useStore((s) => s.settings.defaultShell)
-  const rightView = useStore((s) => s.rightView)
   const sidebarCollapsed = useStore((s) => s.sidebarCollapsed)
   const scheme = useStore((s) => activeTheme(s).scheme)
-  const profile = useStore((s) => s.profile)
   const [maximized, setMaximized] = useState(false)
   const [fullScreen, setFullScreen] = useState(false)
   const [shellMenu, setShellMenu] = useState(false)
@@ -125,6 +115,43 @@ export function TopBar() {
       live = false
     }
   }, [shellMenu])
+
+  // The strip holds the tabs of the project on screen (the sidebar lists every project).
+  const { projects, keyOf, rootOf } = useProjects()
+  const current =
+    tabs.find((t) => t.id === activeTabId) ??
+    tabs.find((t) => t.id === useStore.getState().activeTabId)
+  const focusedId = current?.activeSessionId
+  // (a tab of folders only has no terminal: its project is the one listing it)
+  const project = current
+    ? focusedId
+      ? projects.find((p) => p.key === keyOf(focusedId))
+      : projects.find((p) => p.tabIds.includes(current.id))
+    : undefined
+  // (a remote tab: the other remote tabs, as each machine's terminals have no project here)
+  const stripTabs = !current
+    ? []
+    : project
+      ? tabs.filter((t) => project.tabIds.includes(t.id))
+      : tabs.filter((t) => !projects.some((p) => p.tabIds.includes(t.id)))
+  const projectRoot = focusedId ? rootOf(focusedId) : (project?.root ?? null)
+
+  // Each strip tab's agent and name (flat: a hook event re-renders only when these change)
+  const agentsFlat = useStore(
+    useShallow((s) => {
+      const leads = paneLeads(s.agents)
+      return s.tabs.flatMap((t) => {
+        const n = leads[t.activeSessionId]
+        return n && n.status !== "done" ? [t.activeSessionId, n.agent] : []
+      })
+    }),
+  )
+  const tabAgents: Record<string, string> = {}
+  for (let i = 0; i < agentsFlat.length; i += 2) tabAgents[agentsFlat[i]!] = agentsFlat[i + 1]!
+  const agentMeta = useStore((s) => s.agentMeta)
+  const titles = useSessionView((v) => v.titles)
+  const paneGit = useStore((s) => s.paneGit)
+  const paneBranch = (id: string) => paneGit[id]?.branch
 
   const rename = useTabRename()
   const editingId = rename.editingId
@@ -196,52 +223,30 @@ export function TopBar() {
 
   return (
     // macOS: room for its own window buttons — none in full screen, where they hide
-    <div className={`topbar${isMac && !fullScreen ? " mac-buttons" : ""}`}>
-      <button
-        className={`iconbtn${sidebarCollapsed ? "" : " on"}`}
-        title={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
-        onClick={() => useStore.getState().setSidebarCollapsed(!sidebarCollapsed)}
-      >
-        <SidebarSimple size={15} />
-      </button>
-      <div className="brand">
-        <img className="brand-icon" src={brandIcon} alt="" width={18} height={18} />
-        <span className="brand-name">hexmap</span>
-        {profile && (
-          <span
-            className="brand-profile"
-            title={`Profile "${profile}" — its own settings and layout`}
-          >
-            {profile}
-          </span>
-        )}
-      </div>
-      <div className="vdivider" />
-
+    // (on the Map the strip hides: its header is the drag area; kept while the sidebar is
+    // folded, as its button is the way back)
+    // (macOS: on the Map the header is the drag area, so the strip goes; elsewhere it holds the
+    // window buttons. Folded sidebar: room for macOS's own buttons, which sit over the strip.)
+    <div
+      className={`topbar${isMac && activeView && !sidebarCollapsed ? " on-view" : ""}${
+        isMac && !fullScreen && sidebarCollapsed ? " mac-buttons" : ""
+      }`}
+    >
+      {sidebarCollapsed && (
+        <button
+          className="iconbtn"
+          title="Show sidebar"
+          onClick={() => useStore.getState().setSidebarCollapsed(false)}
+        >
+          <SidebarSimple size={15} />
+        </button>
+      )}
       <div className="tabs">
-        {views.length > 0 && (
-          <div className="view-tabs">
-            {views.map((kind) => (
-              <div
-                key={kind}
-                className={`tab view-tab${activeView === kind ? " active" : ""}`}
-                title={kind === "fleet" ? "Map: your projects and their agents" : undefined}
-                onMouseDown={() => useStore.getState().openView(kind)}
-              >
-                {kind === "fleet" && fleetDot && (
-                  <span className={`dot ${fleetDot}${fleetDot === "accent" ? " pulse" : ""}`} />
-                )}
-                <MapIcon size={14} className="view-tab-icon" />
-                <span className="tab-title">{VIEW_LABEL[kind]}</span>
-              </div>
-            ))}
-          </div>
-        )}
         <div className="tab-list" {...tabDrag.listProps}>
           {tabDrag.target && (
             <span className="tab-drop-line x" style={{ left: tabDrag.target.offset - 1 }} />
           )}
-          {tabs.map((tab) => {
+          {stripTabs.map((tab) => {
             const ids = allSessionIds(tab.root)
             const badge = aggregateBadge(
               ids.flatMap((id) => {
@@ -290,8 +295,29 @@ export function TopBar() {
                 ) : (
                   (() => {
                     const { base, more } = tabTitleParts(tab, sessions, home)
+                    // (an agent's tab: its icon and the session's name, as in the sidebar)
+                    const kind = tabAgents[tab.activeSessionId] as AgentKind | undefined
+                    const Icon = kind ? agentIcon(kind) : null
+                    const label = kind
+                      ? agentSessionTitle({
+                          name: agentMeta[tab.activeSessionId]?.name,
+                          firstMessage: titleFor(
+                            titles,
+                            tab.activeSessionId,
+                            kind,
+                            paneLeads(useStore.getState().agents)[tab.activeSessionId]?.sessionId,
+                          ),
+                          branch: paneBranch(tab.activeSessionId),
+                          label: AGENT_KINDS[kind].label,
+                        })
+                      : base
                     return (
                       <>
+                        {Icon && (
+                          <span className={`side-agent ${kind}`}>
+                            <Icon size={11} />
+                          </span>
+                        )}
                         {sessions[tab.activeSessionId]?.peer && (
                           <Desktop
                             size={12}
@@ -299,7 +325,7 @@ export function TopBar() {
                             aria-label={`On ${sessions[tab.activeSessionId]!.peer!.machine}`}
                           />
                         )}
-                        <span className="tab-title">{base}</span>
+                        <span className="tab-title">{label}</span>
                         {more && (
                           <span className="tab-more" title="Panes here run on other places too">
                             {more}
@@ -328,9 +354,8 @@ export function TopBar() {
         <div className="newtab">
           <button
             className="iconbtn"
-            title="New tab"
-            disabled={!defaultShell}
-            onClick={() => openTab()}
+            title="New chat or terminal here"
+            onClick={() => openNewSession(projectRoot ?? undefined)}
           >
             <Plus size={14} />
           </button>
@@ -441,63 +466,6 @@ export function TopBar() {
         >
           <Bell size={15} weight={waiting.length ? "fill" : "regular"} />
           {waiting.length > 0 && <span className="bell-count">{waiting.length}</span>}
-        </button>
-        <button className="searchpill" onClick={() => useStore.getState().setPaletteOpen(true)}>
-          <MagnifyingGlass size={12} />
-          <span>Search or run</span>
-          <span className="kbd">⌘K</span>
-        </button>
-        {/* The right-side panel: the agents list (click again → hide). Folders and their git
-            changes are pane tabs now (docs/architecture/features/WORKDIR_OBJECTS.md). */}
-        <button
-          className={`iconbtn${rightView === "agents" && !activeView ? " on" : ""}`}
-          data-tip="Agents"
-          aria-label="Agents"
-          onClick={() => {
-            const s = useStore.getState()
-            // In a view the panel is set aside: the button goes back to the panes, panel open.
-            if (s.activeView) {
-              s.setRightView("agents")
-              s.showTerminals()
-              return
-            }
-            s.setRightView(rightView === "agents" ? null : "agents")
-          }}
-        >
-          <AgentsIcon size={15} />
-        </button>
-        <button
-          // muted without gh; it still opens (the dialog says how to install it)
-          className={`iconbtn${ghMissing ? " muted" : ""}`}
-          data-tip={
-            ghMissing ? "Pull requests (GitHub CLI isn't installed)" : "Pull requests (GitHub)"
-          }
-          aria-label="Pull requests"
-          onClick={() => useStore.getState().setPrDialogOpen(true)}
-        >
-          <GithubLogo size={15} />
-        </button>
-        {/* One-click dark ↔ light for the current theme (leaves "system" for an explicit pick). */}
-        <button
-          className="iconbtn"
-          data-tip={scheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          data-tip-end=""
-          aria-label={scheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          onClick={() => {
-            const st = useStore.getState()
-            st.updateSettings({ ...st.settings, appearance: scheme === "dark" ? "light" : "dark" })
-          }}
-        >
-          {scheme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
-        <button
-          className="iconbtn"
-          data-tip="Settings"
-          data-tip-end=""
-          aria-label="Settings"
-          onClick={() => useStore.getState().setSettingsOpen(true)}
-        >
-          <GearSix size={15} />
         </button>
         {/* macOS draws its own (red / yellow / green) */}
         {!isMac && (

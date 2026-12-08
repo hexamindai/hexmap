@@ -149,14 +149,16 @@ export function FleetCard(props: {
               {kinds.length > 0 && (
                 <span className="fleet-root-agents">
                   {kinds.slice(0, 4).map((k, i) => (
-                    <span key={i} className="fleet-root-avatar">
+                    <span key={i} className={`fleet-root-avatar ${k}`}>
                       <AgentMark kind={k} size={13} />
                     </span>
                   ))}
                 </span>
               )}
               {r.counts.waiting > 0 && (
-                <span className="fleet-root-st warn">{r.counts.waiting} need you</span>
+                <span className="fleet-root-st warn">
+                  {r.counts.waiting} {r.counts.waiting === 1 ? "needs" : "need"} you
+                </span>
               )}
               {r.counts.working > 0 && (
                 <span className="fleet-root-st ok">{r.counts.working} working</span>
@@ -490,23 +492,7 @@ export function FleetPanel(props: {
     )
   }
 
-  return (
-    <aside className="fleet-panel" aria-label="Repos">
-      <h3>Repos · {repos.length}</h3>
-      {repos.map((r) => (
-        <button key={r.key} className="fleet-repo-row" onClick={() => props.onRepo(r.key)}>
-          <b className="one">{r.label}</b>
-          <span className="faint">
-            {plural(r.counts.prs, "PR")} · {plural(r.counts.agents, "agent")}
-          </span>
-          <RepoCounts repo={r} />
-        </button>
-      ))}
-      <div className="fleet-hint faint">
-        Repos with a live agent session. Open one to see its PRs and the agents on them.
-      </div>
-    </aside>
-  )
+  return null // (nothing open: the Map shows who needs you instead)
 }
 
 const UNUSED_SHOWN = 4 // (a long list of unused ones folds into "+N loaded, unused")

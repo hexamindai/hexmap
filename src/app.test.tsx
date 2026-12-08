@@ -37,10 +37,9 @@ describe("App (integration)", () => {
     render(<App />)
     // Chrome is present immediately.
     expect(screen.getByText("hexmap")).toBeInTheDocument()
-    expect(screen.getByText("Sessions")).toBeInTheDocument()
-    expect(screen.getByText("Search or run")).toBeInTheDocument()
-    // Async effects: platform label + first session from listShells().
-    expect(await screen.findByText("macOS")).toBeInTheDocument()
+    expect(screen.getByText("Projects")).toBeInTheDocument()
+    expect(screen.getByText("Search chats and projects")).toBeInTheDocument()
+    // Async: the first session, from listShells().
     await waitFor(() => expect(useStore.getState().tabs).toHaveLength(1))
   })
 
@@ -294,7 +293,7 @@ describe("App — ssh hosts without a backend", () => {
     render(<App />)
     await waitFor(() => expect(useStore.getState().tabs).toHaveLength(1))
     await waitFor(() => expect(ipc.listSshHosts).toHaveBeenCalled(), { timeout: 2000 })
-    expect(screen.getByText("Sessions")).toBeInTheDocument()
+    expect(screen.getByText("Projects")).toBeInTheDocument()
   })
 
   it("fetches the hosts only after startup, not at mount", async () => {

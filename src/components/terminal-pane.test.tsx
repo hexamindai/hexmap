@@ -1,3 +1,4 @@
+import { SURFACE_DRAG_TYPE } from "../lib/group-move"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, fireEvent, createEvent } from "@testing-library/react"
 import { TerminalPane } from "./terminal-pane"
@@ -40,6 +41,12 @@ const mountPane = () => {
 const leaf = () => st().tabs[0]!.root as PaneLeaf
 
 /** Render the first tab's pane, re-rendering on store changes like PaneLayout would. */
+/** A pane action, from the header's ⋯ menu (opened first). */
+const fromMenu = (title: string | RegExp) => {
+  fireEvent.mouseDown(screen.getByRole("button", { name: "More" }), { button: 0 })
+  return screen.getByTitle(title)
+}
+
 const renderPane = (tabId: string) => {
   const view = render(<TerminalPane pane={leaf()} tabId={tabId} />)
   const rerender = () => view.rerender(<TerminalPane pane={leaf()} tabId={tabId} />)
@@ -52,32 +59,53 @@ beforeEach(() => {
 })
 
 describe("TerminalPane", () => {
-  it("renders the pane header (cwd-basename title + shell-type badge)", () => {
+  it("one terminal: a session header (its title, then what and where)", () => {
     const { tabId, id } = mountPane()
     st().setSessionCwd(id, "/w/proj")
     renderPane(tabId)
-    expect(screen.getByText("proj")).toBeInTheDocument() // title = cwd basename
+    expect(document.querySelector(".session-head-title")).toHaveTextContent("proj")
+    expect(document.querySelector(".session-head-sub")).toHaveTextContent("Terminal · proj")
+  })
+
+  it("the session header drags its terminal (the pane's only handle)", () => {
+    const { tabId, id } = mountPane()
+    renderPane(tabId)
+    const setData = vi.fn()
+    fireEvent.dragStart(document.querySelector(".session-head")!, {
+      dataTransfer: { setData, effectAllowed: "" },
+    })
+    expect(setData).toHaveBeenCalledWith(SURFACE_DRAG_TYPE, id)
+    expect(st().dragging).toMatchObject({ tabId, sessionId: id })
+  })
+
+  it("several terminals: their tabs and the shell badge instead", () => {
+    const { tabId, id } = mountPane()
+    st().setSessionCwd(id, "/w/proj")
+    st().newSurface()
+    renderPane(tabId)
+    expect(document.querySelector(".session-head")).toBeNull()
+    expect(screen.getAllByRole("tab")).toHaveLength(2)
     expect(screen.getByText("sh")).toBeInTheDocument() // badge = shell type
   })
 
   it("the split-right button splits this pane", () => {
     const { tabId } = mountPane()
     renderPane(tabId)
-    fireEvent.mouseDown(screen.getByTitle("Split right"))
+    fireEvent.mouseDown(fromMenu("Split right"))
     expect(allSessionIds(st().tabs[0]!.root)).toHaveLength(2)
   })
 
   it("the split-down button splits vertically", () => {
     const { tabId } = mountPane()
     renderPane(tabId)
-    fireEvent.mouseDown(screen.getByTitle("Split down"))
+    fireEvent.mouseDown(fromMenu("Split down"))
     expect(st().tabs[0]!.root.type).toBe("split")
   })
 
   it("the close button closes a single-terminal pane (last pane → tab removed)", () => {
     const { tabId } = mountPane()
     renderPane(tabId)
-    fireEvent.mouseDown(screen.getByTitle("Close pane"))
+    fireEvent.mouseDown(fromMenu("Close pane"))
     expect(st().tabs).toHaveLength(0)
   })
 
@@ -92,7 +120,7 @@ describe("TerminalPane — surfaces", () => {
   it("the new-terminal button adds a surface tab to this pane", () => {
     const { tabId } = mountPane()
     const view = renderPane(tabId)
-    fireEvent.mouseDown(screen.getByTitle(/New terminal/))
+    fireEvent.mouseDown(fromMenu(/New terminal/))
     expect(leaf().entryIds).toHaveLength(2)
     view.rerender()
     expect(screen.getAllByRole("tab")).toHaveLength(2)
@@ -122,7 +150,7 @@ describe("TerminalPane — surfaces", () => {
     const { tabId } = mountPane()
     st().newSurface()
     renderPane(tabId)
-    fireEvent.mouseDown(screen.getByTitle("Close pane"))
+    fireEvent.mouseDown(fromMenu("Close pane"))
     expect(st().closeConfirm).toMatchObject({ kind: "pane", count: 2 })
     expect(leaf().entryIds).toHaveLength(2)
   })
@@ -215,9 +243,9 @@ describe("TerminalPane — hidden surfaces keep running", () => {
   it("only a left-click on the new-terminal button adds a surface", () => {
     const { tabId } = mountPane()
     renderPane(tabId)
-    fireEvent.mouseDown(screen.getByTitle(/New terminal/), { button: 2 })
+    fireEvent.mouseDown(fromMenu(/New terminal/), { button: 2 })
     expect(leaf().entryIds).toHaveLength(1)
-    fireEvent.mouseDown(screen.getByTitle(/New terminal/), { button: 0 })
+    fireEvent.mouseDown(fromMenu(/New terminal/), { button: 0 })
     expect(leaf().entryIds).toHaveLength(2)
   })
 })
@@ -472,6 +500,7 @@ describe("TerminalPane — host chip and colour", () => {
 
   it("a local pane keeps its shell badge", () => {
     const { tabId } = mountPane()
+    st().newSurface() // (one terminal shows the session header instead)
     renderPane(tabId)
     expect(document.querySelector(".host-chip")).toBeNull()
     expect(document.querySelector(".pane-badge")).not.toBeNull()
@@ -497,7 +526,7 @@ describe("TerminalPane — folder entries", () => {
     const { tabId, id } = mountPane()
     st().setSessionCwd(id, "/w/rts")
     renderPane(tabId)
-    fireEvent.mouseDown(screen.getByTitle("Open folder in a new tab"), { button: 0 })
+    fireEvent.mouseDown(fromMenu("Open folder in a new tab"), { button: 0 })
     const pane = leaf()
     expect(pane.entryIds).toHaveLength(2)
     expect(st().objects[pane.activeEntryId]).toEqual({ kind: "folder", path: "/w/rts" })
@@ -512,7 +541,7 @@ describe("TerminalPane — folder entries", () => {
       },
     })
     renderPane(tabId)
-    fireEvent.mouseDown(screen.getByTitle("Open folder in a new tab"), { button: 0 })
+    fireEvent.mouseDown(fromMenu("Open folder in a new tab"), { button: 0 })
     expect(leaf().entryIds).toHaveLength(1) // nothing opened yet
     fireEvent.mouseDown(screen.getByText(/^edits · /), { button: 0 })
     expect(st().objects[leaf().activeEntryId]!.path).toBe("/w/rts-e")

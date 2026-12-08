@@ -17,27 +17,6 @@ beforeEach(() => {
 })
 
 describe("TopBar", () => {
-  it("renders the brand and open tabs", () => {
-    st().newTab(testShell)
-    st().renameTab(st().tabs[0]!.id, "build")
-    render(<TopBar />)
-    expect(screen.getByText("hexmap")).toBeInTheDocument()
-    expect(screen.getByText("build")).toBeInTheDocument()
-  })
-
-  it("the search pill opens the command palette", () => {
-    render(<TopBar />)
-    fireEvent.click(screen.getByText("Search or run"))
-    expect(st().paletteOpen).toBe(true)
-  })
-
-  it("the + button opens a new tab", () => {
-    render(<TopBar />)
-    const before = st().tabs.length
-    fireEvent.click(screen.getByTitle("New tab"))
-    expect(st().tabs.length).toBe(before + 1)
-  })
-
   it("window controls call the ipc seam", () => {
     render(<TopBar />)
     fireEvent.click(screen.getByTitle("Minimize"))
@@ -110,16 +89,6 @@ describe("TopBar", () => {
     expect(screen.getByTitle("Restore")).toBeInTheDocument()
   })
 
-  it("the Agents icon shows the right panel; again hides it (no Files or Changes icons)", () => {
-    render(<TopBar />)
-    fireEvent.click(screen.getByRole("button", { name: "Agents" }))
-    expect(st().rightView).toBe("agents")
-    fireEvent.click(screen.getByRole("button", { name: "Agents" }))
-    expect(st().rightView).toBeNull()
-    expect(screen.queryByRole("button", { name: "Files" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "Changes" })).toBeNull()
-  })
-
   it("the bell shows a waiting count and jumps to that session", () => {
     st().newTab(testShell)
     st().newTab(testShell)
@@ -145,22 +114,6 @@ describe("TopBar", () => {
     fireEvent.mouseDown(screen.getByText("bash")) // menu item
     expect(st().tabs.length).toBe(before + 1)
     expect(container.querySelector(".shell-menu")).toBeFalsy() // menu closed
-  })
-
-  it("the sun/moon button flips the current theme between dark and light", () => {
-    render(<TopBar />)
-    fireEvent.click(screen.getByLabelText("Switch to dark theme"))
-    expect(st().settings.appearance).toBe("dark")
-    fireEvent.click(screen.getByLabelText("Switch to light theme"))
-    expect(st().settings.appearance).toBe("light")
-  })
-
-  it("from System, it switches to the opposite of what the OS shows", () => {
-    st().setSystemDark(false)
-    st().setSettings({ ...st().settings, appearance: "system" })
-    render(<TopBar />)
-    fireEvent.click(screen.getByLabelText("Switch to dark theme"))
-    expect(st().settings.appearance).toBe("dark")
   })
 })
 
@@ -224,23 +177,13 @@ describe("TopBar — picker with hosts but no local shells", () => {
   })
 })
 
-describe("TopBar — profile badge", () => {
-  it("shows a non-default profile next to the brand, nothing for the installed app", () => {
-    const { unmount } = render(<TopBar />)
-    expect(document.querySelector(".brand-profile")).toBeNull()
-    unmount()
-    useStore.setState({ profile: "dev" })
-    render(<TopBar />)
-    expect(document.querySelector(".brand-profile")!.textContent).toBe("dev")
-  })
-})
-
 describe("TopBar — ssh states on the tab dot and the bell", () => {
   it("a disconnected ssh pane turns its tab's dot red; a prompt, amber, and counts on the bell", () => {
     st().newTab(hostShellOption(testHost("web")))
     const id = st().tabs[0]!.activeSessionId
     st().setRemotePhase(id, "closed", "lost")
-    st().newTab(testShell) // another tab in front: the ssh pane is off-screen
+    // another ssh tab in front (the strip shows the remote tabs together): the pane is off-screen
+    st().newTab(hostShellOption(testHost("web2")))
     const { rerender } = render(<TopBar />)
     expect(document.querySelector(".tab .dot.red")).not.toBeNull()
     act(() => st().setRemotePhase(id, "prompt", "password"))
@@ -270,7 +213,7 @@ describe("TopBar — host colour on the tab", () => {
       settings: { ...s.settings, ssh: { ...s.settings.ssh, colors: { "prod-*": "red" } } },
     }))
     st().newTab(hostShellOption(testHost("prod-db")))
-    st().newTab(testShell)
+    st().newTab(hostShellOption(testHost("web"))) // (remote tabs share the strip)
     render(<TopBar />)
     const tabs = [...document.querySelectorAll(".tab-list .tab")] as HTMLElement[]
     expect(tabs[0]!.style.boxShadow).toContain("var(--red)")
@@ -389,65 +332,11 @@ describe("TopBar — Connect all", () => {
   })
 })
 
-describe("TopBar pull requests button", () => {
-  it("a tooltip on hover (the drag region hides native ones); muted without gh", async () => {
-    vi.mocked(ipc.ghInstalled).mockResolvedValue(false)
-    render(<TopBar />)
-    const btn = screen.getByRole("button", { name: "Pull requests" })
-    await waitFor(() => expect(btn).toHaveClass("muted"))
-    expect(btn).toHaveAttribute("data-tip", "Pull requests (GitHub CLI isn't installed)")
-    for (const name of ["Agents", "Settings"])
-      expect(screen.getByRole("button", { name })).toHaveAttribute("data-tip")
-    vi.mocked(ipc.ghInstalled).mockResolvedValue(true)
-    window.dispatchEvent(new Event("focus")) // installed it meanwhile
-    await waitFor(() => expect(btn).not.toHaveClass("muted"))
-  })
-
-  describe("view tabs", () => {
-    it("shows the Map tab before the terminal tabs, highlighted when shown", () => {
-      st().newTab(testShell)
-      st().renameTab(st().tabs[0]!.id, "build")
-      st().openView("fleet")
-      const { container } = render(<TopBar />)
-      const fleet = screen.getByText("Map").closest(".tab")!
-      expect(fleet).toHaveClass("active")
-      // The terminal tab isn't highlighted while the view covers it.
-      expect(screen.getByText("build").closest(".tab")).not.toHaveClass("active")
-      // Not in the terminal tabs' drag list (its gaps index into `tabs`).
-      expect(container.querySelector(".tab-list")!.contains(fleet)).toBe(false)
-    })
-
-    it("clicking it switches to the view; clicking a terminal tab leaves it", () => {
-      st().newTab(testShell)
-      st().renameTab(st().tabs[0]!.id, "build")
-      st().openView("fleet")
-      st().showTerminals()
-      render(<TopBar />)
-      fireEvent.mouseDown(screen.getByText("Map"))
-      expect(st().activeView).toBe("fleet")
-      fireEvent.mouseDown(screen.getByText("build"))
-      expect(st().activeView).toBeNull()
-    })
-
-    it("Agents in a view: shown off (the panel is set aside); a click goes back with it open", () => {
-      st().newTab(testShell)
-      st().setRightView("agents")
-      st().openView("fleet")
-      render(<TopBar />)
-      const btn = screen.getByRole("button", { name: "Agents" })
-      expect(btn).not.toHaveClass("on")
-      fireEvent.click(btn)
-      expect(st().activeView).toBeNull()
-      expect(st().rightView).toBe("agents")
-      expect(btn).toHaveClass("on")
-      fireEvent.click(btn) // (on the panes: it toggles as ever)
-      expect(st().rightView).toBeNull()
-    })
-
-    it("the Map is home: no × to close it", () => {
-      st().newTab(testShell)
-      render(<TopBar />)
-      expect(screen.getByText("Map").closest(".tab")!.querySelector(".tab-close")).toBeNull()
-    })
+describe("TopBar — off macOS on the Map", () => {
+  it("stays (it holds the window buttons)", () => {
+    useStore.setState({ activeView: "fleet" })
+    const { container } = render(<TopBar />)
+    expect(container.querySelector(".topbar")).not.toHaveClass("on-view")
+    expect(screen.getByTitle("Close")).toBeInTheDocument()
   })
 })

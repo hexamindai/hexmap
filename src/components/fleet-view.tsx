@@ -6,7 +6,8 @@
 // cards. The open repo turns slowly while the mouse is still (lib/fleet-motion).
 import { HexRings } from "./hex-rings"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { Graph, Minus, Plus, PushPinSlash } from "./icons"
+import { Bell, Graph, PushPinSlash, ZoomFit, ZoomIn, ZoomOut } from "./icons"
+import "./map-page.css"
 import { useStore, activeTheme } from "../store"
 import { useFleetModel } from "./use-fleet-data"
 import {
@@ -30,6 +31,7 @@ import {
   ZOOM_MIN,
   cardInView,
   clampZoom,
+  fitView,
   keyPan,
   keyZoom,
   wheelPan,
@@ -51,10 +53,37 @@ import {
 import { type Selection, type NodeInfo, RepoCounts, FleetCard, FleetPanel } from "./fleet-cards"
 import { FleetInventory } from "./fleet-inventory"
 import { useFleetLayout } from "./use-fleet-layout"
+import { NeedsYou } from "./map-needs-you"
+import { openSession } from "./refocus-terminal"
+import { filterCounts, filterRepos, waitingAgents, type MapFilter } from "../lib/fleet-filter"
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** The filter chips: what each shows, and its dot. */
+const CHIPS: { f: Exclude<MapFilter, "all">; label: string }[] = [
+  { f: "waiting", label: "Needs you" },
+  { f: "working", label: "Working" },
+  { f: "idle", label: "Idle" },
+]
 
 export function FleetView() {
-  const repos = useFleetModel()
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const openRoots = useRef<string[]>([])
+  const allRepos = useFleetModel()
+  // The chips' filter: the tiles shown (the graph is laid out from these alone).
+  const [filter, setFilter] = useState<MapFilter>("all")
+  // (the open project stays while a chip would hide it: a filter never closes it or drops its pins)
+  const repos = useMemo(() => {
+    const shown = filterRepos(allRepos, filter)
+    // (by its roots too: its key can move to owner/name while a chip hides it)
+    const kept =
+      openKey &&
+      (allRepos.find((r) => r.key === openKey) ??
+        allRepos.find((r) => r.roots.some((x) => openRoots.current.includes(x))))
+    return kept && !shown.includes(kept) ? [...shown, kept] : shown
+  }, [allRepos, filter, openKey])
+  const counts = useMemo(() => filterCounts(allRepos), [allRepos])
+  const waiting = useMemo(() => waitingAgents(allRepos), [allRepos])
   const [sel, setSel] = useState<Selection>(null)
   // The graph, or the inventory over it (the graph stays mounted: its camera, open repo and pins
   // keep; its motion pauses). A row picked there marks the open sessions that used it.
@@ -67,7 +96,6 @@ export function FleetView() {
   // What's open is also held by its checkout roots: a folder's key becomes owner/name once the
   // repo lookup answers, and the open repo follows it. Worked out here, in render, so the old key
   // never reaches the panel or the highlight.
-  const openRoots = useRef<string[]>([])
   const open = openKey
     ? (repos.find((r) => r.key === openKey) ??
       repos.find((r) => r.roots.some((x) => openRoots.current.includes(x))) ??
@@ -173,6 +201,12 @@ export function FleetView() {
       const { tx, ty, z } = origin(el.clientWidth, el.clientHeight)
       if (layer.current)
         layer.current.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${z})`
+      // (the card's dots move with the world: a pan reads as one)
+      const card = el.parentElement
+      if (card) {
+        card.style.backgroundPosition = `${tx}px ${ty}px`
+        card.style.backgroundSize = `${22 * z}px ${22 * z}px`
+      }
       drawRef.current()
     })
   }, [])
@@ -230,6 +264,21 @@ export function FleetView() {
     zoomTo(nz)
     if (e.detail > 0) viewport.current?.focus({ focusVisible: false } as FocusOptions)
   }
+  /** The whole view in sight: zoomed out (never past 100%) and centred on it. */
+  const fit = (e: { detail: number }) => {
+    const el = viewport.current
+    if (!el) return
+    const box = bounds(layoutNow(open, repos, Infinity))
+    const f = fitView(box, { w: el.clientWidth, h: el.clientHeight })
+    cancelAnimationFrame(glide.current)
+    extent.current = unionBox(extent.current, box)
+    zoom.current = f.zoom
+    cam.current = f.cam
+    cancelAnimationFrame(zoomFrame.current)
+    zoomFrame.current = requestAnimationFrame(showZoom)
+    apply()
+    if (e.detail > 0) viewport.current?.focus({ focusVisible: false } as FocusOptions)
+  }
   const zoomToRef = useRef(zoomTo)
   zoomToRef.current = zoomTo
   const moveToRef = useRef(moveTo)
@@ -262,7 +311,7 @@ export function FleetView() {
   const toggle = useCallback(
     (key: string) => {
       const closing = openKey === key
-      openRoots.current = closing ? [] : (repos.find((r) => r.key === key)?.roots ?? [])
+      openRoots.current = closing ? [] : (allRepos.find((r) => r.key === key)?.roots ?? [])
       if (!closing) {
         openedAt.current = reduced.current ? 0 : performance.now()
         grewOut.current = false
@@ -273,7 +322,7 @@ export function FleetView() {
       clearPins() // (pins belong to the view they were made in)
       setPinCount(0)
     },
-    [openKey, repos, clearPins, setPinCount, openedAt, reduced, grewOut],
+    [openKey, allRepos, clearPins, setPinCount, openedAt, reduced, grewOut],
   )
   const closeAll = useCallback(() => {
     openRoots.current = []
@@ -755,7 +804,7 @@ export function FleetView() {
   }, [apply, pins, pinsRev, setPinCount, setPinVersion, theta])
 
   const docked = open ? repos.filter((r) => r.key !== open.key) : []
-  const fleetAgents = useMemo(() => fleetAgentsOf(repos), [repos])
+  const fleetAgents = useMemo(() => fleetAgentsOf(allRepos), [allRepos])
   // Back on the graph: its motion may go on. Leaving it, or a new mark, drops a glide not done.
   const firstMode = useRef(true)
   useEffect(() => {
@@ -794,6 +843,8 @@ export function FleetView() {
   /** An inventory row picked: back to the graph, its sessions marked, their repo open. */
   const pick = (ids: string[], label: string) => {
     setMode("graph")
+    setFilter("all") // (the sessions' projects all show)
+    const repos = allRepos
     const repoCount = repos.filter((r) => agentsIn(r).some((a) => ids.includes(a.id))).length
     setMarked({ ids: new Set(ids), label, repos: repoCount })
     // (a glide that can't happen soon, its card not placed, isn't done later out of nowhere;
@@ -807,167 +858,241 @@ export function FleetView() {
     if (repo && openKey !== repo.key) toggle(repo.key)
   }
 
+  const sessions = fleetAgents.length
+  // The bell: each press opens the next agent waiting on the user.
+  const nextWaiting = useRef(0)
+  const jumpToWaiting = () => {
+    if (!waiting.length) return
+    const w = waiting[nextWaiting.current++ % waiting.length]!
+    openSession(w.agent.paneId)
+  }
+  // The side panel for what's open or picked; else, who needs you.
+  const panelShown =
+    !!open ||
+    (shownSel?.kind === "repo" && repos.some((r) => r.key === shownSel.key)) ||
+    (shownSel?.kind === "agent" && lookup.has(nodeId.agent(shownSel.id)))
+
   return (
-    <div className="fleet-view">
-      <div className="fleet-graph">
-        <div className="fleet-modes" role="group" aria-label="Show">
+    <div className="fleet-view map-page">
+      {/* (the window's drag area on macOS: the Map hides the tab strip) */}
+      <header className="map-head">
+        <div className="map-title">
+          <h1>Map</h1>
+          <p>
+            {plural(allRepos.length, "project")} with agents · {plural(sessions, "session")}
+          </p>
+        </div>
+        <div className="map-switch" role="group" aria-label="View">
           <button
-            className={`fleet-window${mode === "graph" ? " on" : ""}`}
+            className={mode === "graph" ? "on" : ""}
             aria-pressed={mode === "graph"}
             onClick={() => setMode("graph")}
           >
-            Graph
+            Map
           </button>
           <button
-            className={`fleet-window${mode === "inventory" ? " on" : ""}`}
+            className={mode === "inventory" ? "on" : ""}
             aria-pressed={mode === "inventory"}
             onClick={() => setMode("inventory")}
           >
-            Inventory
+            List
           </button>
         </div>
-        {liveMarked && mode === "graph" && (
-          <div className="fleet-marked">
-            <span className="one">
-              {liveMarked.ids.length} {liveMarked.ids.length === 1 ? "session" : "sessions"} used{" "}
-              {liveMarked.label}
-              {liveMarked.repos > 1
-                ? `, in ${liveMarked.repos} repos (the others in the strip above)`
-                : ""}
-            </span>
-            <button
-              className="btn"
-              onClick={() => {
-                toFind.current = null // (nor glide to it later)
-                setMarked(null)
-              }}
-            >
-              Clear
-            </button>
-          </div>
-        )}
-        {/* (kept mounted: its window and history stay for the next look) */}
-        <div className="fleet-inventory-host" hidden={mode !== "inventory"}>
-          <FleetInventory shown={mode === "inventory"} agents={fleetAgents} onPick={pick} />
-        </div>
-        <canvas className="fleet-edges" ref={canvas} aria-hidden="true" />
-        <div
-          className="fleet-viewport"
-          ref={viewport}
-          tabIndex={0}
-          // (under the inventory: no focus or keys reach the graph the user can't see)
-          inert={mode === "inventory"}
-          aria-label="Fleet graph: arrows and Page Up/Down pan it, Home centres it, + and − zoom, 0 back to 100%"
+        <button
+          className={`map-bell${waiting.length ? " on" : ""}`}
+          aria-label={
+            waiting.length
+              ? `Open the next agent that needs you (${waiting.length})`
+              : "Nothing needs you"
+          }
+          title={waiting.length ? "Open the next agent that needs you" : "Nothing needs you"}
+          onClick={jumpToWaiting}
         >
-          <div className="fleet-layer" ref={layer}>
-            {nodes.map((n) => (
-              <FleetCard
-                key={n.id}
-                node={n}
-                info={lookup.get(n.id)}
-                open={!!open}
-                marked={
-                  !!marked &&
-                  n.kind === "agent" &&
-                  marked.ids.has(lookup.get(n.id)?.agent?.id ?? "")
-                }
-                selected={
-                  (shownSel?.kind === "agent" && n.id === nodeId.agent(shownSel.id)) ||
-                  (shownSel?.kind === "repo" && n.id === nodeId.root(shownSel.key))
-                }
-                onRoot={toggle}
-                onAgent={(id) => setSel({ kind: "agent", id })}
-              />
-            ))}
+          <Bell size={18} />
+          {waiting.length > 0 && <span className="map-bell-dot" />}
+        </button>
+      </header>
+      <div className="map-filters" role="group" aria-label="Filter">
+        <button
+          className={`map-chip${filter === "all" ? " on" : ""}`}
+          aria-pressed={filter === "all"}
+          onClick={() => setFilter("all")}
+        >
+          All
+        </button>
+        {CHIPS.map(({ f, label }) => (
+          <button
+            key={f}
+            className={`map-chip${filter === f ? " on" : ""}`}
+            aria-pressed={filter === f}
+            onClick={() => setFilter(filter === f ? "all" : f)}
+          >
+            <span className={`map-chip-dot ${f}`} />
+            {label} {counts[f]}
+          </button>
+        ))}
+      </div>
+      <div className="map-body">
+        <div className="fleet-graph map-card">
+          {liveMarked && mode === "graph" && (
+            <div className="fleet-marked">
+              <span className="one">
+                {liveMarked.ids.length} {liveMarked.ids.length === 1 ? "session" : "sessions"} used{" "}
+                {liveMarked.label}
+                {liveMarked.repos > 1
+                  ? `, in ${liveMarked.repos} repos (the others in the strip above)`
+                  : ""}
+              </span>
+              <button
+                className="btn"
+                onClick={() => {
+                  toFind.current = null // (nor glide to it later)
+                  setMarked(null)
+                }}
+              >
+                Clear
+              </button>
+            </div>
+          )}
+          {/* (kept mounted: its window and history stay for the next look) */}
+          <div className="fleet-inventory-host" hidden={mode !== "inventory"}>
+            <FleetInventory shown={mode === "inventory"} agents={fleetAgents} onPick={pick} />
           </div>
-        </div>
-        {repos.length === 0 && (
-          <div className="empty fleet-empty">
-            <div>
-              <Graph size={28} weight="duotone" />
-              <p>No agent is working in a repo right now.</p>
+          <canvas className="fleet-edges" ref={canvas} aria-hidden="true" />
+          <div
+            className="fleet-viewport"
+            ref={viewport}
+            tabIndex={0}
+            // (under the inventory: no focus or keys reach the graph the user can't see)
+            inert={mode === "inventory"}
+            aria-label="Fleet graph: arrows and Page Up/Down pan it, Home centres it, + and − zoom, 0 back to 100%"
+          >
+            <div className="fleet-layer" ref={layer}>
+              {nodes.map((n) => (
+                <FleetCard
+                  key={n.id}
+                  node={n}
+                  info={lookup.get(n.id)}
+                  open={!!open}
+                  marked={
+                    !!marked &&
+                    n.kind === "agent" &&
+                    marked.ids.has(lookup.get(n.id)?.agent?.id ?? "")
+                  }
+                  selected={
+                    (shownSel?.kind === "agent" && n.id === nodeId.agent(shownSel.id)) ||
+                    (shownSel?.kind === "repo" && n.id === nodeId.root(shownSel.key))
+                  }
+                  onRoot={toggle}
+                  onAgent={(id) => setSel({ kind: "agent", id })}
+                />
+              ))}
             </div>
           </div>
-        )}
-        {mode === "graph" && (
-          <div className="fleet-zoom" role="group" aria-label="Zoom" ref={zoomBar}>
-            <button
-              className="fleet-zoom-btn"
-              aria-label="Zoom out"
-              title="Zoom out (−)"
-              disabled={zoom.current <= ZOOM_MIN}
-              onClick={(e) => zoomButton(zoom.current / 1.2, e)}
-            >
-              <Minus size={13} />
-            </button>
-            <button
-              className="fleet-zoom-btn fleet-zoom-level"
-              aria-label="Zoom to 100%"
-              title="Back to 100% (0)"
-              onClick={(e) => zoomButton(1, e)}
-            >
-              {Math.round(zoom.current * 100)}%
-            </button>
-            <button
-              className="fleet-zoom-btn"
-              aria-label="Zoom in"
-              title="Zoom in (+)"
-              disabled={zoom.current >= ZOOM_MAX}
-              onClick={(e) => zoomButton(zoom.current * 1.2, e)}
-            >
-              <Plus size={13} />
-            </button>
-          </div>
-        )}
-        {pinCount > 0 && mode === "graph" && (
-          <button
-            className="btn fleet-unpin"
-            onClick={() => {
-              clearPins()
-              setPinCount(0)
-            }}
-          >
-            <PushPinSlash size={13} /> Unpin
-          </button>
-        )}
-        {docked.length > 0 && mode === "graph" && (
-          <div className="fleet-dock" aria-label="Other repos">
-            {docked.map((r) => (
+          {repos.length === 0 && mode === "graph" && (
+            <div className="empty fleet-empty">
+              <div>
+                <Graph size={28} weight="duotone" />
+                <p>
+                  {allRepos.length
+                    ? "No project matches this filter."
+                    : "No agent is working in a project right now."}
+                </p>
+              </div>
+            </div>
+          )}
+          {mode === "graph" && (
+            <div className="fleet-zoom" role="group" aria-label="Zoom" ref={zoomBar}>
               <button
-                key={r.key}
-                className="fleet-dock-repo"
-                onClick={() => toggle(r.key)}
-                title={`Open ${r.label}`}
+                className="fleet-zoom-btn"
+                aria-label="Zoom out"
+                title="Zoom out (−)"
+                disabled={zoom.current <= ZOOM_MIN}
+                onClick={(e) => zoomButton(zoom.current / 1.2, e)}
               >
-                <span className="fleet-dock-dot">
-                  <HexRings
-                    status={r.counts.waiting ? "waiting" : r.counts.working ? "working" : "idle"}
-                    w={26}
-                    h={30}
-                  />
-                  <span>{(r.label.split("/").pop() ?? r.label).charAt(0).toUpperCase()}</span>
-                </span>
-                <span className="fleet-dock-name">{r.label}</span>
-                <RepoCounts repo={r} />
+                <ZoomOut size={16} />
               </button>
-            ))}
+              <button
+                className="fleet-zoom-btn fleet-zoom-level"
+                aria-label="Zoom to 100%"
+                title="Back to 100% (0)"
+                onClick={(e) => zoomButton(1, e)}
+              >
+                {Math.round(zoom.current * 100)}%
+              </button>
+              <button
+                className="fleet-zoom-btn"
+                aria-label="Zoom in"
+                title="Zoom in (+)"
+                disabled={zoom.current >= ZOOM_MAX}
+                onClick={(e) => zoomButton(zoom.current * 1.2, e)}
+              >
+                <ZoomIn size={16} />
+              </button>
+              <button
+                className="fleet-zoom-btn"
+                aria-label="Fit to screen"
+                title="Fit to screen"
+                onClick={fit}
+              >
+                <ZoomFit size={16} />
+              </button>
+            </div>
+          )}
+          {pinCount > 0 && mode === "graph" && (
+            <button
+              className="btn fleet-unpin"
+              onClick={() => {
+                clearPins()
+                setPinCount(0)
+              }}
+            >
+              <PushPinSlash size={13} /> Unpin
+            </button>
+          )}
+          {docked.length > 0 && mode === "graph" && (
+            <div className="fleet-dock" aria-label="Other repos">
+              {docked.map((r) => (
+                <button
+                  key={r.key}
+                  className="fleet-dock-repo"
+                  onClick={() => toggle(r.key)}
+                  title={`Open ${r.label}`}
+                >
+                  <span className="fleet-dock-dot">
+                    <HexRings
+                      status={r.counts.waiting ? "waiting" : r.counts.working ? "working" : "idle"}
+                      w={26}
+                      h={30}
+                    />
+                    <span>{(r.label.split("/").pop() ?? r.label).charAt(0).toUpperCase()}</span>
+                  </span>
+                  <span className="fleet-dock-name">{r.label}</span>
+                  <RepoCounts repo={r} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {/* (inert under the inventory: a click there would change the graph out of sight) */}
+        {panelShown ? (
+          <div className="fleet-panel-host" inert={mode === "inventory"}>
+            <FleetPanel
+              repos={repos}
+              open={open}
+              sel={shownSel}
+              agentOf={(id) => lookup.get(nodeId.agent(id))}
+              onRepo={(key) => {
+                if (openKey !== key) toggle(key)
+                else setSel({ kind: "repo", key })
+              }}
+              onAgent={(id) => setSel({ kind: "agent", id })}
+              onAll={closeAll}
+            />
           </div>
+        ) : (
+          <NeedsYou waiting={waiting} />
         )}
-      </div>
-      {/* (inert under the inventory: a click there would change the graph out of sight) */}
-      <div className="fleet-panel-host" inert={mode === "inventory"}>
-        <FleetPanel
-          repos={repos}
-          open={open}
-          sel={shownSel}
-          agentOf={(id) => lookup.get(nodeId.agent(id))}
-          onRepo={(key) => {
-            if (openKey !== key) toggle(key)
-            else setSel({ kind: "repo", key })
-          }}
-          onAgent={(id) => setSel({ kind: "agent", id })}
-          onAll={closeAll}
-        />
       </div>
     </div>
   )
