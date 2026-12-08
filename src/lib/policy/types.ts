@@ -92,6 +92,7 @@ export interface PolicyFileState {
   hash: string | null
   file: PolicyFile
   trusted?: boolean // a project's file: its allow rules apply
+  effective?: PolicyFile // a broken file: the last good rules, still in force
 }
 
 export interface PolicyState {

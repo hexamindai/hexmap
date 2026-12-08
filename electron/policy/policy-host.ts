@@ -172,11 +172,14 @@ export class PolicyHost {
   }
 
   state(): PolicyState {
-    return {
-      user: this.user,
-      projects: Object.fromEntries(this.projects),
-      worktrees: this.worktrees,
+    // (a broken file: the page shows the rules still in force, its last good ones)
+    const shown = (s: PolicyFileState): PolicyFileState => {
+      const good = s.file.broken ? this.good.get(s.path) : undefined
+      return good ? { ...s, effective: good } : s
     }
+    const projects: Record<string, PolicyFileState> = {}
+    for (const [root, s] of this.projects) projects[root] = shown(s)
+    return { user: shown(this.user), projects, worktrees: this.worktrees }
   }
 
   compiled(): CompiledPolicy {

@@ -11,7 +11,7 @@ import { AGENT_KINDS } from "../lib/agent-kinds"
 import type { AgentKind } from "../lib/agent-graph"
 import { parsePolicy } from "../lib/policy/language"
 import { evaluate } from "../lib/policy/evaluate"
-import { rulesFor } from "../lib/policy/resolve"
+import { needsTrust, rulesFor } from "../lib/policy/resolve"
 import { PRESET_LABELS } from "../lib/policy/presets"
 import {
   CATEGORIES,
@@ -49,9 +49,12 @@ const agentLabel = (a: string) => AGENT_KINDS[a as AgentKind]?.label ?? a
 const base = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p
 
 /** A project file with its trust, as `rulesFor` takes it. */
+// (a broken file: its last good rules, the ones still in force)
+const inForce = (s: PolicyFileState): PolicyFile => s.effective ?? s.file
 const projectFile = (s: PolicyFileState | undefined): (PolicyFile & { trusted: boolean }) | null =>
-  s?.exists ? { ...s.file, trusted: !!s.trusted } : null
-const userFile = (s: PolicyFileState | undefined): PolicyFile | null => (s?.exists ? s.file : null)
+  s?.exists ? { ...inForce(s), trusted: !!s.trusted } : null
+const userFile = (s: PolicyFileState | undefined): PolicyFile | null =>
+  s?.exists ? inForce(s) : null
 
 export function PoliciesPage() {
   const state = usePolicy((s) => s.state)
@@ -231,7 +234,7 @@ function RulesView(o: {
     c,
     rows: rows.filter((r) => categoryOf(r.rule) === c),
   })).filter((g) => g.rows.length)
-  const untrustedAllows = (o.project?.file.rules ?? []).filter((r) => r.decision === "allow").length
+  const untrustedAllows = (o.project?.file.rules ?? []).filter(needsTrust).length
   const mine = o.user?.file.extends ?? "balanced"
   const toggle = (r: RuleRow) => {
     const on = !r.on
@@ -252,8 +255,12 @@ function RulesView(o: {
             <span>
               {i === 0 ? `${base(o.root)}'s` : "Your"} policy.yml has{" "}
               {f.file.errors.length === 1 ? "a mistake" : `${f.file.errors.length} mistakes`} (line{" "}
-              {f.file.errors[0]!.line ?? "?"}: {f.file.errors[0]!.message}). The rules that parsed
-              apply.
+              {f.file.errors[0]!.line ?? "?"}: {f.file.errors[0]!.message}).{" "}
+              {f.effective
+                ? "Its last rules that worked still apply."
+                : f.file.broken
+                  ? "None of its rules apply until it's fixed."
+                  : "The rules that parsed apply."}
             </span>
             <button onClick={() => o.onFix(i === 0 ? "project" : "user")}>Fix</button>
           </div>
@@ -270,8 +277,9 @@ function RulesView(o: {
           ) : (
             <span>
               {base(o.root)}&apos;s file has{" "}
-              {untrustedAllows === 1 ? "an allow rule" : `${untrustedAllows} allow rules`}. A file
-              that comes with a project can&apos;t approve on its own: they apply once you trust it.
+              {untrustedAllows === 1 ? "a rule" : `${untrustedAllows} rules`} that allow or use a
+              regex. A file that comes with a project can&apos;t approve on its own, and a regex can
+              be made to stall the check: they apply once you trust the file.
             </span>
           )}
           <button onClick={() => o.onTrust(o.project!.trusted ? null : o.project!.hash)}>
@@ -508,6 +516,14 @@ function FileView(o: {
   const dirty = text !== (f?.exists ? saved : starter) || !f?.exists
   // The file's text this edit started from: the file as it is while nothing's changed here,
   // frozen once the text is edited (a save over a file changed since is refused by main).
+  // (the file changed on disk while nothing here was edited: show the new text)
+  const shown = useRef(f?.exists ? saved : starter)
+  useEffect(() => {
+    const next = f?.exists ? saved : starter
+    if (next === shown.current) return
+    setText((t) => (t === shown.current ? next : t))
+    shown.current = next
+  }, [saved, starter, f?.exists])
   const baseHash = useRef<string | null>(o.draft ? o.draft.base : f?.exists ? f.hash : null)
   if (!dirty || (!f?.exists && text === starter)) baseHash.current = f?.exists ? f.hash : null
   const rules = useMemo(

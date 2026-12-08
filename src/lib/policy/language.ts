@@ -56,7 +56,8 @@ export function canBacktrackForever(src: string): boolean {
           last = null
           continue
         }
-        unbounded = m[2] !== undefined && m[3] === ""
+        // (open-ended, or a bound past 10: `(.|.){40}` backtracks for ever as well)
+        unbounded = (m[2] !== undefined && m[3] === "") || Number(m[3] || m[1]) > 10
         i += m[0].length - 1
       }
       if (unbounded && last?.risky) return true

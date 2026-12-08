@@ -39,7 +39,7 @@ describe("the terminal hook", () => {
               name: "Block force pushes",
               decision: "block",
               tools: ["Bash"],
-              when: { field: "command", tests: { regex: "--force" } },
+              when: { field: "command", tests: { contains: "--force" } },
               source: "project",
             },
             {

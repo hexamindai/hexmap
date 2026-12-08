@@ -181,3 +181,21 @@ evil.py`, `echo⏎sudo …`). Any `sudo` word is blocked; Strict's list takes on
     path); `not` about a field the call doesn't have doesn't match; the question tools listed
     per agent in `AGENT_KINDS`; the page says terminals are checked on macOS and Linux.
   - Review rounds start again from here.
+- **Round 1 after the redesign** (2 severe, 4 not severe, 2 nits; all fixed but one nit):
+  - Severe (from the redesign): an allow approved a whole chained command when one part of it
+    matched (`pnpm test && rm -rf src`). Allow and block now read a command's forms the
+    opposite way: a block or ask matches when any part (or a path as written, or its real path)
+    does; an allow only when every one does; `not` turns one into the other (tests).
+  - Severe: bounded repeats (`(.|.){40}`) still passed the regex check, so a cloned repo's
+    block rule could stall the hook past its timeout and switch every rule off. A project
+    file's rules that use `regex` or `only` now wait for the user's trust, like its allow
+    rules; its plain tests (equals, starts_with, contains, glob, inside) apply at once. The
+    scanner also refuses bounds past 10 on a risky group, for the user's own regexes.
+  - Fixed: paths tested as written and real (`/etc/**` on macOS); `not` about fields the call
+    lacks doesn't match at any depth; the page shows a broken file's rules still in force; the
+    editor follows the file on disk while it isn't edited; `esbuild` pinned as a dev
+    dependency.
+  - Left as a follow-up: the presets and path keys name Claude's tools; they move to the agent
+    modules when Codex or OpenCode get a gate.
+- Real model again after this round: allow ran, block named its rule, ask showed its card (with
+  no "Always"). Real app: 15 checks.

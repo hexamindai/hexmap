@@ -147,68 +147,93 @@ export function commandParts(cmd: string): string[] {
     .filter(Boolean)
 }
 
-/** One field's tests, all of them; `hit` is what matched, to show. A command is tested whole
- *  and part by part (any of them matching); `only` needs every part to match. */
-function runTests(field: string, tests: Tests, a: Action, place?: Place): Hit {
+/** One field's tests, all of them; `hit` is what matched, to show.
+ *
+ *  `every` says how a value with several forms matches. A command has its parts; a path, as
+ *  written and as its real path. A block or ask rule matches when any form does (a separator,
+ *  a newline or a symlink hides nothing). An allow rule matches only when every form does (one
+ *  allowed part never lets the rest through). `not` turns one into the other. */
+function runTests(
+  field: string,
+  tests: Tests,
+  a: Action,
+  place: Place | undefined,
+  every: boolean,
+): Hit {
   const raw = fieldValue(field, a)
   if (raw === undefined) return { ok: false }
   const s = str(raw)
-  const value = field === "path" && s !== null ? absPath(s, a, place) : s
-  const parts = field === "command" && value !== null ? commandParts(value) : null
-  const values = value === null ? [] : parts ? [value, ...parts] : [value]
+  let forms: string[] = []
+  let parts: string[] | null = null
+  if (s !== null)
+    if (field === "path") {
+      const real = absPath(s, a, place)
+      const written = absPath(s, a)
+      forms = every || real === written ? [real] : [written, real]
+    } else if (field === "command") {
+      parts = commandParts(s)
+      forms = every ? (parts.length ? parts : [s]) : [s, ...parts]
+    } else forms = [s]
   let hit: string | undefined
   for (const [name, arg] of Object.entries(tests)) {
     const items = list(arg)
     if (name === "only") {
       // every part is one of these (an allowlist): the parts alone, or the value itself
-      const each = parts ?? (value === null ? [] : [value])
+      const each = parts ?? forms
       const ok =
         each.length > 0 &&
         each.every((p) => items.some((i) => typeof i === "string" && !!regex(i)?.test(p)))
       if (!ok) return { ok: false }
       continue
     }
-    let ok = false
-    for (const item of items) {
-      if (name === "equals") ok = equal(raw, item) || (s !== null && str(item) === s)
-      else
-        for (const v of values) {
-          if (name === "starts_with") ok = str(item) !== null && v.startsWith(str(item)!)
-          else if (name === "contains") ok = str(item) !== null && v.includes(str(item)!)
-          else if (name === "regex") {
-            const m = typeof item === "string" ? regex(item)?.exec(v) : null
-            ok = !!m
-            if (m) hit = m[0]
-          } else if (name === "glob") ok = typeof item === "string" && globToRegExp(item, a).test(v)
-          else if (name === "inside") {
-            const root =
-              item === "project"
-                ? place?.root
-                : typeof item === "string"
-                  ? absPath(item, a, place)
-                  : ""
-            ok = !!root && inside(v, root)
-          }
-          if (ok) {
-            if (hit === undefined && name !== "regex") hit = str(item) ?? undefined
-            break
-          }
-        }
-      if (ok) {
-        if (hit === undefined && name === "equals") hit = s ?? undefined
-        break
-      }
+    if (name === "equals") {
+      const it = items.find((i) => equal(raw, i) || (s !== null && str(i) === s))
+      if (it === undefined) return { ok: false }
+      hit ??= s ?? undefined
+      continue
     }
+    /** One form against this test's items: what matched, or null. */
+    const test = (v: string): string | null => {
+      for (const item of items) {
+        if (name === "regex") {
+          const m = typeof item === "string" ? regex(item)?.exec(v) : null
+          if (m) return m[0]
+          continue
+        }
+        const t = str(item)
+        if (t === null) continue
+        if (name === "starts_with" ? v.startsWith(t) : name === "contains" ? v.includes(t) : false)
+          return t
+        if (name === "glob" && typeof item === "string" && globToRegExp(item, a).test(v)) return t
+        if (name === "inside") {
+          const root = item === "project" ? place?.root : absPath(t, a, place)
+          if (root && inside(v, root)) return t
+        }
+      }
+      return null
+    }
+    const found = forms.map(test)
+    const ok =
+      forms.length > 0 && (every ? found.every((x) => x !== null) : found.some((x) => x !== null))
     if (!ok) return { ok: false }
+    hit ??= found.find((x) => x !== null) ?? undefined
   }
   return { ok: true, hit }
 }
 
-/** A condition against a call. */
-export function evalCond(c: Cond, a: Action, place?: Place): Hit {
+/** Whether a condition is about any field the call has (one that isn't says nothing). */
+function about(c: Cond, a: Action): boolean {
+  if ("any" in c) return c.any.some((x) => about(x, a))
+  if ("all" in c) return c.all.some((x) => about(x, a))
+  if ("not" in c) return about(c.not, a)
+  return fieldValue(c.field, a) !== undefined
+}
+
+/** A condition against a call (`every`: see runTests). */
+export function evalCond(c: Cond, a: Action, place?: Place, every = false): Hit {
   if ("any" in c) {
     for (const x of c.any) {
-      const r = evalCond(x, a, place)
+      const r = evalCond(x, a, place, every)
       if (r.ok) return r
     }
     return { ok: false }
@@ -216,19 +241,19 @@ export function evalCond(c: Cond, a: Action, place?: Place): Hit {
   if ("all" in c) {
     let hit: string | undefined
     for (const x of c.all) {
-      const r = evalCond(x, a, place)
+      const r = evalCond(x, a, place, every)
       if (!r.ok) return { ok: false }
       hit ??= r.hit
     }
     return { ok: true, hit }
   }
-  // (`not` about a field the call doesn't have says nothing: no match, so a rule with no
-  // `tools` doesn't fire on every other tool)
+  // (`not` about fields the call doesn't have says nothing: no match, so a rule with no `tools`
+  // doesn't fire on every other tool)
   if ("not" in c) {
-    if ("field" in c.not && fieldValue(c.not.field, a) === undefined) return { ok: false }
-    return { ok: !evalCond(c.not, a, place).ok }
+    if (!about(c.not, a)) return { ok: false }
+    return { ok: !evalCond(c.not, a, place, !every).ok }
   }
-  return runTests(c.field, c.tests, a, place)
+  return runTests(c.field, c.tests, a, place, every)
 }
 
 /** One rule against a call, with why it did or didn't match. */
@@ -239,7 +264,8 @@ export function checkRule(rule: Rule, a: Action, place?: Place): RuleResult {
   if (rule.tools && !rule.tools.some((t) => nameMatches(t, a.tool)))
     return { rule, matched: false, why: `not for ${a.tool}` }
   if (!rule.when) return { rule, matched: true, why: "matched" }
-  const r = evalCond(rule.when, a, place)
+  // (an allow holds only when every form of what it looks at does: see runTests)
+  const r = evalCond(rule.when, a, place, rule.decision === "allow")
   return r.ok
     ? { rule, matched: true, why: "matched", ...(r.hit !== undefined ? { hit: r.hit } : {}) }
     : { rule, matched: false, why: "no match" }

@@ -1,6 +1,7 @@
 // Rules in words, for the Rules page (the canvas's "Policies"): each rule's group, its condition
 // on one line, who it applies to. Pure.
 import { PRESET_RULES, stricter } from "./presets"
+import { needsTrust } from "./resolve"
 import type { Cond, PolicyFile, PresetName, Rule } from "./types"
 
 export type Category = "Secrets" | "Commands" | "Git" | "Files" | "Network and tools" | "Other"
@@ -84,7 +85,7 @@ export function ruleRows(
       r,
       r.enabled === false
         ? "switched off"
-        : r.decision === "allow" && !project?.trusted
+        : !project?.trusted && needsTrust(r)
           ? "needs trust"
           : undefined,
     )
