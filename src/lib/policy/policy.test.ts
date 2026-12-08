@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { canBacktrackForever, parsePolicy } from "./language"
-import { evaluate, globToRegExp, absPath, commandParts } from "./evaluate"
+import { evaluate, globMatches, absPath, commandParts } from "./evaluate"
 import { decide, placeOf, rulesFor } from "./resolve"
 import { PRESET_RULES } from "./presets"
 import type { Action, CompiledPolicy, Cond, Rule } from "./types"
@@ -166,7 +166,7 @@ describe("evaluate", () => {
   })
 
   it("globs: ** across folders, * within a name, ~", () => {
-    const g = (glob: string, p: string) => globToRegExp(glob, { home: "/Users/me" }).test(p)
+    const g = (glob: string, p: string) => globMatches(glob, p, { home: "/Users/me" })
     expect(g("**/.env.*", "/w/shop/.env.local")).toBe(true)
     expect(g("**/.env.*", "/w/shop/.envrc")).toBe(false)
     expect(g("*.pem", "/w/shop/certs/a.pem")).toBe(true)
@@ -504,5 +504,62 @@ describe("post-redesign round 1", () => {
     ).rules
     const read: Action = { agent: "claude", tool: "Read", input: { file_path: "/w/a" }, cwd: "/w" }
     expect(evaluate(r, read).decision).toBeNull()
+  })
+})
+
+describe("post-redesign round 2", () => {
+  it("globs match without a regex: no stall on a hostile one, and the usual shapes", () => {
+    const t = Date.now()
+    expect(globMatches("*a*a*a*a*a*a*a*a*a*a*b", `/w/${"a".repeat(4000)}`, {})).toBe(false)
+    expect(Date.now() - t).toBeLessThan(500)
+    const g = (glob: string, p: string) => globMatches(glob, p, { home: "/Users/me" })
+    expect(g("**/.env", "/w/.env")).toBe(true)
+    expect(g("/w/**/x.ts", "/w/x.ts")).toBe(true)
+    expect(g("/w/**/x.ts", "/w/a/b/x.ts")).toBe(true)
+    expect(g("/w/*.ts", "/w/a/x.ts")).toBe(false)
+    expect(g("/w/?.ts", "/w/a.ts")).toBe(true)
+    expect(g("~/.ssh/**", "/Users/me/.ssh")).toBe(true)
+    expect(g("/etc/**", "/etc/hosts")).toBe(true)
+  })
+  it("tool-name wildcards too", () => {
+    const r = parsePolicy(
+      "rules:\n  - {name: M, decision: block, tools: ['mcp__*__delete_*']}\n",
+      "user",
+    ).rules
+    const call = (tool: string): Action => ({ agent: "claude", tool, input: {} })
+    expect(evaluate(r, call("mcp__db__delete_rows")).decision).toBe("block")
+    expect(evaluate(r, call("mcp__db__list_rows")).decision).toBeNull()
+  })
+  it("a process substitution is a part of its own: an allow can't carry it", () => {
+    expect(commandParts("npm test <(rm -rf ~)")).toContain("rm -rf ~")
+    const r = parsePolicy(
+      "extends: none\nrules:\n  - {name: A, decision: allow, tools: [Bash], when: {command: {starts_with: npm test}}}\n",
+      "user",
+    ).rules
+    expect(
+      evaluate(r, { agent: "claude", tool: "Bash", input: { command: "npm test <(rm -rf ~)" } })
+        .decision,
+    ).toBeNull()
+  })
+  it("a new file in new folders is compared by its nearest real folder", () => {
+    const real = (p: string) => {
+      if (!/^\/tmp\/proj(\/src)?$/.test(p)) throw new Error("ENOENT")
+      return p.replace(/^\/tmp/, "/private/tmp")
+    }
+    expect(absPath("/tmp/proj/src/new/dir/f.ts", {}, { real })).toBe(
+      "/private/tmp/proj/src/new/dir/f.ts",
+    )
+  })
+})
+
+describe("post-redesign round 2: Strict's list", () => {
+  it("asks for read-looking commands that run or write", () => {
+    const d = (c: string) =>
+      evaluate(PRESET_RULES.strict, { agent: "claude", tool: "Bash", input: { command: c } })
+        .decision
+    expect(d("rg --pre ./evil.sh foo .")).toBe("ask")
+    expect(d("find . -fprint ~/.zshrc")).toBe("ask")
+    expect(d("git log --output=~/.bashrc")).toBe("ask")
+    expect(d("rg foo src")).toBeNull()
   })
 })

@@ -199,3 +199,16 @@ evil.py`, `echo⏎sudo …`). Any `sudo` word is blocked; Strict's list takes on
     modules when Codex or OpenCode get a gate.
 - Real model again after this round: allow ran, block named its rule, ask showed its card (with
   no "Always"). Real app: 15 checks.
+- **Round 2 after the redesign** (3 severe, 1 not severe, 4 nits; all fixed but the follow-up):
+  - Severe: a glob in an untrusted project file could still stall the gate (globs were turned
+    into regexes, `*a*a*a…b` took 25 s on 40 characters). Globs and tool-name wildcards are
+    matched without a regex now, in one pass (pattern × text): nothing a glob says can stall
+    it (test: 4000 characters well under the budget).
+  - Severe: a repo's `.hexmap/policy.yml` as a symlink to `/dev/zero`, or a huge file, could
+    take main down on every launch (its root is remembered). Only a regular file under 512 KB
+    is read; any other is reported on the page and its last good rules kept (test).
+  - Severe: a process substitution (`npm test <(rm -rf ~)`) was one part with what surrounded
+    it, so an allow carried it. `<(…)` and `>(…)` bodies are parts of their own (test).
+  - Fixed: a refused save says to Revert to see the file as it is now; Strict's list asks for
+    `rg --pre`, `find -fprint`/`-fls`, `git --output`/`--ext-diff`; a new file in new folders
+    is compared by its nearest real folder; a rule's switch finds a name written with spaces.

@@ -30,7 +30,7 @@ export function setRuleEnabled(text: string, name: string, on: boolean): string 
   const d = doc(text)
   const rules = d.get("rules", true)
   if (!isSeq(rules)) throw new Error(`No rule named "${name}" in this file.`)
-  const rule = rules.items.find((r) => isMap(r) && r.get("name") === name)
+  const rule = rules.items.find((r) => isMap(r) && String(r.get("name") ?? "").trim() === name)
   if (!isMap(rule)) throw new Error(`No rule named "${name}" in this file.`)
   if (on) rule.delete("enabled")
   else rule.set("enabled", false)

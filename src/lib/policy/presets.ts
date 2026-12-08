@@ -101,7 +101,7 @@ const strictBash: Rule = {
       // every part of it is one of these (no redirection, substitution or find -exec/-delete)
       tests: {
         only: [
-          "^(?!.*\\s-(exec|execdir|delete|ok|okdir)\\b)(git\\s+(status|diff|log|show)|ls|pwd|cat|head|tail|wc|rg|grep|find|(npm|pnpm|yarn)\\s+(test|run\\s+(test|lint|build))|make\\s+(test|check|lint))\\b[^`$<>]*$",
+          "^(?!.*\\s(-(exec|execdir|delete|ok|okdir|fprint|fprint0|fprintf|fls)\\b|--(pre|output|ext-diff)\\b))(git\\s+(status|diff|log|show)|ls|pwd|cat|head|tail|wc|rg|grep|find|(npm|pnpm|yarn)\\s+(test|run\\s+(test|lint|build))|make\\s+(test|check|lint))\\b[^`$<>]*$",
         ],
       },
     },

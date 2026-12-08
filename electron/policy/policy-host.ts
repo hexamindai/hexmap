@@ -33,6 +33,27 @@ const POLL_MS = 1500
 const sha = (t: string) => createHash("sha256").update(t).digest("hex")
 const day = (t: number) => new Date(t).toISOString().slice(0, 10)
 
+const MAX_BYTES = 512 * 1024
+
+/** A policy file's text, why it can't be read, or null (no file). Only a regular file under
+ *  512 KB is read: a repo's `policy.yml` can be a symlink to /dev/zero, or huge, and main must
+ *  never hang or run out of memory reading it. */
+export function readPolicyText(file: string): { text: string } | { error: string } | null {
+  let st: fs.Stats
+  try {
+    st = fs.statSync(file)
+  } catch {
+    return null
+  }
+  if (!st.isFile()) return { error: "policy.yml isn't a regular file: hexmap doesn't read it." }
+  if (st.size > MAX_BYTES) return { error: "policy.yml is over 512 KB: hexmap doesn't read it." }
+  try {
+    return { text: fs.readFileSync(file, "utf8").slice(0, MAX_BYTES) }
+  } catch (e) {
+    return { error: `policy.yml can't be read: ${(e as Error).message}` }
+  }
+}
+
 /** The project file of a root. */
 export const projectPolicyPath = (root: string) => path.join(root, ".hexmap", "policy.yml")
 
@@ -108,16 +129,15 @@ export class PolicyHost {
   }
 
   private read(file: string, kind: "user" | "project", root?: string): PolicyFileState {
-    let text = ""
-    let exists = false
-    try {
-      text = fs.readFileSync(file, "utf8")
-      exists = true
-    } catch {
-      /* no file: no rules */
-    }
-    const hash = exists ? sha(text) : null
-    const parsed = parsePolicy(text, kind)
+    const got = readPolicyText(file)
+    const exists = got !== null
+    const text = got && "text" in got ? got.text : ""
+    // (a file that isn't one hexmap can read: broken, its last good rules kept)
+    const hash = got === null ? null : "text" in got ? sha(text) : `unreadable:${got.error}`
+    const parsed: PolicyFile =
+      got && "error" in got
+        ? { rules: [], errors: [{ message: got.error }], broken: true }
+        : parsePolicy(text, kind)
     if (!parsed.broken) this.good.set(file, parsed)
     const s: PolicyFileState = { path: file, exists, text, hash, file: parsed }
     if (root) s.trusted = !!hash && this.trust[root] === hash
@@ -227,15 +247,11 @@ export class PolicyHost {
           : null
     if (!file) return "That project isn't open in hexmap."
     // (changed on disk since the page read it, by an editor or a pull: never written over)
-    let now: string | null = null
-    try {
-      now = sha(fs.readFileSync(file, "utf8"))
-    } catch {
-      /* no file */
-    }
+    const got = readPolicyText(file)
+    const now = got === null ? null : "text" in got ? sha(got.text) : `unreadable:${got.error}`
     if (now !== base) {
       this.reload()
-      return "The file changed on disk since this page read it. It's shown again: make your change again."
+      return "The file changed on disk since you started this edit. Revert to see it as it is now, then make your change again."
     }
     const keepTrust = which.kind === "project" && !!this.projects.get(which.root)?.trusted
     try {

@@ -18,11 +18,77 @@ const str = (v: unknown): string | null =>
 /** `*` and `?` wildcards over a tool's name (mcp__billing-api__*). */
 export function nameMatches(pattern: string, name: string): boolean {
   if (!/[*?]/.test(pattern)) return pattern === name
-  const re = pattern
-    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-    .replace(/\*/g, ".*")
-    .replace(/\?/g, ".")
-  return new RegExp(`^${re}$`).test(name)
+  return wildMatch(tokens(pattern, false), name)
+}
+
+// ── wildcards, matched without a regex ──────────────────────────────────────
+// A glob from a file anyone can commit must never stall the gate, and a regex built from one
+// backtracks (`*a*a*a…b`). These match in one pass: the pattern positions reachable after each
+// character, O(pattern × text).
+
+type Tok =
+  | { k: "lit"; c: string }
+  | { k: "one" } // ? : one character (not `/` in a path)
+  | { k: "star" } // * : any run (not across `/` in a path)
+  | { k: "any" } // ** : any run, `/` too
+  | { k: "dirs" } // **/ : nothing, or any run that ends with `/`
+
+function tokens(pattern: string, path: boolean): Tok[] {
+  const out: Tok[] = []
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i]!
+    if (c === "*" && path && pattern[i + 1] === "*") {
+      if (pattern[i + 2] === "/") {
+        out.push({ k: "dirs" })
+        i += 2
+      } else {
+        out.push({ k: "any" })
+        i += 1
+      }
+    } else if (c === "*") {
+      if (out[out.length - 1]?.k !== "star") out.push(path ? { k: "star" } : { k: "any" })
+    } else if (c === "?") out.push({ k: "one" })
+    else out.push({ k: "lit", c })
+  }
+  return out
+}
+
+function wildMatch(toks: Tok[], text: string): boolean {
+  const n = toks.length
+  let cur = new Uint8Array(n + 1)
+  const close = (set: Uint8Array) => {
+    // (the wildcards that can match nothing let the next position in)
+    for (let j = 0; j < n; j++) {
+      const k = toks[j]!.k
+      if (set[j] && (k === "star" || k === "any" || k === "dirs")) set[j + 1] = 1
+    }
+  }
+  cur[0] = 1
+  close(cur)
+  for (const c of text) {
+    const next = new Uint8Array(n + 1)
+    let alive = false
+    for (let j = 0; j < n; j++) {
+      if (!cur[j]) continue
+      const t = toks[j]!
+      if (t.k === "lit") {
+        if (t.c === c) next[j + 1] = 1
+      } else if (t.k === "one") {
+        if (c !== "/") next[j + 1] = 1
+      } else if (t.k === "star") {
+        if (c !== "/") next[j] = 1
+      } else if (t.k === "any") next[j] = 1
+      else {
+        next[j] = 1 // dirs: still inside the run…
+        if (c === "/") next[j + 1] = 1 // …or the run ends with this `/`
+      }
+    }
+    close(next)
+    for (let j = 0; j <= n; j++) if (next[j]) alive = true
+    if (!alive) return false
+    cur = next
+  }
+  return cur[n] === 1
 }
 
 // ── paths ───────────────────────────────────────────────────────────────────
@@ -49,45 +115,30 @@ export function absPath(p: string, a: Pick<Action, "cwd" | "home">, place?: Plac
     try {
       x = place.real(x)
     } catch {
-      // (a file that doesn't exist yet: its folder's real path, the name kept)
-      const i = x.lastIndexOf("/")
-      if (i > 0)
+      // (a file, or folders, that don't exist yet: the nearest folder that does, made real,
+      // with the rest kept as written)
+      for (let i = x.lastIndexOf("/"); i > 0; i = x.lastIndexOf("/", i - 1)) {
         try {
           x = `${place.real(x.slice(0, i))}${x.slice(i)}`
+          break
         } catch {
-          /* kept as written */
+          /* one folder up */
         }
+      }
     }
   }
   return x
 }
 
 /** A glob over a path: `**` any folders, `*` within a name. A pattern with no `/` at its start
- *  (and no `~`) matches anywhere (`*.pem` = `**\/*.pem`). */
-export function globToRegExp(glob: string, a: Pick<Action, "home">): RegExp {
+ *  (and no `~`) matches anywhere (`*.pem` = `**\/*.pem`); a trailing `/**` matches the folder
+ *  itself too. No regex: see wildMatch. */
+export function globMatches(glob: string, path: string, a: Pick<Action, "home">): boolean {
   let g = glob.replace(/\\/g, "/")
-  if (a.home && g.startsWith("~/")) g = a.home + g.slice(1)
+  if (a.home && (g === "~" || g.startsWith("~/"))) g = a.home + g.slice(1)
   if (!g.startsWith("/") && !g.startsWith("**/")) g = `**/${g}`
-  let re = ""
-  for (let i = 0; i < g.length; i++) {
-    const c = g[i]!
-    if (c === "*" && g[i + 1] === "*") {
-      // `**/` matches zero or more folders; a trailing `/**`, the folder and anything below
-      if (i === g.length - 2 && re.endsWith("/")) {
-        re = `${re.slice(0, -1)}(?:/.*)?`
-        i += 1
-      } else if (g[i + 2] === "/") {
-        re += "(?:.*/)?"
-        i += 2
-      } else {
-        re += ".*"
-        i += 1
-      }
-    } else if (c === "*") re += "[^/]*"
-    else if (c === "?") re += "[^/]"
-    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&")
-  }
-  return new RegExp(`^${re}$`)
+  if (g.endsWith("/**") && wildMatch(tokens(g.slice(0, -3), true), path)) return true
+  return wildMatch(tokens(g, true), path)
 }
 
 const inside = (path: string, root: string) => path === root || path.startsWith(`${root}/`)
@@ -135,12 +186,12 @@ const equal = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y
 type Hit = { ok: boolean; hit?: string }
 
 /** A shell command's parts, each matched on its own (with the whole): its lines (`\`
- *  continuations joined), what `;`, `&&`, `||`, `|` and `&` separate, and what `$(…)` and
- *  backticks run. Rough (quotes aren't parsed), never fewer parts than there are. */
+ *  continuations joined), what `;`, `&&`, `||`, `|` and `&` separate, and what `$(…)`, `<(…)`,
+ *  `>(…)` and backticks run. Rough (quotes aren't parsed), never fewer parts than there are. */
 export function commandParts(cmd: string): string[] {
   const joined = cmd.replace(/\\\r?\n/g, " ")
   const inner: string[] = []
-  for (const m of joined.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) inner.push(m[1] ?? m[2] ?? "")
+  for (const m of joined.matchAll(/[$<>]\(([^()]*)\)|`([^`]*)`/g)) inner.push(m[1] ?? m[2] ?? "")
   return [joined, ...inner]
     .flatMap((x) => x.split(/\r?\n|;|&&|\|\||\|(?!\|)|(?<![<>&])&(?![>&])/))
     .map((x) => x.trim())
@@ -204,7 +255,7 @@ function runTests(
         if (t === null) continue
         if (name === "starts_with" ? v.startsWith(t) : name === "contains" ? v.includes(t) : false)
           return t
-        if (name === "glob" && typeof item === "string" && globToRegExp(item, a).test(v)) return t
+        if (name === "glob" && typeof item === "string" && globMatches(item, v, a)) return t
         if (name === "inside") {
           const root = item === "project" ? place?.root : absPath(t, a, place)
           if (root && inside(v, root)) return t

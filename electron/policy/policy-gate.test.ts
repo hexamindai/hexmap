@@ -354,3 +354,23 @@ describe("round 2", () => {
     expect(ask("Bash")).toContain('"allow"')
   })
 })
+
+describe("post-redesign round 2: files hexmap won't read", () => {
+  it("a symlink to a device, a folder, a huge file: reported, never read", () => {
+    fs.mkdirSync(path.join(repo, ".hexmap"))
+    fs.symlinkSync("/dev/zero", projectPolicyPath(repo))
+    const h = new PolicyHost(dir, () => {})
+    try {
+      h.setProjects([repo], {})
+      const s = h.state().projects[repo]!
+      expect(s.file.errors[0]!.message).toMatch(/isn't a regular file/)
+      expect(h.compiled().projects[repo]!.rules).toEqual([])
+      fs.rmSync(projectPolicyPath(repo))
+      fs.writeFileSync(projectPolicyPath(repo), "#".repeat(600 * 1024))
+      h.reload()
+      expect(h.state().projects[repo]!.file.errors[0]!.message).toMatch(/over 512 KB/)
+    } finally {
+      h.dispose()
+    }
+  })
+})
