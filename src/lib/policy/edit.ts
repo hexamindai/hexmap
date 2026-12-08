@@ -81,6 +81,6 @@ export function withNewRule(text: string, name = "A new rule"): { text: string; 
   if (cmd) cmd.flow = true
   ;(rules as { add(x: unknown): void }).add(rule)
   const t = out(d)
-  const line = t.split("\n").findIndex((l) => l.includes(`name: ${n}`)) + 1
+  const line = t.split("\n").findIndex((l) => /^\s*-?\s*name:\s*(.*?)\s*$/.exec(l)?.[1] === n) + 1
   return { text: t, line }
 }

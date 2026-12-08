@@ -55,15 +55,20 @@ function tokens(pattern: string, path: boolean): Tok[] {
 
 function wildMatch(toks: Tok[], text: string): boolean {
   const n = toks.length
+  // Each position: AT (1) the start of its token, or IN (2) the middle of a `**/` run, which
+  // ends only on a `/` (so `**/` is whole folders, never part of a name).
+  const AT = 1
+  const IN = 2
   let cur = new Uint8Array(n + 1)
   const close = (set: Uint8Array) => {
-    // (the wildcards that can match nothing let the next position in)
+    // (the wildcards that can match nothing let the next position in; `**/` only where it
+    // starts, not mid-run)
     for (let j = 0; j < n; j++) {
       const k = toks[j]!.k
-      if (set[j] && (k === "star" || k === "any" || k === "dirs")) set[j + 1] = 1
+      if (set[j]! & AT && (k === "star" || k === "any" || k === "dirs")) set[j + 1]! |= AT
     }
   }
-  cur[0] = 1
+  cur[0] = AT
   close(cur)
   for (const c of text) {
     const next = new Uint8Array(n + 1)
@@ -71,16 +76,18 @@ function wildMatch(toks: Tok[], text: string): boolean {
     for (let j = 0; j < n; j++) {
       if (!cur[j]) continue
       const t = toks[j]!
+      const at = (cur[j]! & AT) !== 0
       if (t.k === "lit") {
-        if (t.c === c) next[j + 1] = 1
+        if (at && t.c === c) next[j + 1]! |= AT
       } else if (t.k === "one") {
-        if (c !== "/") next[j + 1] = 1
+        if (at && c !== "/") next[j + 1]! |= AT
       } else if (t.k === "star") {
-        if (c !== "/") next[j] = 1
-      } else if (t.k === "any") next[j] = 1
-      else {
-        next[j] = 1 // dirs: still inside the run…
-        if (c === "/") next[j + 1] = 1 // …or the run ends with this `/`
+        if (at && c !== "/") next[j]! |= AT
+      } else if (t.k === "any") {
+        if (at) next[j]! |= AT
+      } else {
+        next[j]! |= IN // dirs: inside the run…
+        if (c === "/") next[j + 1]! |= AT // …which ends with this `/`
       }
     }
     close(next)
@@ -88,7 +95,7 @@ function wildMatch(toks: Tok[], text: string): boolean {
     if (!alive) return false
     cur = next
   }
-  return cur[n] === 1
+  return (cur[n]! & AT) !== 0
 }
 
 // ── paths ───────────────────────────────────────────────────────────────────
@@ -190,13 +197,23 @@ type Hit = { ok: boolean; hit?: string }
  *  `>(…)` and backticks run. Rough (quotes aren't parsed), never fewer parts than there are. */
 export function commandParts(cmd: string): string[] {
   const joined = cmd.replace(/\\\r?\n/g, " ")
+  // every parenthesised body, nested ones too (`$(a $(b))`, `( c )`), and backticks'
   const inner: string[] = []
-  for (const m of joined.matchAll(/[$<>]\(([^()]*)\)|`([^`]*)`/g)) inner.push(m[1] ?? m[2] ?? "")
+  const open: number[] = []
+  for (let i = 0; i < joined.length; i++) {
+    if (joined[i] === "(") open.push(i + 1)
+    else if (joined[i] === ")" && open.length) inner.push(joined.slice(open.pop()!, i))
+  }
+  for (const m of joined.matchAll(/`([^`]*)`/g)) inner.push(m[1] ?? "")
   return [joined, ...inner]
-    .flatMap((x) => x.split(/\r?\n|;|&&|\|\||\|(?!\|)|(?<![<>&])&(?![>&])/))
+    .flatMap((x) => x.split(/\r?\n|;|&&|\|\||\|(?!\|)|(?<![<>&])&(?![>&])|[$<>]?\(|\)/))
     .map((x) => x.trim())
-    .filter(Boolean)
+    .filter((x, i, all) => x && all.indexOf(x) === i)
 }
+
+/** Shell syntax that runs a command inside another: an allow never covers a command using it
+ *  (a guardrail can't follow every way it hides one; an allow is only for plain commands). */
+const RUNS_INSIDE = /[$<>]\(|`|\b(eval|exec)\s|\b(ba|z|da|k)?sh\s+-c\b/
 
 /** One field's tests, all of them; `hit` is what matched, to show.
  *
@@ -222,6 +239,7 @@ function runTests(
       const written = absPath(s, a)
       forms = every || real === written ? [real] : [written, real]
     } else if (field === "command") {
+      if (every && RUNS_INSIDE.test(s)) return { ok: false }
       parts = commandParts(s)
       forms = every ? (parts.length ? parts : [s]) : [s, ...parts]
     } else forms = [s]
@@ -238,7 +256,14 @@ function runTests(
       continue
     }
     if (name === "equals") {
-      const it = items.find((i) => equal(raw, i) || (s !== null && str(i) === s))
+      const it = items.find((i) =>
+        field === "path" && typeof i === "string"
+          ? forms.length > 0 &&
+            (every
+              ? forms.every((f) => f === absPath(i, a, place))
+              : forms.includes(absPath(i, a, place)) || forms.includes(absPath(i, a)))
+          : equal(raw, i) || (s !== null && str(i) === s),
+      )
       if (it === undefined) return { ok: false }
       hit ??= s ?? undefined
       continue

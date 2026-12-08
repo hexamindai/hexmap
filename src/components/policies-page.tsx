@@ -415,16 +415,22 @@ export function TestAction({ rules, root }: { rules: Rule[]; root: string }) {
   const [tool, setTool] = useState<(typeof TOOLS)[number]["tool"]>("Bash")
   const [value, setValue] = useState("git push --force origin main")
   const spec = TOOLS.find((t) => t.tool === tool)!
+  // (tested once typing pauses: a slow rule of the user's own costs one wait, not one per key)
+  const [asked, setAsked] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setAsked(value), 200)
+    return () => clearTimeout(t)
+  }, [value])
   const v = useMemo(
     () =>
-      value.trim()
+      asked.trim()
         ? evaluate(
             rules,
-            { agent: "claude", tool, input: { [spec.field]: value }, cwd: root, home },
+            { agent: "claude", tool, input: { [spec.field]: asked }, cwd: root, home },
             { root },
           )
         : null,
-    [rules, tool, value, spec.field, root, home],
+    [rules, tool, asked, spec.field, root, home],
   )
   const matched = v?.results.filter((r) => r.matched) ?? []
   const others = (v?.results.length ?? 0) - matched.length

@@ -56,8 +56,8 @@ export function canBacktrackForever(src: string): boolean {
           last = null
           continue
         }
-        // (open-ended, or a bound past 10: `(.|.){40}` backtracks for ever as well)
-        unbounded = (m[2] !== undefined && m[3] === "") || Number(m[3] || m[1]) > 10
+        // (open-ended, or a bound past 3: `(.|.){40}` backtracks for ever as well)
+        unbounded = (m[2] !== undefined && m[3] === "") || Number(m[3] || m[1]) > 3
         i += m[0].length - 1
       }
       if (unbounded && last?.risky) return true
@@ -217,7 +217,12 @@ export function parsePolicy(text: string, source: RuleSource): PolicyFile {
           throw new Bad(`"extends" is ${PRESETS.join(", ")}`, v ?? key)
         out.extends = val as PresetName
       }
-      if (k === "disable") out.disable = strings(v, `"disable"`)
+      if (k === "disable") {
+        // (only your own file switches the starting point's rules off)
+        if (source === "project")
+          throw new Bad(`"disable" only works in your own policy.yml, not a project's`, key)
+        out.disable = strings(v, `"disable"`)
+      }
       if (k === "rules") {
         if (val === null) continue
         if (!isSeq(v))

@@ -12,7 +12,17 @@ const secrets: Rule = {
           {
             field: "path",
             tests: {
-              glob: ["**/.env", "**/.env.*", "**/*.pem", "**/id_rsa*", "~/.ssh/**", "~/.aws/**"],
+              glob: [
+                "**/.env",
+                "**/.env.*",
+                "**/*.pem",
+                "**/id_rsa*",
+                "**/id_ed25519*",
+                "**/id_ecdsa*",
+                "**/id_dsa*",
+                "~/.ssh/**",
+                "~/.aws/**",
+              ],
             },
           },
           { not: { field: "path", tests: { glob: ["**/.env.example", "**/.env.sample"] } } },
@@ -61,7 +71,10 @@ const deletes: Rule = {
   decision: "ask",
   tools: ["Bash"],
   // (`rm` with an -r/-R flag anywhere after it, in one part of the command)
-  when: { field: "command", tests: { regex: "\\brm\\s.*-[a-zA-Z]*[rR]" } },
+  when: {
+    field: "command",
+    tests: { regex: "\\brm\\b[^;&|\\n]*\\s(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(\\s|$)" },
+  },
   source: "preset",
 }
 const pushMain: Rule = {

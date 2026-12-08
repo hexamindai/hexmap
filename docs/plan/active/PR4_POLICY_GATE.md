@@ -212,3 +212,15 @@ evil.py`, `echo⏎sudo …`). Any `sudo` word is blocked; Strict's list takes on
   - Fixed: a refused save says to Revert to see the file as it is now; Strict's list asks for
     `rg --pre`, `find -fprint`/`-fls`, `git --output`/`--ext-diff`; a new file in new folders
     is compared by its nearest real folder; a rule's switch finds a name written with spaces.
+- **Round 3 after the redesign** (2 severe, 2 not severe, 5 nits; all fixed but the follow-up):
+  - Severe: `**/` in the new glob matcher matched any run, not whole folders (an allow on
+    `src/**/test.ts` also allowed `src/mytest.ts`). A `**/` run now ends only on a `/` (tests).
+  - Severe: a substitution with parentheses nested inside it hid its command from an allow
+    (`echo $(rm -rf ~ $(echo))`). Every parenthesised body is a part now, nested ones too; and
+    by design **an allow never covers a command that runs another inside it** (`$(`, `<(`, `>(`,
+    backticks, `eval`, `exec`, `sh -c`): allows are for plain commands (tests).
+  - Fixed: `equals` on a path sees it however it's written (`/etc/../etc/hosts`); a bounded
+    repeat past 3 of a risky group is refused; Test an action runs once typing pauses; key files
+    by any name in the path globs; `rm` asks only for a recursive flag of its own; Add rule's
+    line is the new rule's; `disable` in a project's file is an error (only yours can).
+  - Three rounds in a row with severe findings again: paused for the user (see below).

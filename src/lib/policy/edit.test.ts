@@ -103,3 +103,11 @@ describe("round 2: disable as one name", () => {
     ])
   })
 })
+
+describe("Add rule's line", () => {
+  it("is the new rule's, not one whose name starts the same", () => {
+    const t = "rules:\n  - name: A new rule 2\n    decision: ask\n"
+    const r = withNewRule(t)
+    expect(r.text.split("\n")[r.line - 1]).toMatch(/name: A new rule$/)
+  })
+})

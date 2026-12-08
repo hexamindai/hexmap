@@ -369,7 +369,7 @@ describe("round 3: commands part by part", () => {
     expect(commandParts("git push origin main \\\n  --force")).toEqual([
       "git push origin main    --force",
     ])
-    expect(commandParts("x=$(cat .env) `id`")).toEqual(["x=$(cat .env) `id`", "cat .env", "id"])
+    expect(commandParts("x=$(cat .env) `id`")).toEqual(expect.arrayContaining(["cat .env", "id"]))
     expect(commandParts("make 2>&1 | tee log")).toEqual(["make 2>&1", "tee log"])
   })
 
@@ -561,5 +561,68 @@ describe("post-redesign round 2: Strict's list", () => {
     expect(d("find . -fprint ~/.zshrc")).toBe("ask")
     expect(d("git log --output=~/.bashrc")).toBe("ask")
     expect(d("rg foo src")).toBeNull()
+  })
+})
+
+describe("post-redesign round 3", () => {
+  it("`**/` is whole folders, never part of a name", () => {
+    expect(globMatches("**/.env", "/p/foo.env", {})).toBe(false)
+    expect(globMatches("**/.env", "/p/.env", {})).toBe(true)
+    expect(globMatches("/a/**/b", "/a/xb", {})).toBe(false)
+    expect(globMatches("/a/**/b", "/a/x/y/b", {})).toBe(true)
+    expect(globMatches("**/src/**/test.ts", "/p/src/mytest.ts", {})).toBe(false)
+    expect(globMatches("**/id_rsa*", "/p/myid_rsa_notes", {})).toBe(false)
+  })
+  it("an allow never covers a command that runs another inside it", () => {
+    const r = parsePolicy(
+      "extends: none\nrules:\n  - {name: A, decision: allow, tools: [Bash], when: {command: {starts_with: echo}}}\n",
+      "user",
+    ).rules
+    const d = (c: string) =>
+      evaluate(r, { agent: "claude", tool: "Bash", input: { command: c } }).decision
+    expect(d("echo hi")).toBe("allow")
+    for (const c of [
+      "echo $(rm -rf ~ $(echo))",
+      "echo $( (rm -rf ~) )",
+      "echo `rm -rf ~`",
+      "echo <(rm x)",
+      "echo; bash -c 'rm x'",
+      "echo && eval rm",
+    ])
+      expect([c, d(c)]).toEqual([c, null])
+    expect(commandParts("echo $(rm -rf ~ $(echo))")).toContain("rm -rf ~")
+  })
+  it("equals on a path sees it however it's written", () => {
+    const r = parsePolicy(
+      "rules:\n  - {name: H, decision: block, tools: [Write], when: {path: {equals: /etc/hosts}}}\n",
+      "user",
+    ).rules
+    const w = (file_path: string, cwd = "/w"): Action => ({
+      agent: "claude",
+      tool: "Write",
+      input: { file_path },
+      cwd,
+    })
+    expect(evaluate(r, w("/etc/../etc/hosts")).decision).toBe("block")
+    expect(evaluate(r, w("./hosts", "/etc")).decision).toBe("block")
+    expect(evaluate(r, w("/etc//hosts")).decision).toBe("block")
+  })
+})
+
+describe("post-redesign round 3: more", () => {
+  it("rm asks only for a recursive flag of its own; a project file can't disable", () => {
+    const d = (c: string) =>
+      evaluate(PRESET_RULES.balanced, { agent: "claude", tool: "Bash", input: { command: c } })
+        .decision
+    expect(d("rm src/my-router.ts")).toBeNull()
+    expect(d("rm tmp.txt; ls --color")).toBeNull()
+    expect(d("rm -rf dist")).toBe("ask")
+    expect(d("rm --recursive dist")).toBe("ask")
+    expect(parsePolicy("disable: [x]\n", "project").errors[0]!.message).toMatch(
+      /only works in your own/,
+    )
+    const read: Action = { agent: "claude", tool: "Read", input: { file_path: "/b/id_ed25519" } }
+    expect(evaluate(PRESET_RULES.relaxed, read).decision).toBe("block")
+    expect(canBacktrackForever("(\\w+\\s?){5}$")).toBe(true)
   })
 })

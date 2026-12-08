@@ -103,17 +103,17 @@ describe("PoliciesPage", () => {
     )
   })
 
-  it("Test an action: the decision and the rules that matched", () => {
+  it("Test an action: the decision and the rules that matched", async () => {
     usePolicy.setState({ state: state(true) })
     render(<PoliciesPage />)
     fireEvent.change(screen.getByRole("textbox", { name: "command" }), {
       target: { value: "git push --force origin main" },
     })
-    expect(screen.getByText("Blocked by “No force”")).toBeInTheDocument()
+    expect(await screen.findByText("Blocked by “No force”")).toBeInTheDocument()
     fireEvent.change(screen.getByRole("textbox", { name: "command" }), {
       target: { value: "pnpm test" },
     })
-    expect(screen.getByText("Allowed by “Allow tests”")).toBeInTheDocument()
+    expect(await screen.findByText("Allowed by “Allow tests”")).toBeInTheDocument()
   })
 
   it("policy.yml: mistakes show with their line; Save writes the project's file", async () => {
