@@ -44,11 +44,23 @@ export class ClaudeStream {
     private readonly paneId: string, // the chat entry's id
     private sessionId: string,
     private readonly now: () => number = Date.now,
+    // the session's transcript (Claude writes it as the TUI does): main reads it on Stop for
+    // the chat's tokens, model, MCP servers and skills, as it does a terminal's
+    private readonly transcriptOf?: (sessionId: string) => string,
   ) {}
 
   /** An event of this session, in its pane. */
   ev(event: string, extra: Partial<AgentEvent> = {}): AgentEvent {
-    return { agent: "claude", event, sessionId: this.sessionId, paneId: this.paneId, ...extra }
+    const ev: AgentEvent = {
+      agent: "claude",
+      event,
+      sessionId: this.sessionId,
+      paneId: this.paneId,
+      ...extra,
+    }
+    if (this.transcriptOf && (event === "Stop" || event === "SessionEnd"))
+      ev.transcriptPath = this.transcriptOf(this.sessionId)
+    return ev
   }
 
   /** A hexmap rule decided a tool call (the policy gate). */

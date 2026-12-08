@@ -342,3 +342,17 @@ describe("thinking", () => {
     ).toBe(0)
   })
 })
+
+describe("the chat's transcript", () => {
+  it("rides on Stop and SessionEnd: main reads it for the chat's tokens, model and toolbox", () => {
+    const s = new ClaudeStream(
+      "chat-x",
+      "s1",
+      () => 0,
+      (id) => `/home/.claude/projects/p/${id}.jsonl`,
+    )
+    expect(s.ev("Stop").transcriptPath).toBe("/home/.claude/projects/p/s1.jsonl")
+    expect(s.end().transcriptPath).toBe("/home/.claude/projects/p/s1.jsonl")
+    expect(s.ev("PreToolUse").transcriptPath).toBeUndefined()
+  })
+})

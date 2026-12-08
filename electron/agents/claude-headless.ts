@@ -66,7 +66,9 @@ async function history(cwd: string, sessionId: string): Promise<ChatItem[]> {
 
 /** Start a Claude chat session; its output goes to `hooks`. */
 export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
-  const stream = new ClaudeStream(o.id, o.sessionId)
+  const stream = new ClaudeStream(o.id, o.sessionId, Date.now, (id) =>
+    path.join(claudeHome(), "projects", claudeProjectDirName(o.cwd), `${id}.jsonl`),
+  )
   const inbox = new Inbox()
   const abort = new AbortController()
   let stderr = ""

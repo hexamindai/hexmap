@@ -1352,6 +1352,22 @@ const chatHosts = new ChatHosts({
     if (!mainWindow || mainWindow.isDestroyed()) return
     if (updates.length) mainWindow.webContents.send("chat:update", updates)
     if (events.length) mainWindow.webContents.send("agents:events", events)
+    // A chat's tokens, model, MCP servers and skills: its transcript read on each Stop, as a
+    // terminal's (async, off main's path; the agent panel's context bar and lists)
+    for (const a of armed) {
+      const mine = events.filter((ev) => agentOf(ev) === a.kind && ev.event !== "PolicyDecision")
+      if (!a.usage || !mine.length) continue
+      void a
+        .usage(mine, transcriptTargets)
+        .then((te) => {
+          if (te.length && mainWindow && !mainWindow.isDestroyed())
+            mainWindow.webContents.send(
+              "agents:events",
+              te.map((e) => ({ ...e, agent: a.kind })),
+            )
+        })
+        .catch(() => {}) // best-effort: no badge
+    }
   },
   newId: () => randomUUID(),
 })
