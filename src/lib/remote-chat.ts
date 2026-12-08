@@ -33,6 +33,7 @@ export type ChatItem = { seq?: number; at?: number } & (
       kind: "tool"
       name: string
       summary: string
+      callId?: string // the agent's own id for the call (Claude's tool_use id: the policy gate's)
       result?: string
       error?: boolean
       done?: number

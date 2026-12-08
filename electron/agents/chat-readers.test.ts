@@ -105,6 +105,7 @@ describe("Claude transcript", () => {
     items.splice(1, 1)
     expect(items[2]).toMatchObject({
       name: "Edit",
+      callId: "t1", // (Claude's tool_use id: the policy gate's decisions match on it)
       summary: "/a.ts",
       result: "no such file",
       error: true,

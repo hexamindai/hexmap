@@ -1,7 +1,7 @@
 import { ChatView } from "./chat-view"
 import { HeadlessChatView } from "./headless-chat-view"
 import { chatSessionOf, openChatInTerminal } from "./chat-actions"
-import { setSessionView, titleFor, useSessionView, viewOf } from "../lib/session-view-store"
+import { titleFor, useSessionView, viewOf } from "../lib/session-view-store"
 import { useDriven } from "../lib/driven-store"
 import { useEffect, useRef, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
@@ -11,7 +11,6 @@ import {
   Plugs,
   Terminal,
   TerminalWindow,
-  ChatText,
   X,
   Columns,
   Rows,
@@ -702,28 +701,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           </span>
         )}
         <div className="pane-header-spacer" />
-        {isTerm && activeAgent && (
-          <div className="view-switch" role="group" aria-label="Show as">
-            {(["chat", "terminal"] as const).map((v) => (
-              <button
-                key={v}
-                className={shownView === v ? "on" : ""}
-                aria-pressed={shownView === v}
-                // (mousedown: switch before focus moves; click: the keyboard's Enter / Space)
-                onMouseDown={(e) => {
-                  e.stopPropagation()
-                  e.preventDefault()
-                  useStore.getState().setActivePane(tabId, activeId) // (the store's focus first)
-                  setSessionView(activeId, v) // (the pane hands the keyboard over, below)
-                }}
-                onClick={() => setSessionView(activeId, v)}
-              >
-                {v === "chat" ? <ChatText size={13} /> : <TerminalWindow size={13} />}
-                {v === "chat" ? "Chat" : "Terminal"}
-              </button>
-            ))}
-          </div>
-        )}
+
         {remoteIdle === "failed" &&
           failure === "host-gone" &&
           session?.remote?.env === "native" && (

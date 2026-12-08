@@ -1,0 +1,82 @@
+import { describe, it, expect } from "vitest"
+import { render, screen, act } from "@testing-library/react"
+import { Rows } from "./chat-cards"
+import { ChatWaiting } from "./chat-pane"
+import { Activity } from "./chat-activity"
+import type { ChatRow } from "../lib/chat-fold"
+
+const tool = (id: string, extra: Record<string, unknown> = {}): ChatRow => ({
+  kind: "item",
+  item: { id, kind: "tool", name: "Bash", summary: `cmd ${id}`, ...extra } as never,
+})
+
+describe("the chat's timeline", () => {
+  it("tool calls in a row are one timeline; text between splits it", () => {
+    const rows: ChatRow[] = [
+      tool("a", { done: 1, result: "" }),
+      tool("b", { done: 1, result: "" }),
+      { kind: "item", item: { id: "t", kind: "assistant", text: "between" } },
+      tool("c", { done: 1, result: "" }),
+    ]
+    const { container } = render(<Rows rows={rows} />)
+    const groups = container.querySelectorAll(".chat-steps")
+    expect(groups).toHaveLength(2)
+    expect(groups[0]!.querySelectorAll(".chat-step")).toHaveLength(2)
+  })
+
+  it("a running call spins; the call an ask waits on says so", () => {
+    const { container } = render(
+      <ChatWaiting.Provider value="w">
+        <Rows rows={[tool("r"), tool("w", { callId: "w" })]} />
+      </ChatWaiting.Provider>,
+    )
+    expect(container.querySelector(".chat-step.running")).not.toBeNull()
+    expect(container.querySelector(".chat-step.waiting")).not.toBeNull()
+    expect(screen.getByText("Waiting for you")).toBeInTheDocument()
+  })
+})
+
+describe("the agent's activity", () => {
+  it("thinking with its seconds, then 'Thought for', then working", () => {
+    const t0 = Date.now() - 5000
+    const { rerender } = render(
+      <Activity
+        phase="working"
+        thinking={t0}
+        writing={false}
+        asking={false}
+        label="Claude"
+        kind="claude"
+      />,
+    )
+    expect(screen.getByText("Thinking…")).toBeInTheDocument()
+    expect(screen.getByText("5s")).toBeInTheDocument()
+    act(() =>
+      rerender(
+        <Activity
+          phase="working"
+          thinking={0}
+          writing={false}
+          asking={false}
+          label="Claude"
+          kind="claude"
+        />,
+      ),
+    )
+    expect(screen.getByText(/Thought for \ds/)).toBeInTheDocument()
+    expect(screen.getByText("Claude is working…")).toBeInTheDocument()
+    act(() =>
+      rerender(
+        <Activity
+          phase="idle"
+          thinking={0}
+          writing={false}
+          asking={false}
+          label="Claude"
+          kind="claude"
+        />,
+      ),
+    )
+    expect(screen.queryByText(/Thought for/)).toBeNull()
+  })
+})

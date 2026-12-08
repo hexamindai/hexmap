@@ -49,9 +49,17 @@ export const titleFor = (
 export const setSessionView = (id: string, view: SessionView) =>
   useSessionView.setState((s) => (s.views[id] === view ? s : { views: { ...s.views, [id]: view } }))
 
-/** What a session shows: its chosen view, else chat while an agent runs in it. */
+/** What a terminal session shows: its terminal, always. A session's kind is chosen when it
+ *  starts (docs/plan/active/PR3_HEADLESS_CHAT.md): a Chat session draws the conversation from
+ *  the agent's own stream; a Terminal session is the agent's TUI, never a chat read from its
+ *  transcript (which only gets whole messages: no streaming, no thinking). */
 export const viewOf = (
   views: Record<string, SessionView>,
   id: string,
   hasAgent: boolean,
-): SessionView => (hasAgent ? (views[id] ?? "chat") : "terminal")
+): SessionView => {
+  void views
+  void id
+  void hasAgent
+  return "terminal"
+}

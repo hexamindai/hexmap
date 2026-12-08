@@ -11,7 +11,10 @@ function repoAgentKinds(r: FleetRepo): AgentKind[] {
   ].map((a) => a.kind)
 }
 import { ArrowSquareOut, Folder, FolderGit, GitBranch, GitPullRequest } from "./icons"
-import type { CSSProperties } from "react"
+import { useMemo, type CSSProperties } from "react"
+import { rulesInPane, usePolicy, type PaneDecision } from "../lib/policy-store"
+import type { Decision } from "../lib/policy/types"
+import "./policies-page.css"
 import { useStore, activeTheme } from "../store"
 import { sessionColor } from "../lib/session-color"
 import { type FleetNode } from "../lib/fleet-layout"
@@ -418,6 +421,7 @@ export function FleetPanel(props: {
             )}
           </div>
         )}
+        <RulesSection paneId={a.paneId} sessionId={a.sessionId} kind={a.kind} />
         <h3>Sub-agents · {a.subs.length}</h3>
         {a.subs.length ? (
           a.subs.map((s) => (
@@ -557,6 +561,41 @@ function ToolSection(props: {
             </span>
           )}
         </div>
+      )}
+    </>
+  )
+}
+
+const DID: Record<Decision, string> = { allow: "allowed", ask: "asked", block: "blocked" }
+const NONE: PaneDecision[] = []
+
+/** What the policy gate's rules did in this session (docs/plan/active/PR4_POLICY_GATE.md). */
+function RulesSection(o: { paneId: string; sessionId: string; kind: AgentKind }) {
+  const { paneId, sessionId, kind } = o
+  const ds = usePolicy((s) => s.decisions[paneId] ?? NONE)
+  const rows = useMemo(() => rulesInPane(ds, sessionId), [ds, sessionId])
+  return (
+    <>
+      <h3 className="fleet-rules-head">
+        Rules on this agent
+        <button onClick={() => useStore.getState().openView("policies")}>Edit rules</button>
+      </h3>
+      {!agentInfo(kind).policyGate ? (
+        <div className="faint">Not checked for {agentInfo(kind).label} yet.</div>
+      ) : rows.length ? (
+        rows.map((r) => (
+          <div key={r.rule} className="fleet-rule">
+            <span className={`pol-pill ${r.decision}`}>
+              {r.decision === "block" ? "Block" : r.decision === "ask" ? "Ask" : "Allow"}
+            </span>
+            <span className="one">{r.rule}</span>
+            <span className={`fleet-rule-n ${r.decision}`}>
+              {r.count} {DID[r.decision]}
+            </span>
+          </div>
+        ))
+      ) : (
+        <div className="faint">No rule has decided anything in this session yet.</div>
       )}
     </>
   )

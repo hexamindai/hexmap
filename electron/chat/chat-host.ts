@@ -24,7 +24,24 @@ export interface DriverOpts {
   resume?: string
   message?: string
   executable: string
+  gate?: Gate
 }
+
+/** What a hexmap rule decided for one tool call (the policy gate), or null: no rule matched. */
+export interface GateVerdict {
+  decision: "allow" | "ask" | "block"
+  rule: string
+  reason?: string
+  source?: string
+  project?: string | null
+}
+export type Gate = (call: {
+  agent: AgentKind
+  tool: string
+  input: Record<string, unknown>
+  cwd: string
+  sessionId: string
+}) => Promise<GateVerdict | null>
 
 /** What a driver reports to its host. */
 export interface DriverHooks {
@@ -52,6 +69,8 @@ export interface HostDeps {
   emit(updates: ChatUpdate[], events: AgentEvent[]): void
   newId(): string
   flushMs?: number
+  /** The policy gate: hexmap's rules for a tool call (docs/plan/active/PR4_POLICY_GATE.md). */
+  gate?: Gate
 }
 
 const DENY: ChatAnswer = { kind: "deny" }
@@ -136,7 +155,15 @@ export class ChatHosts {
     }
     try {
       host.driver = factory(
-        { id: o.id, cwd: o.cwd, sessionId, resume: o.resume, message: o.message, executable: exe },
+        {
+          id: o.id,
+          cwd: o.cwd,
+          sessionId,
+          resume: o.resume,
+          message: o.message,
+          executable: exe,
+          gate: this.deps.gate,
+        },
         hooks,
       )
     } catch (err) {
@@ -212,6 +239,7 @@ export class ChatHosts {
     if (out.reset) u.reset = true
     if (out.items?.length || out.reset) u.items = out.items ?? []
     if (out.draft !== undefined) u.draft = out.draft
+    if (out.thinking !== undefined) u.thinking = out.thinking
     if (out.phase) u.phase = out.phase
     if (out.sessionId) u.sessionId = out.sessionId
     if (out.model) u.model = out.model

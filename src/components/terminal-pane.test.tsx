@@ -200,7 +200,7 @@ describe("TerminalPane — hidden surfaces keep running", () => {
     expect(screen.queryByText("Paste")).not.toBeInTheDocument()
   })
 
-  it("an agent's chat on screen: right-clicking the header opens no terminal menu", () => {
+  it("an agent in a Terminal session: its terminal shows, never a chat or a Chat switch", () => {
     const { tabId, id } = mountPane()
     useStore.setState(
       (s) =>
@@ -223,9 +223,8 @@ describe("TerminalPane — hidden surfaces keep running", () => {
         }) as never,
     )
     const { container } = renderPane(tabId)
-    expect(container.querySelector(".chat-view")).toBeInTheDocument()
-    fireEvent.contextMenu(container.querySelector(".pane-header")!)
-    expect(screen.queryByText("Paste")).not.toBeInTheDocument()
+    expect(container.querySelector(".chat-view")).not.toBeInTheDocument()
+    expect(screen.queryByRole("group", { name: "Show as" })).not.toBeInTheDocument()
   })
 
   it("only a left-click on a surface's close button closes it", () => {

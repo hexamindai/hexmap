@@ -11,7 +11,9 @@ import type { ChatAsk } from "../lib/chat-session"
 import { answerChat, closeChat, openChat, sendChat, stopChat, useChats } from "../lib/chat-store"
 import { focusChat } from "../terminal/chat-shown"
 import { overlayOpen } from "./refocus-terminal"
-import { Markdown, Row } from "./chat-cards"
+import { Rows } from "./chat-cards"
+import { ChatPane, ChatWaiting } from "./chat-pane"
+import { Activity, StreamedText } from "./chat-activity"
 import { Composer } from "./chat-view"
 import { ChatCircle, ShieldWarning } from "./icons"
 import "./chat.css"
@@ -114,15 +116,20 @@ export function HeadlessChatView({ entryId, focused }: { entryId: string; focuse
                 Ask {label} something below. It works in {entry.cwd}.
               </p>
             )}
-            {rows.map((r) => (
-              <Row key={r.kind === "tools" ? `t:${r.id}` : r.item.id} row={r} />
-            ))}
-            {draft && <Markdown text={draft} />}
-            {phase === "working" && !ask && !draft && (
-              <p className="chat-working">
-                <span className="chat-dot" /> {label} is working…
-              </p>
-            )}
+            <ChatPane.Provider value={entryId}>
+              <ChatWaiting.Provider value={ask?.kind === "permission" ? ask.id : null}>
+                <Rows rows={rows} />
+              </ChatWaiting.Provider>
+            </ChatPane.Provider>
+            <Activity
+              phase={phase}
+              thinking={chat?.thinking ?? 0}
+              writing={!!draft}
+              asking={!!ask}
+              label={label}
+              kind={kind}
+            />
+            {draft && <StreamedText text={draft} />}
             {ask && <AskCard key={ask.id} entryId={entryId} ask={ask} label={label} />}
             {(phase === "ended" || phase === "failed") && (
               <div className={`chat-ended${phase === "failed" ? " failed" : ""}`} role="status">
@@ -182,6 +189,12 @@ function AskCard({ entryId, ask, label }: { entryId: string; ask: ChatAsk; label
         </div>
         {ask.summary && ask.summary !== ask.tool && (
           <code className="chat-ask-cmd">{ask.summary}</code>
+        )}
+        {ask.rule && (
+          <div className="chat-ask-rule">
+            Asked by your rule{" "}
+            <button onClick={() => useStore.getState().openView("policies")}>{ask.rule}</button>
+          </div>
         )}
         <div className="chat-ask-foot">
           <button

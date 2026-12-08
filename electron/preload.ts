@@ -26,6 +26,7 @@ import type { PrLocalRequest } from "../src/lib/pr-local"
 import type { PrMergeRequest } from "../src/lib/pr-merge"
 import type { PrBranchRequest } from "../src/lib/pr-branch"
 import type { ChatAnswer, ChatOpenOpts, ChatState, ChatUpdate } from "../src/lib/chat-session"
+import type { PolicyState, PolicyWhich } from "../src/lib/policy/types"
 
 const api = {
   ptySpawn: (opts: {
@@ -314,6 +315,21 @@ const api = {
   chatAnswer: (id: string, askId: string, answer: ChatAnswer) =>
     ipcRenderer.send("chat:answer", id, askId, answer),
   chatClose: (id: string) => ipcRenderer.invoke("chat:close", id) as Promise<void>,
+  // The policy gate's page (docs/plan/active/PR4_POLICY_GATE.md)
+  policyState: () => ipcRenderer.invoke("policy:state") as Promise<PolicyState>,
+  policyProjects: (roots: string[], worktrees: Record<string, string>) =>
+    ipcRenderer.send("policy:projects", roots, worktrees),
+  policySave: (which: PolicyWhich, text: string, base: string | null) =>
+    ipcRenderer.invoke("policy:save", which, text, base) as Promise<string | null>,
+  policyTrust: (root: string, hash: string | null) =>
+    ipcRenderer.invoke("policy:trust", root, hash) as Promise<boolean>,
+  policyCounts: () =>
+    ipcRenderer.invoke("policy:counts") as Promise<Record<string, Record<string, number>>>,
+  onPolicyState: (cb: (s: PolicyState) => void) => {
+    const h = (_e: unknown, s: PolicyState) => cb(s)
+    ipcRenderer.on("policy:state", h)
+    return () => ipcRenderer.removeListener("policy:state", h)
+  },
   onChatUpdate: (cb: (updates: ChatUpdate[]) => void) => {
     const listener = (_e: unknown, updates: ChatUpdate[]) => cb(updates)
     ipcRenderer.on("chat:update", listener)

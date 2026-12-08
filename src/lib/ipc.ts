@@ -1,5 +1,6 @@
 import type { ChatItem } from "./remote-chat"
 import type { ChatAnswer, ChatOpenOpts, ChatState, ChatUpdate } from "./chat-session"
+import type { PolicyState, PolicyWhich } from "./policy/types"
 import type { FileData, FileStamp, SaveResult } from "./file-tab"
 import type { Permission, RemotePanes } from "./remote-protocol"
 import type { MachineView } from "./remote-machines"
@@ -198,6 +199,14 @@ export interface Ipc {
   chatSend: (id: string, text: string) => Promise<boolean> // false: it can't take one now
   chatInterrupt: (id: string) => void // Stop: ends the running turn
   chatAnswer: (id: string, askId: string, answer: ChatAnswer) => void
+  // The policy gate's page (docs/plan/active/PR4_POLICY_GATE.md)
+  policyState: () => Promise<PolicyState>
+  policyProjects: (roots: string[], worktrees: Record<string, string>) => void // the known projects
+  // null: saved; else why not (`base`: the hash it was edited from; changed since: refused)
+  policySave: (which: PolicyWhich, text: string, base: string | null) => Promise<string | null>
+  policyTrust: (root: string, hash: string | null) => Promise<boolean> // hash null: untrust
+  policyCounts: () => Promise<Record<string, Record<string, number>>> // project → rule → 7 days
+  onPolicyState: (cb: (s: PolicyState) => void) => () => void
   chatClose: (id: string) => Promise<void> // ends its agent (pending asks denied)
   onChatUpdate: (cb: (updates: ChatUpdate[]) => void) => () => void
   worktreesDir: () => Promise<string> // where New session's worktrees go (configDir-based)

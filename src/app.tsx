@@ -14,6 +14,9 @@ import { PaneLayout } from "./components/pane-layout"
 import { SettingsPanel } from "./components/settings-panel"
 import { PrDialog } from "./components/pr-dialog"
 import { FleetView } from "./components/fleet-view"
+import { PoliciesPage } from "./components/policies-page"
+import { PolicySync } from "./components/policy-sync"
+import { usePolicy } from "./lib/policy-store"
 import { FilePreview } from "./components/file-preview"
 import { CloseConfirmDialog } from "./components/close-confirm-dialog"
 import { NewSessionDialog } from "./components/new-session-dialog"
@@ -347,6 +350,7 @@ function App() {
   // Agents board (M6): fold coalesced hook-event batches into the store's agent tree.
   useEffect(() => {
     const unlisten = ipc.onAgentEvents((events) => {
+      usePolicy.getState().applyEvents(events) // (the policy gate's decisions: their own store)
       useStore.getState().applyAgentEvents(events)
       // A resumed Claude announces itself: SessionStart from that pane → the resume worked.
       for (const ev of events) {
@@ -815,6 +819,7 @@ function App() {
 
   return (
     <div className="app">
+      <PolicySync />
       {!sidebarCollapsed && <Sidebar />}
       <div className="main-col">
         <TopBar />
@@ -822,6 +827,8 @@ function App() {
           <div className="content">
             {activeView === "fleet" ? (
               <FleetView />
+            ) : activeView === "policies" ? (
+              <PoliciesPage />
             ) : activeTab ? (
               <PaneLayout key={activeTab.id} node={activeTab.root} tabId={activeTab.id} />
             ) : (
