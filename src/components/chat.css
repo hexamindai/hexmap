@@ -866,3 +866,11 @@ div.chat-view {
     background: none;
   }
 }
+.chat-view .chat-spinner {
+  display: inline-block;
+  width: 16px;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--brand);
+}

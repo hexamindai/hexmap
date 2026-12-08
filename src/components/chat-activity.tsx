@@ -3,7 +3,28 @@
 // reduce-motion setting (chat.css).
 import { useEffect, useRef, useState } from "react"
 import type { ChatPhase } from "../lib/chat-session"
+import type { AgentKind } from "../lib/agent-graph"
+import { agentColor } from "../lib/agent-kinds"
+import { activeTheme, useStore } from "../store"
 import { Markdown } from "./chat-cards"
+
+// The spinner: a star growing and shrinking (Claude Code's own), at ~8 frames a second.
+const FRAMES = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"]
+
+function Spinner({ kind }: { kind: AgentKind }) {
+  const scheme = useStore((s) => activeTheme(s).scheme)
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    const t = setInterval(() => setI((n) => (n + 1) % FRAMES.length), 120)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <span className="chat-spinner" aria-hidden style={{ color: agentColor(kind, scheme) }}>
+      {FRAMES[i]}
+    </span>
+  )
+}
 
 /** Seconds since `since` (ms), ticking each second while `on`. */
 function useSeconds(since: number, on: boolean): number {
@@ -23,6 +44,7 @@ export function Activity(o: {
   writing: boolean // the reply is being written (its text shows instead)
   asking: boolean // a card waits on the user
   label: string
+  kind: AgentKind
 }) {
   const thinking = o.thinking > 0
   const secs = useSeconds(o.thinking, thinking)
@@ -43,6 +65,7 @@ export function Activity(o: {
   if (thinking)
     return (
       <p className="chat-activity" role="status">
+        <Spinner kind={o.kind} />
         <span className="chat-shimmer">Thinking…</span>
         {secs >= 1 && <span className="faint">{secs}s</span>}
       </p>
@@ -52,11 +75,7 @@ export function Activity(o: {
       {thought > 0 && <p className="chat-thought">Thought for {thought}s</p>}
       {!o.writing && (
         <p className="chat-activity" role="status">
-          <span className="chat-pulse" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
+          <Spinner kind={o.kind} />
           <span className="chat-shimmer">{o.label} is working…</span>
         </p>
       )}

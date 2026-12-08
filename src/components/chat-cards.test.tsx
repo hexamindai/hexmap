@@ -40,20 +40,41 @@ describe("the agent's activity", () => {
   it("thinking with its seconds, then 'Thought for', then working", () => {
     const t0 = Date.now() - 5000
     const { rerender } = render(
-      <Activity phase="working" thinking={t0} writing={false} asking={false} label="Claude" />,
+      <Activity
+        phase="working"
+        thinking={t0}
+        writing={false}
+        asking={false}
+        label="Claude"
+        kind="claude"
+      />,
     )
     expect(screen.getByText("Thinking…")).toBeInTheDocument()
     expect(screen.getByText("5s")).toBeInTheDocument()
     act(() =>
       rerender(
-        <Activity phase="working" thinking={0} writing={false} asking={false} label="Claude" />,
+        <Activity
+          phase="working"
+          thinking={0}
+          writing={false}
+          asking={false}
+          label="Claude"
+          kind="claude"
+        />,
       ),
     )
     expect(screen.getByText(/Thought for \ds/)).toBeInTheDocument()
     expect(screen.getByText("Claude is working…")).toBeInTheDocument()
     act(() =>
       rerender(
-        <Activity phase="idle" thinking={0} writing={false} asking={false} label="Claude" />,
+        <Activity
+          phase="idle"
+          thinking={0}
+          writing={false}
+          asking={false}
+          label="Claude"
+          kind="claude"
+        />,
       ),
     )
     expect(screen.queryByText(/Thought for/)).toBeNull()

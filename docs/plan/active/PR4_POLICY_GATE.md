@@ -224,3 +224,13 @@ evil.py`, `echo⏎sudo …`). Any `sudo` word is blocked; Strict's list takes on
     by any name in the path globs; `rm` asks only for a recursive flag of its own; Add rule's
     line is the new rule's; `disable` in a project's file is an error (only yours can).
   - Three rounds in a row with severe findings again: paused for the user (see below).
+
+## The user's test (2026-12-08)
+
+- Chat: the canvas's timeline (a circle per tool call, a line between; running, waiting,
+  blocked), thinking with its seconds and Claude's star spinner, a working indicator, the reply
+  revealed smoothly with a caret.
+- A Terminal session showed a chat read from Claude's transcript by default (a Chat/Terminal
+  switch). The transcript only gets whole messages: no streaming, no thinking, which read as
+  "the chat doesn't stream". Terminal sessions show the terminal now, no switch (the decision of
+  PR 3); the streaming chat is a Chat session's.

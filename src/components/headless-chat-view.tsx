@@ -127,6 +127,7 @@ export function HeadlessChatView({ entryId, focused }: { entryId: string; focuse
               writing={!!draft}
               asking={!!ask}
               label={label}
+              kind={kind}
             />
             {draft && <StreamedText text={draft} />}
             {ask && <AskCard key={ask.id} entryId={entryId} ask={ask} label={label} />}
