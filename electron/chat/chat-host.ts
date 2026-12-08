@@ -239,6 +239,7 @@ export class ChatHosts {
     if (out.reset) u.reset = true
     if (out.items?.length || out.reset) u.items = out.items ?? []
     if (out.draft !== undefined) u.draft = out.draft
+    if (out.thinking !== undefined) u.thinking = out.thinking
     if (out.phase) u.phase = out.phase
     if (out.sessionId) u.sessionId = out.sessionId
     if (out.model) u.model = out.model

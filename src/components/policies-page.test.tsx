@@ -160,6 +160,7 @@ describe("decisions", () => {
         />
       </ChatPane.Provider>,
     )
-    expect(screen.getByText("Blocked by Never read secret files")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Never read secret files" })).toBeInTheDocument()
+    expect(document.querySelector(".chat-step.blocked")).not.toBeNull()
   })
 })

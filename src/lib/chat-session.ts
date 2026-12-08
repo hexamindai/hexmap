@@ -31,6 +31,7 @@ export type ChatAnswer =
 export interface ChatState {
   items: ChatItem[]
   draft: string // the reply being written (streamed), "" when none
+  thinking?: number // when the agent started thinking (ms since the epoch); 0 or none: it isn't
   phase: ChatPhase
   ask: ChatAsk | null
   error?: string // why it failed or ended badly, in the agent's words when it gave some
@@ -44,6 +45,7 @@ export interface ChatUpdate {
   reset?: true // `items` is the whole conversation (a fresh start)
   items?: ChatItem[]
   draft?: string
+  thinking?: number
   phase?: ChatPhase
   ask?: ChatAsk | null
   error?: string
@@ -72,6 +74,7 @@ export function applyChatUpdate(state: ChatState, u: ChatUpdate): ChatState {
   if (u.reset) next = { ...next, items: u.items ?? [] }
   else if (u.items?.length) next = { ...next, items: upsertItems(next.items, u.items) }
   put("draft", u.draft)
+  put("thinking", u.thinking)
   put("phase", u.phase)
   if (u.ask !== undefined && u.ask?.id !== next.ask?.id) next = { ...next, ask: u.ask }
   put("error", u.error)

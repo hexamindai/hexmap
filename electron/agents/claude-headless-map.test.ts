@@ -317,3 +317,28 @@ describe("ClaudeStream: errors in plain words", () => {
     expect(r.error).toBe(a.error)
   })
 })
+
+describe("thinking", () => {
+  it("from its block's start to the next block; a reply ends it too", () => {
+    let t = 1000
+    const s = new ClaudeStream("chat-x", "s1", () => t)
+    const ev = (event: Record<string, unknown>) => ({
+      type: "stream_event",
+      event,
+      parent_tool_use_id: null,
+    })
+    expect(
+      s.take(ev({ type: "content_block_start", content_block: { type: "thinking" } })),
+    ).toEqual({ thinking: 1000 })
+    t = 4000
+    expect(s.take(ev({ type: "content_block_start", content_block: { type: "text" } }))).toEqual({
+      thinking: 0,
+      draft: "",
+    })
+    s.take(ev({ type: "content_block_start", content_block: { type: "thinking" } }))
+    expect(
+      s.take({ type: "assistant", message: { content: [{ type: "thinking", thinking: "x" }] } })
+        .thinking,
+    ).toBe(0)
+  })
+})

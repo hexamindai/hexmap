@@ -1,8 +1,9 @@
 // The chat's cards (docs/architecture/DESIGN.md, "Session: Chat and Terminal"): a conversation's
 // items as the chat views draw them, quiet tool calls folded to one line. Shared by the
 // terminal session's chat (chat-view) and the headless one (headless-chat-view).
-import { useContext, useMemo, useState } from "react"
-import { ChatPane } from "./chat-pane"
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useStore } from "../store"
+import { ChatPane, ChatWaiting } from "./chat-pane"
 import { usePolicy } from "../lib/policy-store"
 import { ipc } from "../lib/ipc"
 import { chatMarkdown } from "../lib/chat-markdown"
@@ -16,6 +17,7 @@ import {
   FileCode,
   FileText,
   Globe,
+  Lock,
   MagnifyingGlass,
   MinusCircle,
   Robot,
@@ -37,6 +39,37 @@ function useBlockedBy(id: string): string | undefined {
   })
 }
 
+/** Rows as the chat draws them: tool calls (and questions) in a row make one timeline, a
+ *  circle per call joined by a line (the canvas's "Session: Chat"); text and messages between. */
+export function Rows({ rows }: { rows: ChatRow[] }) {
+  const out: ReactNode[] = []
+  let steps: ChatRow[] = []
+  const flush = () => {
+    if (!steps.length) return
+    out.push(
+      <div key={`s:${keyOf(steps[0]!)}`} className="chat-steps">
+        {steps.map((r) => (
+          <Row key={keyOf(r)} row={r} />
+        ))}
+      </div>,
+    )
+    steps = []
+  }
+  for (const r of rows) {
+    if (isStep(r)) steps.push(r)
+    else {
+      flush()
+      out.push(<Row key={keyOf(r)} row={r} />)
+    }
+  }
+  flush()
+  return <>{out}</>
+}
+
+const keyOf = (r: ChatRow) => (r.kind === "tools" ? `t:${r.id}` : r.item.id)
+const isStep = (r: ChatRow) =>
+  r.kind === "tools" || r.item.kind === "tool" || r.item.kind === "question"
+
 export function Row({ row }: { row: ChatRow }) {
   if (row.kind === "tools") return <ToolsRow row={row} />
   return <ItemRow item={row.item} />
@@ -52,45 +85,101 @@ const TOOL_ICON: Record<ToolKind, typeof FileText> = {
   other: Wrench,
 }
 
-/** A card's right side: the outcome's words, or its mark (✓, ✕); a dot while it runs. */
+/** A step's right side: the outcome's words, or its mark (✓, ✕); nothing while it runs (its
+ *  circle spins). */
 function OutcomeMark({ o }: { o: Outcome | undefined }) {
-  if (!o) return <span className="chat-dot" aria-label="running" />
+  if (!o) return null
   if (o.text) return <span className={`chat-outcome ${o.tone}`}>{o.text}</span>
   if (o.tone === "bad") return <XCircle size={14} className="chat-bad" aria-label="failed" />
   if (o.tone === "dim") return <MinusCircle size={14} className="faint" aria-label="stopped" />
   return <Check size={14} className="chat-ok" aria-label="done" />
 }
 
-/** A run of quiet tools (reads, searches) as one line; a click lists them. */
+type Tone = "" | "running" | "failed" | "blocked" | "waiting"
+
+/** One step of the timeline: its circle (a spinner while it runs), its name and what it
+ *  touches, its outcome. */
+function Step(o: {
+  icon: typeof FileText
+  tone: Tone
+  name: string
+  summary: ReactNode
+  right?: ReactNode
+  title?: string
+  onClick?: () => void
+  expanded?: boolean
+}) {
+  const Icon = o.tone === "blocked" ? Lock : o.icon
+  const inner = (
+    <>
+      <span className="chat-step-dot" aria-hidden>
+        <Icon size={14} />
+      </span>
+      <span className="chat-step-name">{o.name}</span>
+      <span className="chat-step-what">{o.summary}</span>
+      {o.right}
+    </>
+  )
+  return o.onClick ? (
+    <button
+      className={`chat-step ${o.tone}`}
+      title={o.title}
+      onClick={o.onClick}
+      aria-expanded={o.expanded}
+    >
+      {inner}
+    </button>
+  ) : (
+    <div className={`chat-step ${o.tone}`} title={o.title}>
+      {inner}
+    </div>
+  )
+}
+
+/** Seconds a running call has run, from 2 s on (ticks only while it runs). */
+function useRunning(since: number | undefined, running: boolean): string {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!running || !since) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [running, since])
+  if (!running || !since) return ""
+  const s = Math.floor((now - since) / 1000)
+  return s >= 2 ? `${s}s` : ""
+}
+
+/** A run of quiet tools (reads, searches) as one step; a click lists them. */
 function ToolsRow({ row }: { row: Extract<ChatRow, { kind: "tools" }> }) {
   const [open, setOpen] = useState(false)
-  const Icon = TOOL_ICON[toolKind(row.name)]
+  const running = !row.items.every((t) => t.done || t.stopped || t.result !== undefined)
   return (
-    <div className="chat-tool quiet">
-      <button className="chat-tool-line" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <Icon size={15} className="chat-tool-icon" />
-        <span className="chat-tool-text">
-          {foldLabel(row.name, row.items.length)}{" "}
-          <span className="chat-mono faint">
+    <>
+      <Step
+        icon={TOOL_ICON[toolKind(row.name)]}
+        tone={running ? "running" : ""}
+        name={row.name}
+        summary={
+          <>
             {row.items
               .map((t) => t.summary.split(/[\\/]/).pop())
               .slice(0, 4)
               .join(", ")}
             {row.items.length > 4 ? "…" : ""}
-          </span>
-        </span>
-        <OutcomeMark o={row.items.every((t) => t.done || t.stopped) ? { tone: "ok" } : undefined} />
-      </button>
+          </>
+        }
+        right={<span className="chat-outcome dim">{foldLabel(row.name, row.items.length)}</span>}
+        onClick={() => setOpen((v) => !v)}
+        expanded={open}
+      />
       {open && (
-        <ul className="chat-tool-list">
+        <ul className="chat-step-list">
           {row.items.map((t) => (
-            <li key={t.id} className="chat-mono">
-              {t.summary}
-            </li>
+            <li key={t.id}>{t.summary}</li>
           ))}
         </ul>
       )}
-    </div>
+    </>
   )
 }
 
@@ -104,61 +193,61 @@ function ItemRow({ item: it }: { item: ChatItem }) {
       return <p className="chat-empty">Stopped.</p>
     case "question":
       return (
-        <div className="chat-tool">
-          <div className="chat-tool-line static">
-            <ChatCircle size={15} className="chat-tool-icon" />
-            <span className="chat-tool-text">
-              Asked: {it.questions.map((q) => q.question).join(" · ")}
+        <Step
+          icon={ChatCircle}
+          tone=""
+          name="Asked"
+          summary={
+            <>
+              {it.questions.map((q) => q.question).join(" · ")}
               {it.answer && <span className="faint"> — {it.answer}</span>}
-            </span>
-          </div>
-        </div>
+            </>
+          }
+        />
       )
-    case "tool": {
-      if (it.agent)
-        return (
-          <div className={`chat-tool sub${it.error ? " failed" : ""}`}>
-            <div className="chat-tool-line static" title={it.result}>
-              <Robot size={15} className="chat-tool-icon" />
-              <span className="chat-tool-text">Sub-agent: {it.agent.description}</span>
-              <OutcomeMark o={toolOutcome(it)} />
-            </div>
-          </div>
-        )
+    case "tool":
       return <ToolRow item={it} />
-    }
   }
 }
 
 function ToolRow({ item: it }: { item: Extract<ChatItem, { kind: "tool" }> }) {
   const blockedBy = useBlockedBy(it.callId ?? it.id)
-  const Icon = TOOL_ICON[toolKind(it.name)]
+  const waiting = useContext(ChatWaiting) === (it.callId ?? it.id)
+  const o = toolOutcome(it)
+  const running = !o && !blockedBy && !waiting
+  const secs = useRunning(it.at, running)
+  const tone: Tone = blockedBy
+    ? "blocked"
+    : waiting
+      ? "waiting"
+      : running
+        ? "running"
+        : it.error && !it.stopped
+          ? "failed"
+          : ""
   return (
-    <div className={`chat-tool${(it.error && !it.stopped) || blockedBy ? " failed" : ""}`}>
-      <div className="chat-tool-line static" title={it.result}>
-        <Icon size={15} className="chat-tool-icon" />
-        <span className="chat-tool-text">
-          {verb(it.name)} <span className="chat-mono">{it.summary}</span>
-        </span>
-        {blockedBy ? (
-          <span className="chat-outcome bad">Blocked by {blockedBy}</span>
+    <Step
+      icon={it.agent ? Robot : TOOL_ICON[toolKind(it.name)]}
+      tone={tone}
+      name={it.agent ? "Agent" : it.name}
+      summary={it.agent ? it.agent.description : it.summary}
+      title={it.result}
+      right={
+        blockedBy ? (
+          <span className="chat-outcome bad">
+            Blocked by{" "}
+            <button onClick={() => useStore.getState().openView("policies")}>{blockedBy}</button>
+          </span>
+        ) : waiting ? (
+          <span className="chat-outcome wait">Waiting for you</span>
+        ) : running ? (
+          secs && <span className="chat-outcome dim">{secs}</span>
         ) : (
-          <OutcomeMark o={toolOutcome(it)} />
-        )}
-      </div>
-    </div>
+          <OutcomeMark o={o} />
+        )
+      }
+    />
   )
-}
-
-/** A tool's name as a verb (a shell → Ran, an edit → Edited); others as they are. */
-function verb(name: string): string {
-  const VERB: Partial<Record<ToolKind, string>> = {
-    shell: "Ran",
-    edit: "Edited",
-    fetch: "Fetched",
-    read: "Read",
-  }
-  return VERB[toolKind(name)] ?? name
 }
 
 /** A link that shows its own address (a bare URL the reply wrote out): nothing hidden. */

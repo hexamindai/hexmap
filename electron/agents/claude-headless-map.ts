@@ -20,6 +20,7 @@ export interface StreamOut {
   sessionId?: string
   model?: string
   error?: string
+  thinking?: number // when the agent started thinking (ms), 0: it isn't
 }
 
 type Rec = Record<string, unknown>
@@ -32,6 +33,7 @@ const FILE_KEYS = ["file_path", "notebook_path", "path"] as const
 export class ClaudeStream {
   readonly log = new ChatLog()
   private draft = ""
+  private thinking = 0 // when the current thinking block started (0: none)
   private lineNo = 0
   private tools = new Map<string, string>() // tool_use id → its tool's name
   private stopping = false // an interrupt was asked: the turn's end reads "Stopped"
@@ -112,22 +114,36 @@ export class ClaudeStream {
   take(raw: unknown): StreamOut {
     const m = rec(raw)
     try {
-      switch (m.type) {
-        case "system":
-          return this.system(m)
-        case "stream_event":
-          return this.partial(m)
-        case "assistant":
-          return this.assistant(m)
-        case "user":
-          return this.user(m)
-        case "result":
-          return this.result(m)
-        default:
-          return {}
+      const out = this.message(m)
+      // (thinking is over once anything else of the session's comes: a reply, a tool, the end)
+      if (
+        this.thinking &&
+        !m.parent_tool_use_id &&
+        (m.type === "assistant" || m.type === "user" || m.type === "result")
+      ) {
+        this.thinking = 0
+        return { ...out, thinking: 0 }
       }
+      return out
     } catch {
       return {} // (an odd shape: skipped, never thrown into the stream)
+    }
+  }
+
+  private message(m: Rec): StreamOut {
+    switch (m.type) {
+      case "system":
+        return this.system(m)
+      case "stream_event":
+        return this.partial(m)
+      case "assistant":
+        return this.assistant(m)
+      case "user":
+        return this.user(m)
+      case "result":
+        return this.result(m)
+      default:
+        return {}
     }
   }
 
@@ -145,10 +161,22 @@ export class ClaudeStream {
   private partial(m: Rec): StreamOut {
     if (m.parent_tool_use_id) return {}
     const e = rec(m.event)
-    if (e.type === "content_block_start" && rec(e.content_block).type === "text") {
-      this.draft = ""
-      return { draft: "" }
+    const kind = rec(e.content_block).type
+    // thinking: from its block's start to the next block or its stop (the view's "Thinking… 8s")
+    if (e.type === "content_block_start" && kind === "thinking") {
+      this.thinking = this.now()
+      return { thinking: this.thinking }
     }
+    const done: StreamOut = {}
+    if (this.thinking && (e.type === "content_block_start" || e.type === "content_block_stop")) {
+      this.thinking = 0
+      done.thinking = 0
+    }
+    if (e.type === "content_block_start" && kind === "text") {
+      this.draft = ""
+      return { ...done, draft: "" }
+    }
+    if (done.thinking === 0) return done
     if (e.type !== "content_block_delta") return {}
     const d = rec(e.delta)
     if (d.type !== "text_delta" || !str(d.text)) return {}

@@ -237,9 +237,10 @@ div.chat-view {
   align-items: stretch;
   gap: 10px;
   padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+  /* (the Map's "Needs you" colours: the design's pale amber in light, the theme's in dark) */
+  border: 1px solid var(--map-needs-line);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--amber) 7%, var(--panel));
+  background: var(--map-needs-tint);
   color: var(--text);
   font-size: 13px;
 }
@@ -651,4 +652,217 @@ div.chat-view {
   font-weight: 500;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* ── the timeline: tool calls as circles joined by a line (the canvas's "Session: Chat") ── */
+.chat-view .chat-steps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.chat-view .chat-steps::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 17px;
+  bottom: 17px;
+  width: 1px;
+  background: color-mix(in srgb, var(--text) 13%, var(--panel));
+}
+.chat-view .chat-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: 12.5px var(--mono-font);
+  font-variant-ligatures: none;
+  color: var(--dim);
+}
+.chat-view button.chat-step {
+  cursor: pointer;
+}
+.chat-view .chat-step-dot {
+  flex: none;
+  position: relative;
+  width: 27px;
+  height: 27px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--brand) 7%, var(--panel));
+  border: 1px solid var(--border2);
+  color: var(--brand);
+}
+.chat-view .chat-step-name {
+  flex: none;
+  color: var(--text);
+  font-weight: 500;
+}
+.chat-view .chat-step-what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-view .chat-step .chat-outcome {
+  font-family: var(--chrome-font);
+}
+.chat-view .chat-step .chat-outcome button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.chat-view .chat-outcome.wait {
+  color: var(--amber);
+  font-weight: 500;
+}
+/* blocked, failed: red; waiting on the user: amber */
+.chat-view .chat-step.blocked .chat-step-dot,
+.chat-view .chat-step.failed .chat-step-dot {
+  background: color-mix(in srgb, var(--red) 10%, var(--panel));
+  border-color: color-mix(in srgb, var(--red) 35%, var(--panel));
+  color: var(--red);
+}
+.chat-view .chat-step.blocked .chat-step-name,
+.chat-view .chat-step.failed .chat-step-name {
+  color: var(--red);
+}
+.chat-view .chat-step.waiting .chat-step-dot {
+  background: color-mix(in srgb, var(--amber) 12%, var(--panel));
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--panel));
+  color: var(--amber);
+}
+.chat-view .chat-step.waiting .chat-step-name {
+  color: var(--amber);
+}
+/* running: a ring turns around its circle */
+.chat-view .chat-step.running .chat-step-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--brand);
+  animation: chat-spin 0.9s linear infinite;
+}
+.chat-view .chat-step-list {
+  list-style: none;
+  margin: 0 0 4px 39px;
+  padding: 0;
+  font: 12px var(--mono-font);
+  color: var(--dim);
+}
+
+/* ── what the agent is doing: thinking, working, the reply being written ── */
+.chat-view .chat-activity {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.chat-view .chat-thought {
+  margin: 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+.chat-view .chat-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--dim) 0%,
+    var(--dim) 40%,
+    color-mix(in srgb, var(--dim) 30%, var(--panel)) 50%,
+    var(--dim) 60%,
+    var(--dim) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: chat-shimmer 1.8s linear infinite;
+}
+.chat-view .chat-pulse {
+  display: inline-flex;
+  gap: 3px;
+}
+.chat-view .chat-pulse i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand);
+  animation: chat-bounce 1.2s ease-in-out infinite;
+}
+.chat-view .chat-pulse i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.chat-view .chat-pulse i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.chat-view .chat-streaming .md > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--brand);
+  border-radius: 1px;
+  animation: chat-blink 1s steps(1) infinite;
+}
+@keyframes chat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes chat-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes chat-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes chat-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-view .chat-step.running .chat-step-dot::after,
+  .chat-view .chat-shimmer,
+  .chat-view .chat-pulse i,
+  .chat-view .chat-streaming .md > :last-child::after {
+    animation: none;
+  }
+  .chat-view .chat-shimmer {
+    color: var(--dim);
+    background: none;
+  }
 }
