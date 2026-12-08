@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest"
-import { parsePolicy } from "./language"
-import { evaluate, globToRegExp, absPath } from "./evaluate"
+import { canBacktrackForever, parsePolicy } from "./language"
+import { evaluate, globToRegExp, absPath, commandParts } from "./evaluate"
 import { decide, placeOf, rulesFor } from "./resolve"
 import { PRESET_RULES } from "./presets"
-import type { Action, CompiledPolicy } from "./types"
+import type { Action, CompiledPolicy, Cond, Rule } from "./types"
 
 const CANVAS = `# .hexmap/policy.yml (checkout-web)
 version: 1
@@ -351,5 +351,104 @@ describe("round 2: more", () => {
       cwd: "/tmp/scratch",
     }
     expect(decide(c, edit, real).decision).toBeNull()
+  })
+})
+
+describe("round 3: commands part by part", () => {
+  const bash = (command: string): Action => ({
+    agent: "claude",
+    tool: "Bash",
+    input: { command },
+    cwd: "/w",
+    home: "/Users/me",
+  })
+  const d = (rules: readonly Rule[], c: string) => evaluate(rules, bash(c), { root: "/w" }).decision
+
+  it("parts: lines, continuations, separators, substitutions", () => {
+    expect(commandParts("a && b || c; d | e & f\ng")).toEqual(["a", "b", "c", "d", "e", "f", "g"])
+    expect(commandParts("git push origin main \\\n  --force")).toEqual([
+      "git push origin main    --force",
+    ])
+    expect(commandParts("x=$(cat .env) `id`")).toEqual(["x=$(cat .env) `id`", "cat .env", "id"])
+    expect(commandParts("make 2>&1 | tee log")).toEqual(["make 2>&1", "tee log"])
+  })
+
+  it("a force push over two lines is blocked; a push to main asks", () => {
+    expect(d(PRESET_RULES.balanced, "git push origin feat \\\n  --force")).toBe("block")
+    expect(d(PRESET_RULES.balanced, "cd x &&\ngit push origin main")).toBe("ask")
+  })
+
+  it("keys and ~/.ssh from the shell; a Grep over ~/.ssh", () => {
+    expect(d(PRESET_RULES.relaxed, "cat ~/.ssh/id_ed25519")).toBe("block")
+    expect(d(PRESET_RULES.relaxed, "cat $HOME/.aws/credentials")).toBe("block")
+    expect(d(PRESET_RULES.relaxed, "ssh-keygen -y -f /Users/me/.ssh/id_ecdsa")).toBe("block")
+    const grep: Action = {
+      agent: "claude",
+      tool: "Grep",
+      input: { pattern: "KEY", path: "~/.ssh" },
+      cwd: "/w",
+      home: "/Users/me",
+    }
+    expect(evaluate(PRESET_RULES.relaxed, grep).decision).toBe("block")
+  })
+
+  it("only: every part on the list (Strict)", () => {
+    const strict = PRESET_RULES.strict
+    expect(d(strict, "git status && git diff")).toBeNull()
+    expect(d(strict, "git status && python x.py")).toBe("ask")
+    expect(d(strict, "ls `rm -rf x`")).toBe("ask")
+    expect(d(strict, "find . -exec rm {} +")).toBe("ask")
+  })
+
+  it("not about a field the call doesn't have doesn't match", () => {
+    const r = parsePolicy(
+      "rules:\n  - {name: Outside, decision: ask, when: {not: {path: {inside: project}}}}\n",
+      "user",
+    ).rules
+    expect(d(r, "ls")).toBeNull()
+  })
+})
+
+describe("round 3: regexes that can backtrack for ever", () => {
+  it("are found at any depth; plain ones pass", () => {
+    for (const bad of [
+      "(a+)+",
+      "((a+))+",
+      "^((.)+)+X$",
+      "(\\w|\\d)+$",
+      "(a|aa)*",
+      "(?:x*)+",
+      "(a+){2,}",
+      "(a?)*",
+    ])
+      expect([bad, canBacktrackForever(bad)]).toEqual([bad, true])
+    for (const ok of [
+      "(ab)+",
+      "(ab)+|x+",
+      "git\\s+push\\b.*(--force|\\s-f\\b)",
+      "(a+){2,3}",
+      "(a+)?",
+      "[(a+)]+",
+      "\\(a+\\)+",
+      "(?<n>ab)+",
+    ])
+      expect([ok, canBacktrackForever(ok)]).toEqual([ok, false])
+  })
+  it("every preset regex is safe", () => {
+    const walk = (c: Cond | undefined): string[] =>
+      !c
+        ? []
+        : "any" in c
+          ? c.any.flatMap(walk)
+          : "all" in c
+            ? c.all.flatMap(walk)
+            : "not" in c
+              ? walk(c.not)
+              : [c.tests.regex, c.tests.only]
+                  .flat()
+                  .filter((x): x is string => typeof x === "string")
+    for (const r of PRESET_RULES.strict)
+      for (const re of walk(r.when))
+        expect([r.name, re, canBacktrackForever(re)]).toEqual([r.name, re, false])
   })
 })

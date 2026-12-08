@@ -18,12 +18,14 @@ const secrets: Rule = {
           { not: { field: "path", tests: { glob: ["**/.env.example", "**/.env.sample"] } } },
         ],
       },
-      // (a command naming one: `cat .env.local`; a guardrail, it doesn't parse the shell)
+      // (a command naming one: `cat .env.local`, a key, anything under ~/.ssh or ~/.aws)
       {
         field: "command",
         tests: {
-          regex:
-            "(^|[\\s'\"/=])(\\.env(\\.(?!example\\b|sample\\b)[\\w.-]+)?|id_rsa\\w*|[\\w.-]+\\.pem)(?=$|[\\s'\";|&)])",
+          regex: [
+            "(^|[\\s'\"/=])(\\.env(\\.(?!example\\b|sample\\b)[\\w.-]+)?|id_(rsa|ed25519|ecdsa|dsa)\\w*|[\\w.-]+\\.pem)(?=$|[\\s'\";|&)])",
+            "(^|[\\s'\"=])(~|\\$HOME|\\$\\{HOME\\}|/[\\w.-]+/[\\w.-]+)/\\.(ssh|aws)(/|\\s|$)",
+          ],
         },
       },
     ],
@@ -58,7 +60,8 @@ const deletes: Rule = {
   name: "Ask before deleting files",
   decision: "ask",
   tools: ["Bash"],
-  when: { field: "command", tests: { regex: "\\brm\\s+(-\\w+\\s+)*-\\w*[rR]" } },
+  // (`rm` with an -r/-R flag anywhere after it, in one part of the command)
+  when: { field: "command", tests: { regex: "\\brm\\s.*-[a-zA-Z]*[rR]" } },
   source: "preset",
 }
 const pushMain: Rule = {
@@ -95,11 +98,11 @@ const strictBash: Rule = {
   when: {
     not: {
       field: "command",
+      // every part of it is one of these (no redirection, substitution or find -exec/-delete)
       tests: {
-        regex:
-          // one line, one command off the list: no separator, newline, redirection,
-          // substitution, or find's -exec / -delete
-          "^(?![\\s\\S]*(?:[\\n\\r]|\\s-(?:exec|execdir|delete|ok|okdir)\\b))\\s*(git\\s+(status|diff|log|show)|ls|pwd|cat|head|tail|wc|rg|grep|find|(npm|pnpm|yarn)\\s+(test|run\\s+(test|lint|build))|make\\s+(test|check|lint))\\b[^;&|`$<>]*$",
+        only: [
+          "^(?!.*\\s-(exec|execdir|delete|ok|okdir)\\b)(git\\s+(status|diff|log|show)|ls|pwd|cat|head|tail|wc|rg|grep|find|(npm|pnpm|yarn)\\s+(test|run\\s+(test|lint|build))|make\\s+(test|check|lint))\\b[^`$<>]*$",
+        ],
       },
     },
   },

@@ -89,15 +89,17 @@ describe("PoliciesPage", () => {
     expect(ipc.policySave).toHaveBeenCalledWith(
       { kind: "project", root: "/w/shop" },
       expect.stringContaining("enabled: false"),
+      "h1",
     )
     await act(async () => fireEvent.click(screen.getByRole("radio", { name: /Strict/ })))
-    expect(ipc.policySave).toHaveBeenLastCalledWith({ kind: "user" }, "extends: strict\n")
+    expect(ipc.policySave).toHaveBeenLastCalledWith({ kind: "user" }, "extends: strict\n", null)
     await act(async () =>
       fireEvent.click(screen.getByRole("switch", { name: "Ask before deleting files" })),
     )
     expect(ipc.policySave).toHaveBeenLastCalledWith(
       { kind: "user" },
       expect.stringContaining("- Ask before deleting files"),
+      null,
     )
   })
 

@@ -211,7 +211,11 @@ export class PolicyHost {
 
   /** Save a file (the page's editor and switches). The user wrote it here, so a project file
    *  they trusted stays trusted with its new text; one they didn't stays untrusted. */
-  save(which: { kind: "user" } | { kind: "project"; root: string }, text: string): string | null {
+  save(
+    which: { kind: "user" } | { kind: "project"; root: string },
+    text: string,
+    base: string | null, // the hash of the text the edit started from (null: no file then)
+  ): string | null {
     const file =
       which.kind === "user"
         ? this.userPath
@@ -219,6 +223,17 @@ export class PolicyHost {
           ? projectPolicyPath(which.root)
           : null
     if (!file) return "That project isn't open in hexmap."
+    // (changed on disk since the page read it, by an editor or a pull: never written over)
+    let now: string | null = null
+    try {
+      now = sha(fs.readFileSync(file, "utf8"))
+    } catch {
+      /* no file */
+    }
+    if (now !== base) {
+      this.reload()
+      return "The file changed on disk since this page read it. It's shown again: make your change again."
+    }
     const keepTrust = which.kind === "project" && !!this.projects.get(which.root)?.trusted
     try {
       writeAtomic(file, text)

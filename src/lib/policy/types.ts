@@ -8,7 +8,15 @@ export const DECISIONS: readonly Decision[] = ["allow", "ask", "block"]
 /** Where a rule comes from: the project's file, the user's file, or the preset it extends. */
 export type RuleSource = "project" | "user" | "preset"
 
-export const TEST_NAMES = ["equals", "starts_with", "contains", "regex", "glob", "inside"] as const
+export const TEST_NAMES = [
+  "equals",
+  "starts_with",
+  "contains",
+  "regex",
+  "only",
+  "glob",
+  "inside",
+] as const
 export type TestName = (typeof TEST_NAMES)[number]
 
 /** One field's tests (all must pass); a list value means any of its items. */

@@ -2,7 +2,7 @@
 // "Policies: policy.yml"): for one project, its starting point, every rule in force (where it
 // comes from, its condition, its outcome, its switch, its 7-day count), "Test an action", and the
 // files themselves in an editor. Edits go to the files; main reads them back.
-import { lazy, Suspense, useEffect, useMemo, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { Lock, Plus, ShieldCheck, Warning } from "./icons"
 import { useStore } from "../store"
 import { ipc } from "../lib/ipc"
@@ -35,6 +35,15 @@ import "./policies-page.css"
 
 const PolicyEditor = lazy(() => import("./policy-editor"))
 
+/** Add rule's text, for one file of one project (`base`: that file's hash then). */
+interface Draft {
+  text: string
+  line?: number
+  root: string
+  which: "project" | "user"
+  base: string | null
+}
+
 const OUTCOME: Record<Decision, string> = { allow: "Allow", ask: "Ask", block: "Block" }
 const agentLabel = (a: string) => AGENT_KINDS[a as AgentKind]?.label ?? a
 const base = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p
@@ -55,7 +64,8 @@ export function PoliciesPage() {
   const [picked, setPicked] = useState<string | null>(null)
   const [tab, setTab] = useState<"rules" | "file">("rules")
   const [editing, setEditing] = useState<"project" | "user">("project")
-  const [draft, setDraft] = useState<{ text: string; line?: number } | null>(null)
+  // (Add rule's text: for one file of one project, from the text that file had then)
+  const [draft, setDraft] = useState<Draft | null>(null)
   const [draftRev, setDraftRev] = useState(0) // (a new draft remounts the editor with it)
   const [note, setNote] = useState<string | null>(null)
 
@@ -79,15 +89,17 @@ export function PoliciesPage() {
   const project = root ? state?.projects[root] : undefined
   const user = state?.user
 
-  const save = async (which: PolicyWhich, text: string) => {
-    const err = await ipc.policySave(which, text)
+  // (`base`: the hash of the text the change was made to; main refuses it if the file moved on)
+  const save = async (which: PolicyWhich, text: string, base: string | null) => {
+    const err = await ipc.policySave(which, text, base)
     setNote(err)
+    if (!err) setDraft(null)
     return !err
   }
   const edit = (which: PolicyWhich, f: (t: string) => string) => {
-    const cur = which.kind === "user" ? user?.text : project?.text
+    const file = which.kind === "user" ? user : project
     try {
-      void save(which, f(cur ?? ""))
+      void save(which, f(file?.exists ? file.text : ""), file?.exists ? file.hash : null)
     } catch (e) {
       setNote((e as Error).message)
     }
@@ -129,9 +141,14 @@ export function PoliciesPage() {
             className="pol-primary"
             onClick={() => {
               const which = editing === "user" || !root ? "user" : "project"
-              const cur = which === "user" ? (user?.text ?? "") : (project?.text ?? "")
+              const file = which === "user" ? user : project
               try {
-                setDraft(withNewRule(cur))
+                setDraft({
+                  ...withNewRule(file?.exists ? file.text : ""),
+                  root,
+                  which,
+                  base: file?.exists ? file.hash : null,
+                })
                 setDraftRev((n) => n + 1)
                 setEditing(which)
                 setTab("file")
@@ -159,7 +176,17 @@ export function PoliciesPage() {
           project={project}
           counts={counts[root] ?? {}}
           onEdit={edit}
-          onTrust={(hash) => void ipc.policyTrust(root, hash)}
+          onTrust={(hash) =>
+            void ipc
+              .policyTrust(root, hash)
+              .then((ok) =>
+                setNote(
+                  ok
+                    ? null
+                    : "The file changed since this page showed it: look at it again, then trust it.",
+                ),
+              )
+          }
           onFix={(which) => {
             setEditing(which)
             setDraft(null)
@@ -177,9 +204,9 @@ export function PoliciesPage() {
           }}
           user={user}
           project={project}
-          draft={draft}
-          onSave={(text) =>
-            save(editing === "user" ? { kind: "user" } : { kind: "project", root }, text)
+          draft={draft && draft.root === root && draft.which === editing ? draft : null}
+          onSave={(text, base) =>
+            save(editing === "user" ? { kind: "user" } : { kind: "project", root }, text, base)
           }
         />
       )}
@@ -345,8 +372,8 @@ function RulesView(o: {
             <h2>When no rule matches</h2>
             <p>The agent does what it normally does, and asks you in its own window.</p>
             <p>
-              Rules apply to Claude in hexmap&apos;s chats and terminals, even while hexmap is
-              closed. Codex and OpenCode aren&apos;t checked yet.
+              Rules apply to Claude in hexmap&apos;s chats, and in its terminals on macOS and Linux
+              even while hexmap is closed. Codex and OpenCode aren&apos;t checked yet.
             </p>
             <p>
               A guardrail, not a sandbox: commands are matched as written, so an alias or a script
@@ -466,8 +493,8 @@ function FileView(o: {
   setWhich: (w: "project" | "user") => void
   user?: PolicyFileState
   project?: PolicyFileState
-  draft: { text: string; line?: number } | null
-  onSave: (text: string) => Promise<boolean>
+  draft: Draft | null
+  onSave: (text: string, base: string | null) => Promise<boolean>
 }) {
   const f = o.which === "user" ? o.user : o.project
   const saved = f?.exists ? f.text : ""
@@ -479,6 +506,10 @@ function FileView(o: {
   const [jump, setJump] = useState<number | undefined>(o.draft?.line)
   const parsed = useMemo(() => parsePolicy(text, o.which), [text, o.which])
   const dirty = text !== (f?.exists ? saved : starter) || !f?.exists
+  // The file's text this edit started from: the file as it is while nothing's changed here,
+  // frozen once the text is edited (a save over a file changed since is refused by main).
+  const baseHash = useRef<string | null>(o.draft ? o.draft.base : f?.exists ? f.hash : null)
+  if (!dirty || (!f?.exists && text === starter)) baseHash.current = f?.exists ? f.hash : null
   const rules = useMemo(
     () =>
       o.which === "user"
@@ -516,7 +547,11 @@ function FileView(o: {
           <button disabled={!dirty} onClick={() => setText(f?.exists ? saved : starter)}>
             Revert
           </button>
-          <button className="pol-primary" disabled={!dirty} onClick={() => void o.onSave(text)}>
+          <button
+            className="pol-primary"
+            disabled={!dirty}
+            onClick={() => void o.onSave(text, baseHash.current)}
+          >
             Save
           </button>
         </div>
@@ -524,7 +559,7 @@ function FileView(o: {
           <PolicyEditor
             value={text}
             onChange={setText}
-            onSave={() => void o.onSave(text)}
+            onSave={() => void o.onSave(text, baseHash.current)}
             line={jump}
           />
         </Suspense>

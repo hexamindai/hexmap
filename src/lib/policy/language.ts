@@ -16,9 +16,57 @@ import {
 } from "./types"
 
 const FIELDS = ["command", "path", "url", "tool"]
-// A group holding a + or * that is itself repeated (`(a+)+`, `(\w*)*`, `(x+){2,}`): the shape
-// that backtracks for ever on some inputs. The gate runs in the agent's way: refused.
-const NESTED_REPEAT = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/
+/** A regex that can backtrack for ever: an unbounded repeat (`+`, `*`, `{n,}`) of a group that
+ *  itself holds a repeat or an alternation, at any depth (`(a+)+`, `((a+))+`, `(\w|\d)+`,
+ *  `(a|aa)*`). The gate runs in the agent's way, so these are refused, whoever wrote them. */
+export function canBacktrackForever(src: string): boolean {
+  const stack: { risky: boolean }[] = [{ risky: false }]
+  let last: { risky: boolean } | null = null // the group just closed (null: anything else)
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]!
+    const top = stack[stack.length - 1]!
+    if (c === "\\") {
+      i++
+      last = null
+    } else if (c === "[") {
+      for (i++; i < src.length && src[i] !== "]"; i++) if (src[i] === "\\") i++
+      last = null
+    } else if (c === "(") {
+      stack.push({ risky: false })
+      if (src[i + 1] === "?") {
+        // (?: (?= (?! (?<= (?<! (?<name>: a group's kind, not a repeat
+        i++
+        if (src[i + 1] === "<" && src[i + 2] !== "=" && src[i + 2] !== "!")
+          while (i < src.length && src[i] !== ">") i++
+        else i++
+      }
+      last = null
+    } else if (c === ")") {
+      const g = stack.length > 1 ? stack.pop()! : { risky: false }
+      if (g.risky) stack[stack.length - 1]!.risky = true
+      last = g
+    } else if (c === "|") {
+      top.risky = true
+      last = null
+    } else if (c === "*" || c === "+" || c === "?" || c === "{") {
+      let unbounded = c === "*" || c === "+"
+      if (c === "{") {
+        const m = /^\{(\d*)(,(\d*))?\}/.exec(src.slice(i))
+        if (!m) {
+          last = null
+          continue
+        }
+        unbounded = m[2] !== undefined && m[3] === ""
+        i += m[0].length - 1
+      }
+      if (unbounded && last?.risky) return true
+      top.risky = true
+      if (src[i + 1] === "?" || src[i + 1] === "+") i++ // lazy / possessive
+      last = null
+    } else last = null
+  }
+  return false
+}
 const RULE_KEYS = ["name", "decision", "tools", "agents", "when", "reason", "enabled"]
 const TOP_KEYS = ["version", "extends", "disable", "rules"]
 
@@ -60,15 +108,15 @@ function testsOf(field: string, n: Node | null): Tests {
     const items = Array.isArray(val) ? val : [val]
     if (!items.length || items.some((x) => x === null || x === undefined))
       throw new Bad(`"${k}" needs a value`, v ?? n)
-    if (k === "regex")
+    if (k === "regex" || k === "only")
       for (const x of items) {
-        if (typeof x !== "string") throw new Bad(`"regex" takes text`, v)
+        if (typeof x !== "string") throw new Bad(`"${k}" takes text (a regex)`, v)
         try {
           new RegExp(x)
         } catch (e) {
           throw new Bad(`bad regex ${JSON.stringify(x)}: ${(e as Error).message}`, v)
         }
-        if (NESTED_REPEAT.test(x))
+        if (canBacktrackForever(x))
           throw new Bad(
             `regex ${JSON.stringify(x)} repeats a group that repeats itself, which can take forever: write it without the outer repeat`,
             v,

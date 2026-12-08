@@ -2,6 +2,8 @@
 // Pure and dependency-free: the terminal hook bundles this file.
 import { evaluate, normalize, type Place } from "./evaluate"
 import { PRESET_RULES, stricter } from "./presets"
+import { AGENT_KINDS } from "../agent-kinds"
+import type { AgentKind } from "../agent-graph"
 import type { Action, CompiledPolicy, PolicyFile, PresetName, Rule, Verdict } from "./types"
 
 export const COMPILED_VERSION = 1
@@ -16,9 +18,10 @@ function realOf(p: string, real?: (p: string) => string): string {
   }
 }
 
-/** Tools that only ask the user (a question, leaving plan mode): never the gate's to answer, or
- *  an allow would skip their card. */
-export const ASKS_USER = new Set(["AskUserQuestion", "ExitPlanMode"])
+/** A tool that only asks the user (a question, leaving plan mode): never the gate's to answer,
+ *  or an allow would skip its card. Each agent's own list (agent-kinds). */
+const asksUser = (agent: string, tool: string): boolean =>
+  !!AGENT_KINDS[agent as AgentKind]?.asksUser?.includes(tool)
 
 const under = (p: string, root: string) => p === root || p.startsWith(`${root}/`)
 
@@ -79,7 +82,7 @@ export function decide(
   a: Action,
   real?: (p: string) => string,
 ): Verdict & { project: string | null } {
-  if (c?.version !== COMPILED_VERSION || ASKS_USER.has(a.tool))
+  if (c?.version !== COMPILED_VERSION || asksUser(a.agent, a.tool))
     return { decision: null, rule: null, results: [], project: null }
   const at = a.cwd ? placeOf(c, a.cwd, real) : null
   // (a folder in no known project: the session's own folder is its project, so `inside:

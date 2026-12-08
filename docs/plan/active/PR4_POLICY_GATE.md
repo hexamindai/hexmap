@@ -159,3 +159,25 @@ evil.py`, `echo⏎sudo …`). Any `sudo` word is blocked; Strict's list takes on
     regex that repeats a repeating group is refused (it can backtrack for ever, in the agent's
     way); `disable` as one name; `policyGate` per agent kind in `AGENT_KINDS`; a newer build's
     compiled rules and gate are never overwritten; a docstring.
+- **Round 3** (still severe: a force push over two lines, `cat ~/.ssh/id_ed25519`, a Grep over
+  `~/.ssh`, a regex the round 2 check missed, Add rule's draft saved into another project's
+  file). Three rounds in a row: the redesign check.
+  - The pattern: each round found one more way past a regex, one more regex shape, one more
+    stale copy. Patching those one by one doesn't end. Three changes in the design instead:
+    1. **Commands are matched part by part.** A command's parts (its lines with `\`
+       continuations joined; what `;`, `&&`, `||`, `|`, `&` separate; what `$(…)` and
+       backticks run) are tested as well as the whole; a test matches when any does. A new
+       test, `only`, needs every part to match: Strict's short list is `only` now. Still no
+       real shell parser (quotes aren't parsed), but a separator or a newline no longer hides
+       a command.
+    2. **Regex safety by structure.** A scanner refuses any unbounded repeat of a group that
+       holds a repeat or an alternation, at any depth (`((a+))+`, `(\w|\d)+`, `(a|aa)*`).
+       Every preset regex passes it (test).
+    3. **Saves are conditional.** Every save carries the hash of the text it changed; main
+       refuses and reloads if the file moved on (a pull, an editor). Add rule's draft belongs to
+       one file of one project. A stale Trust says so.
+  - Fixed beside: keys by any name (`id_ed25519`, `id_ecdsa`…) and anything under `~/.ssh` or
+    `~/.aws` named in a command; a glob's trailing `/**` matches the folder itself (Grep's
+    path); `not` about a field the call doesn't have doesn't match; the question tools listed
+    per agent in `AGENT_KINDS`; the page says terminals are checked on macOS and Linux.
+  - Review rounds start again from here.

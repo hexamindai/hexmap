@@ -319,8 +319,8 @@ const api = {
   policyState: () => ipcRenderer.invoke("policy:state") as Promise<PolicyState>,
   policyProjects: (roots: string[], worktrees: Record<string, string>) =>
     ipcRenderer.send("policy:projects", roots, worktrees),
-  policySave: (which: PolicyWhich, text: string) =>
-    ipcRenderer.invoke("policy:save", which, text) as Promise<string | null>,
+  policySave: (which: PolicyWhich, text: string, base: string | null) =>
+    ipcRenderer.invoke("policy:save", which, text, base) as Promise<string | null>,
   policyTrust: (root: string, hash: string | null) =>
     ipcRenderer.invoke("policy:trust", root, hash) as Promise<boolean>,
   policyCounts: () =>

@@ -160,12 +160,19 @@ describe("PolicyHost", () => {
       expect(h.setTrust(repo, "not-the-hash")).toBe(false)
       expect(h.setTrust(repo, hash)).toBe(true)
       expect(h.state().projects[repo]!.trusted).toBe(true)
-      expect(h.save({ kind: "project", root: repo }, "rules: []\n# mine\n")).toBeNull()
+      expect(h.save({ kind: "project", root: repo }, "rules: []\n# mine\n", hash)).toBeNull()
       expect(h.state().projects[repo]!.trusted).toBe(true)
       fs.writeFileSync(projectPolicyPath(repo), "rules: []\n# someone else's\n")
       h.reload()
       expect(h.state().projects[repo]!.trusted).toBe(false)
-      expect(h.save({ kind: "project", root: "/not/known" }, "")).toMatch(/isn't open/)
+      expect(h.save({ kind: "project", root: "/not/known" }, "", null)).toMatch(/isn't open/)
+      // (changed on disk since the page read it: refused, never written over)
+      const seen = h.state().projects[repo]!.hash
+      fs.writeFileSync(projectPolicyPath(repo), "rules: []\n# pulled\n")
+      expect(h.save({ kind: "project", root: repo }, "rules: []\n# stale\n", seen)).toMatch(
+        /changed on disk/,
+      )
+      expect(fs.readFileSync(projectPolicyPath(repo), "utf8")).toBe("rules: []\n# pulled\n")
     } finally {
       h.dispose()
     }

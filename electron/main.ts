@@ -1906,12 +1906,13 @@ function registerIpc() {
     for (const [k, v] of Object.entries(worktrees)) if (ok(k) && ok(v)) wt[k] = v
     policy().setProjects(roots.filter(ok).slice(0, 500), wt)
   })
-  ipcMain.handle("policy:save", (_e, which: unknown, text: unknown) => {
+  ipcMain.handle("policy:save", (_e, which: unknown, text: unknown, base: unknown) => {
     if (typeof text !== "string" || text.length > 512 * 1024) return "That file is too large."
+    if (base !== null && typeof base !== "string") return "Unknown file."
     const w = which as { kind?: unknown; root?: unknown } | null
-    if (w?.kind === "user") return policy().save({ kind: "user" }, text)
+    if (w?.kind === "user") return policy().save({ kind: "user" }, text, base)
     if (w?.kind === "project" && typeof w.root === "string")
-      return policy().save({ kind: "project", root: w.root }, text)
+      return policy().save({ kind: "project", root: w.root }, text, base)
     return "Unknown file."
   })
   ipcMain.handle("policy:trust", (_e, root: unknown, hash: unknown) =>

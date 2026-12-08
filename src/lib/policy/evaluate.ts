@@ -72,8 +72,11 @@ export function globToRegExp(glob: string, a: Pick<Action, "home">): RegExp {
   for (let i = 0; i < g.length; i++) {
     const c = g[i]!
     if (c === "*" && g[i + 1] === "*") {
-      // `**/` matches zero or more folders; a trailing `**`, anything below
-      if (g[i + 2] === "/") {
+      // `**/` matches zero or more folders; a trailing `/**`, the folder and anything below
+      if (i === g.length - 2 && re.endsWith("/")) {
+        re = `${re.slice(0, -1)}(?:/.*)?`
+        i += 1
+      } else if (g[i + 2] === "/") {
         re += "(?:.*/)?"
         i += 2
       } else {
@@ -131,34 +134,68 @@ const equal = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y
 
 type Hit = { ok: boolean; hit?: string }
 
-/** One field's tests, all of them; `hit` is what matched, to show. */
+/** A shell command's parts, each matched on its own (with the whole): its lines (`\`
+ *  continuations joined), what `;`, `&&`, `||`, `|` and `&` separate, and what `$(…)` and
+ *  backticks run. Rough (quotes aren't parsed), never fewer parts than there are. */
+export function commandParts(cmd: string): string[] {
+  const joined = cmd.replace(/\\\r?\n/g, " ")
+  const inner: string[] = []
+  for (const m of joined.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) inner.push(m[1] ?? m[2] ?? "")
+  return [joined, ...inner]
+    .flatMap((x) => x.split(/\r?\n|;|&&|\|\||\|(?!\|)|(?<![<>&])&(?![>&])/))
+    .map((x) => x.trim())
+    .filter(Boolean)
+}
+
+/** One field's tests, all of them; `hit` is what matched, to show. A command is tested whole
+ *  and part by part (any of them matching); `only` needs every part to match. */
 function runTests(field: string, tests: Tests, a: Action, place?: Place): Hit {
   const raw = fieldValue(field, a)
   if (raw === undefined) return { ok: false }
-  const isPath = field === "path"
   const s = str(raw)
-  const value = isPath && s !== null ? absPath(s, a, place) : s
+  const value = field === "path" && s !== null ? absPath(s, a, place) : s
+  const parts = field === "command" && value !== null ? commandParts(value) : null
+  const values = value === null ? [] : parts ? [value, ...parts] : [value]
   let hit: string | undefined
   for (const [name, arg] of Object.entries(tests)) {
+    const items = list(arg)
+    if (name === "only") {
+      // every part is one of these (an allowlist): the parts alone, or the value itself
+      const each = parts ?? (value === null ? [] : [value])
+      const ok =
+        each.length > 0 &&
+        each.every((p) => items.some((i) => typeof i === "string" && !!regex(i)?.test(p)))
+      if (!ok) return { ok: false }
+      continue
+    }
     let ok = false
-    for (const item of list(arg)) {
+    for (const item of items) {
       if (name === "equals") ok = equal(raw, item) || (s !== null && str(item) === s)
-      else if (value === null) ok = false
-      else if (name === "starts_with") ok = str(item) !== null && value.startsWith(str(item)!)
-      else if (name === "contains") ok = str(item) !== null && value.includes(str(item)!)
-      else if (name === "regex") {
-        const m = typeof item === "string" ? regex(item)?.exec(value) : null
-        ok = !!m
-        if (m) hit = m[0]
-      } else if (name === "glob") ok = typeof item === "string" && globToRegExp(item, a).test(value)
-      else if (name === "inside") {
-        const root =
-          item === "project" ? place?.root : typeof item === "string" ? absPath(item, a, place) : ""
-        ok = !!root && inside(value, root)
-      }
+      else
+        for (const v of values) {
+          if (name === "starts_with") ok = str(item) !== null && v.startsWith(str(item)!)
+          else if (name === "contains") ok = str(item) !== null && v.includes(str(item)!)
+          else if (name === "regex") {
+            const m = typeof item === "string" ? regex(item)?.exec(v) : null
+            ok = !!m
+            if (m) hit = m[0]
+          } else if (name === "glob") ok = typeof item === "string" && globToRegExp(item, a).test(v)
+          else if (name === "inside") {
+            const root =
+              item === "project"
+                ? place?.root
+                : typeof item === "string"
+                  ? absPath(item, a, place)
+                  : ""
+            ok = !!root && inside(v, root)
+          }
+          if (ok) {
+            if (hit === undefined && name !== "regex") hit = str(item) ?? undefined
+            break
+          }
+        }
       if (ok) {
-        if (hit === undefined && name !== "regex")
-          hit = name === "equals" ? (s ?? undefined) : (str(item) ?? undefined)
+        if (hit === undefined && name === "equals") hit = s ?? undefined
         break
       }
     }
@@ -185,7 +222,12 @@ export function evalCond(c: Cond, a: Action, place?: Place): Hit {
     }
     return { ok: true, hit }
   }
-  if ("not" in c) return { ok: !evalCond(c.not, a, place).ok }
+  // (`not` about a field the call doesn't have says nothing: no match, so a rule with no
+  // `tools` doesn't fire on every other tool)
+  if ("not" in c) {
+    if ("field" in c.not && fieldValue(c.not.field, a) === undefined) return { ok: false }
+    return { ok: !evalCond(c.not, a, place).ok }
+  }
   return runTests(c.field, c.tests, a, place)
 }
 

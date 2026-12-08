@@ -13,6 +13,7 @@ export interface AgentKindInfo {
   resumeWith: string // what goes before a session id to resume it (`claude --resume <id>`)
   headless?: true // can run as a headless chat session (lib/chat-session; main's driver)
   policyGate?: true // hexmap's policy rules are checked before its tool calls
+  asksUser?: string[] // its tools that only ask the user: never the gate's to answer
   worktreeMarkers: string[] // path parts of worktrees the agent lays out inside a repo
   windows?: false // not integrated on Windows (nor its WSL panes) yet
   confirmsOnPrompt?: true // its session starts (and so a resume confirms) with the first message
@@ -30,6 +31,7 @@ export interface AgentKindInfo {
 export const AGENT_KINDS: Record<AgentKind, AgentKindInfo> = {
   claude: {
     policyGate: true,
+    asksUser: ["AskUserQuestion", "ExitPlanMode"],
     label: "Claude",
     command: "claude",
     promptArg: true,

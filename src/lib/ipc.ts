@@ -202,7 +202,8 @@ export interface Ipc {
   // The policy gate's page (docs/plan/active/PR4_POLICY_GATE.md)
   policyState: () => Promise<PolicyState>
   policyProjects: (roots: string[], worktrees: Record<string, string>) => void // the known projects
-  policySave: (which: PolicyWhich, text: string) => Promise<string | null> // null: saved; else why not
+  // null: saved; else why not (`base`: the hash it was edited from; changed since: refused)
+  policySave: (which: PolicyWhich, text: string, base: string | null) => Promise<string | null>
   policyTrust: (root: string, hash: string | null) => Promise<boolean> // hash null: untrust
   policyCounts: () => Promise<Record<string, Record<string, number>>> // project → rule → 7 days
   onPolicyState: (cb: (s: PolicyState) => void) => () => void
