@@ -421,7 +421,7 @@ export function FleetPanel(props: {
             )}
           </div>
         )}
-        <RulesSection paneId={a.paneId} kind={a.kind} />
+        <RulesSection paneId={a.paneId} sessionId={a.sessionId} kind={a.kind} />
         <h3>Sub-agents · {a.subs.length}</h3>
         {a.subs.length ? (
           a.subs.map((s) => (
@@ -570,9 +570,10 @@ const DID: Record<Decision, string> = { allow: "allowed", ask: "asked", block: "
 const NONE: PaneDecision[] = []
 
 /** What the policy gate's rules did in this session (docs/plan/active/PR4_POLICY_GATE.md). */
-function RulesSection({ paneId, kind }: { paneId: string; kind: AgentKind }) {
+function RulesSection(o: { paneId: string; sessionId: string; kind: AgentKind }) {
+  const { paneId, sessionId, kind } = o
   const ds = usePolicy((s) => s.decisions[paneId] ?? NONE)
-  const rows = useMemo(() => rulesInPane(ds), [ds])
+  const rows = useMemo(() => rulesInPane(ds, sessionId), [ds, sessionId])
   return (
     <>
       <h3 className="fleet-rules-head">

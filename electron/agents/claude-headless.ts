@@ -80,7 +80,7 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
   const preToolUse: HookCallback = async (input) => {
     const h = input as PreToolUseHookInput
     if (h.hook_event_name !== "PreToolUse" || !o.gate || closed) return {}
-    const v = o.gate({
+    const v = await o.gate({
       agent: "claude",
       tool: h.tool_name,
       input: (h.tool_input && typeof h.tool_input === "object" ? h.tool_input : {}) as Record<
@@ -90,7 +90,7 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
       cwd: h.cwd || o.cwd,
       sessionId: h.session_id || o.sessionId,
     })
-    if (!v) return {}
+    if (!v || closed) return {}
     hooks.out({ events: [stream.policy(h.tool_use_id, h.tool_name, v)] })
     if (v.decision === "ask") {
       askedBy.set(h.tool_use_id, v.rule)
@@ -110,7 +110,8 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
     askedBy.delete(opts.toolUseID)
     const ask = askFor(toolName, input, opts.toolUseID, {
       title: opts.title,
-      always: !opts.suppressAlwaysAllowRule,
+      // (a hexmap rule asks every time: "Always" couldn't keep it from asking again)
+      always: !opts.suppressAlwaysAllowRule && !rule,
       rule,
     })
     hooks.out({ events: stream.asking(ask) })

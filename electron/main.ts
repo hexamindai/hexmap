@@ -124,7 +124,8 @@ import { ChatHosts } from "./chat/chat-host"
 import { startClaudeChat } from "./agents/claude-headless"
 import { parseChatAnswer, parseChatOpen } from "../src/lib/chat-session"
 import { PolicyHost, type DecisionRecord } from "./policy/policy-host"
-import { decide } from "../src/lib/policy/resolve"
+import { GateClient } from "./policy/gate-client"
+import { copyOut } from "./policy/copy-out"
 
 // This process's profile (a dev build is `dev`): picked before anything reads a path. An
 // invalid HEXMAP_PROFILE stops here, synchronously — before any name, path or lock is set —
@@ -825,10 +826,12 @@ async function startAgentObservability(): Promise<void> {
         "agents:events",
         events.filter((ev) => ev.event !== "SessionTitle"),
       )
-      remoteControl?.agentEvents(events) // remote chat view: leads + read the transcripts now
+      // (a gate's decision is no session's life: never a lead's activity, its name or its tokens)
+      const lives = events.filter((ev) => ev.event !== "PolicyDecision")
+      remoteControl?.agentEvents(lives) // remote chat view: leads + read the transcripts now
       // Session-level events locate where each pane's session keeps its name/colour → track
       // it for the pane accent (async + debounced; SessionEnd stops it).
-      const plan = planMeta(events, (ev) => {
+      const plan = planMeta(lives, (ev) => {
         const a = adapterFor(ev)
         return a ? { kind: a.kind, file: a.meta?.file(ev) ?? null } : null
       })
@@ -844,7 +847,7 @@ async function startAgentObservability(): Promise<void> {
       // Token totals per agent, from its own source (async, off the agent's loop), tagged
       // with that agent like the watcher tags hook events.
       for (const a of ready) {
-        const mine = events.filter((ev) => agentOf(ev) === a.kind)
+        const mine = lives.filter((ev) => agentOf(ev) === a.kind)
         if (!a.usage || mine.length === 0) continue
         void a
           .usage(mine, transcriptTargets)
@@ -1297,10 +1300,19 @@ const installedAgents = agentInstallLookup({
 // The policy gate's files (docs/plan/active/PR4_POLICY_GATE.md): read and watched in main,
 // compiled for the terminal hook, decided here for chat sessions. Made on first use.
 let policyHost: PolicyHost | null = null
-const policy = (): PolicyHost =>
-  (policyHost ??= new PolicyHost(configDir(), (state) => {
+// (chats decide in a worker: a rule's regex comes from files anyone can commit)
+const gateClient = new GateClient(() =>
+  copyOut(path.join(dir, "policy-worker.cjs"), path.join(configDir(), "policy-worker.cjs")),
+)
+const policy = (): PolicyHost => {
+  if (policyHost) return policyHost
+  policyHost = new PolicyHost(configDir(), (state) => {
+    gateClient.setRules(policyHost!.compiled())
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("policy:state", state)
-  }))
+  })
+  gateClient.setRules(policyHost.compiled())
+  return policyHost
+}
 /** A decision from the gate (a chat's, or a terminal hook's drop), into the log. */
 const logDecisions = (events: AgentEvent[]) => {
   const ds: DecisionRecord[] = []
@@ -1321,29 +1333,14 @@ const logDecisions = (events: AgentEvent[]) => {
 // events beside the hooks' (the board, Needs you); the agent is the user's own executable.
 const chatHosts = new ChatHosts({
   gate: (call) => {
-    try {
-      const v = decide(
-        policy().compiled(),
-        {
-          agent: call.agent,
-          tool: call.tool,
-          input: call.input,
-          cwd: call.cwd,
-          home: os.homedir(),
-        },
-        fs.realpathSync.native,
-      )
-      if (!v.decision || !v.rule) return null
-      return {
-        decision: v.decision,
-        rule: v.rule.name,
-        reason: v.rule.reason,
-        source: v.rule.source,
-        project: v.project,
-      }
-    } catch {
-      return null // fail open: the agent behaves as it normally does
-    }
+    policy() // (the rules, read once)
+    return gateClient.decide({
+      agent: call.agent,
+      tool: call.tool,
+      input: call.input,
+      cwd: call.cwd,
+      home: os.homedir(),
+    })
   },
   drivers: { claude: startClaudeChat },
   executable: async (agent) => {
@@ -1351,12 +1348,10 @@ const chatHosts = new ChatHosts({
     return a ? (a.path ?? (await findOnPathAsync(AGENT_KINDS[agent].command))) : null
   },
   emit: (updates, events) => {
+    logDecisions(events) // (with no window too: the 7-day counts)
     if (!mainWindow || mainWindow.isDestroyed()) return
     if (updates.length) mainWindow.webContents.send("chat:update", updates)
-    if (events.length) {
-      logDecisions(events)
-      mainWindow.webContents.send("agents:events", events)
-    }
+    if (events.length) mainWindow.webContents.send("agents:events", events)
   },
   newId: () => randomUUID(),
 })

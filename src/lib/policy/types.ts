@@ -39,6 +39,7 @@ export interface PolicyFile {
   disable?: string[] // preset rules switched off by name (the user's file)
   rules: Rule[]
   errors: { line?: number; message: string }[]
+  broken?: true // not a policy at all (bad YAML): the gate keeps the file's last good rules
 }
 
 /** What the gate reads: every known project's file, the user's file. Written by main. */

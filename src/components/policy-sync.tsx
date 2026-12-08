@@ -3,6 +3,7 @@
 // state comes back. Renders nothing.
 import { useEffect, useMemo } from "react"
 import { ipc } from "../lib/ipc"
+import { useStore } from "../store"
 import { useNewSession } from "../lib/new-session-store"
 import { usePolicy } from "../lib/policy-store"
 import { useProjects } from "./use-projects"
@@ -17,6 +18,18 @@ export function PolicySync() {
     // (key: the same projects re-rendered send nothing)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
+  // (a pane gone, a terminal or a chat: its decisions go with it)
+  useEffect(
+    () =>
+      useStore.subscribe((s, prev) => {
+        if (s.sessions === prev.sessions && s.objects === prev.objects) return
+        const gone = Object.keys(usePolicy.getState().decisions).filter(
+          (id) => !s.sessions[id] && !s.objects[id],
+        )
+        if (gone.length) usePolicy.getState().dropPanes(gone)
+      }),
+    [],
+  )
   useEffect(() => {
     let live = true
     void ipc.policyState().then((s) => live && usePolicy.getState().setState(s))

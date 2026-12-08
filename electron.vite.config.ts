@@ -8,19 +8,24 @@ import { cspPlugin } from "./electron/csp"
 const policyGate = {
   name: "hexmap-policy-gate",
   async closeBundle() {
-    await esbuild({
-      stdin: {
-        contents: 'import { main } from "./electron/policy-gate"; main()',
-        resolveDir: __dirname,
-        loader: "ts",
-      },
-      bundle: true,
-      platform: "node",
-      format: "cjs",
-      target: "node18",
-      outfile: "out/main/policy-gate.cjs",
-      logLevel: "warning",
-    })
+    const one = (entry: string, outfile: string) =>
+      esbuild({
+        stdin: { contents: entry, resolveDir: __dirname, loader: "ts" },
+        bundle: true,
+        platform: "node",
+        format: "cjs",
+        target: "node18",
+        outfile,
+        logLevel: "warning",
+      })
+    await Promise.all([
+      one(
+        'import { main } from "./electron/agents/claude-policy-gate"; main()',
+        "out/main/policy-gate.cjs",
+      ),
+      // the chat gate's worker thread: one file too (copied out of the asar to run)
+      one('import "./electron/policy/gate-worker"', "out/main/policy-worker.cjs"),
+    ])
   },
 }
 

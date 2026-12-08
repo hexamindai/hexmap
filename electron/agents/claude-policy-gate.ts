@@ -6,8 +6,8 @@
 // file version, no rule matched → no output, exit 0, and Claude behaves as it normally does.
 import fs from "node:fs"
 import path from "node:path"
-import { decide } from "../src/lib/policy/resolve"
-import type { CompiledPolicy } from "../src/lib/policy/types"
+import { decide } from "../../src/lib/policy/resolve"
+import type { CompiledPolicy } from "../../src/lib/policy/types"
 
 /** The hook's stdin → its stdout (empty: no decision) and the event to drop (if any). */
 export function gate(

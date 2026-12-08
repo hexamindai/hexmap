@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { gate } from "../policy-gate"
+import { gate } from "../agents/claude-policy-gate"
 import { PolicyHost, projectPolicyPath } from "./policy-host"
 import { buildHookSettings } from "../agents/claude"
 import { decide } from "../../src/lib/policy/resolve"
@@ -171,6 +171,44 @@ describe("PolicyHost", () => {
     }
   })
 
+  it("a file broken by a typo keeps its last good rules (the page shows the mistake)", () => {
+    fs.writeFileSync(path.join(dir, "policy.yml"), "extends: strict\n")
+    const h = new PolicyHost(dir, () => {})
+    try {
+      expect(h.compiled().user!.extends).toBe("strict")
+      fs.writeFileSync(path.join(dir, "policy.yml"), "extends: strict\n  bad: [\n")
+      h.reload()
+      expect(h.state().user.file.errors.length).toBeGreaterThan(0)
+      expect(h.compiled().user!.extends).toBe("strict")
+    } finally {
+      h.dispose()
+    }
+    // …across a restart too
+    const h2 = new PolicyHost(dir, () => {})
+    try {
+      expect(h2.compiled().user!.extends).toBe("strict")
+    } finally {
+      h2.dispose()
+    }
+  })
+
+  it("a launch starts from the last run's projects, before the renderer reports any", () => {
+    fs.mkdirSync(path.join(repo, ".hexmap"))
+    fs.writeFileSync(projectPolicyPath(repo), "rules:\n  - {name: No force, decision: block}\n")
+    const h = new PolicyHost(dir, () => {})
+    h.setProjects([repo], { "/wt/shop-1": repo })
+    h.dispose()
+    const h2 = new PolicyHost(dir, () => {})
+    try {
+      const c = JSON.parse(fs.readFileSync(h2.compiledPath, "utf8"))
+      expect(c.roots).toEqual([repo])
+      expect(c.worktrees).toEqual({ "/wt/shop-1": repo })
+      expect(c.projects[repo].rules[0].name).toBe("No force")
+    } finally {
+      h2.dispose()
+    }
+  })
+
   it("logs decisions and counts them per project and rule over 7 days", async () => {
     const h = new PolicyHost(dir, () => {})
     try {
@@ -203,5 +241,57 @@ describe("Claude's hook settings", () => {
     })
     expect(pre[0]!.hooks[0]!.async).toBe(true)
     expect(JSON.parse(buildHookSettings()).hooks.PreToolUse).toHaveLength(1)
+  })
+})
+
+describe("GateClient", () => {
+  it("a call past its budget gets no decision and the next one a fresh worker", async () => {
+    const { GateClient } = await import("./gate-client")
+    const w = path.join(dir, "worker.cjs")
+    // (decides "block" for any command but "hang", which never answers)
+    fs.writeFileSync(
+      w,
+      `const { parentPort } = require("node:worker_threads")
+       parentPort.on("message", (m) => {
+         if (m.type !== "decide") return
+         if (m.action.input.command === "hang") for (;;) {}
+         parentPort.postMessage({ id: m.id, verdict: { decision: "block", rule: "R" } })
+       })`,
+    )
+    const g = new GateClient(w, 300)
+    try {
+      const call = (command: string) =>
+        g.decide({ agent: "claude", tool: "Bash", input: { command } })
+      expect(await call("ls")).toBeNull() // no rules yet
+      g.setRules({ version: 1, user: null, projects: {}, roots: [], worktrees: {} })
+      expect(await call("ls")).toEqual({ decision: "block", rule: "R" })
+      const t = Date.now()
+      expect(await call("hang")).toBeNull()
+      expect(Date.now() - t).toBeLessThan(2000)
+      expect(await call("ls")).toEqual({ decision: "block", rule: "R" })
+    } finally {
+      g.dispose()
+    }
+  })
+})
+
+describe("the built chat gate worker", () => {
+  it("decides with the compiled rules", async () => {
+    const bundle = path.join(__dirname, "../../out/main/policy-worker.cjs")
+    if (!fs.existsSync(bundle)) return // (built by `electron-vite build`)
+    const { GateClient } = await import("./gate-client")
+    const g = new GateClient(bundle)
+    try {
+      g.setRules({ version: 1, user: null, projects: {}, roots: ["/w/shop"], worktrees: {} })
+      const v = await g.decide({
+        agent: "claude",
+        tool: "Bash",
+        input: { command: "git push --force" },
+        cwd: "/w/shop",
+      })
+      expect(v).toMatchObject({ decision: "block", rule: "Block force pushes", source: "preset" })
+    } finally {
+      g.dispose()
+    }
   })
 })

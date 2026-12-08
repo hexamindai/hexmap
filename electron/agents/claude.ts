@@ -11,6 +11,7 @@ import { cwdMatchesTranscript } from "../../src/lib/claude-project"
 import type { LedgerEntry } from "../agent-sessions"
 import { tokenEventsForBatch } from "../agent-tokens"
 import { HOOK_WRITER } from "../hook-writer"
+import { copyOut } from "../policy/copy-out"
 import { TranscriptMeta } from "../transcript-meta"
 import { TranscriptFold } from "../transcript-fold"
 import { addLine as addTokenLine, emptyUsage } from "../transcript-tokens"
@@ -213,20 +214,7 @@ const foldRead = (a: Read, line: string): Read => {
 function installGate(cfgDir: string, bundle?: string): string | undefined {
   if (!bundle || process.platform === "win32") return undefined
   try {
-    const to = path.join(cfgDir, "policy-gate.cjs")
-    const text = fs.readFileSync(bundle)
-    let same = false
-    try {
-      same = fs.readFileSync(to).equals(text)
-    } catch {
-      /* first copy */
-    }
-    if (!same) {
-      const tmp = `${to}.${process.pid}.tmp`
-      fs.writeFileSync(tmp, text)
-      fs.renameSync(tmp, to)
-    }
-    return to
+    return copyOut(bundle, path.join(cfgDir, "policy-gate.cjs"))
   } catch {
     return undefined
   }

@@ -140,14 +140,14 @@ export function parsePolicy(text: string, source: RuleSource): PolicyFile {
   }
   for (const e of doc.errors)
     out.errors.push({ line: e.linePos?.[0]?.line, message: e.message.split("\n")[0]! })
-  if (doc.errors.length) return out
+  if (doc.errors.length) return { ...out, broken: true }
   if (doc.contents === null || (isScalar(doc.contents) && doc.contents.value === null)) return out
   let top: [string, Node | null, Node][]
   try {
     top = entries(doc.contents as Node, "The file")
   } catch (e) {
     fail(e, doc.contents as Node)
-    return out
+    return { ...out, broken: true }
   }
   for (const [k, v, key] of top) {
     try {

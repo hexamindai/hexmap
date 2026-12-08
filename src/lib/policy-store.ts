@@ -6,6 +6,7 @@ import type { AgentEvent } from "./agent-graph"
 import type { Decision, PolicyState } from "./policy/types"
 
 export interface PaneDecision {
+  sessionId: string // the agent session it was in (a pane can run several, one after another)
   toolUseId?: string
   tool: string
   decision: Decision
@@ -40,6 +41,7 @@ export const usePolicy = create<PolicyStore>((set, get) => ({
       next ??= { ...get().decisions }
       const list = next[ev.paneId] ?? []
       const d: PaneDecision = {
+        sessionId: ev.sessionId,
         toolUseId: ev.toolUseId,
         tool: ev.toolName ?? "",
         decision: ev.policy.decision,
@@ -63,9 +65,11 @@ export const usePolicy = create<PolicyStore>((set, get) => ({
 /** A pane's decisions by rule: what each rule did in that session (the agent panel). */
 export function rulesInPane(
   ds: readonly PaneDecision[],
+  sessionId?: string, // only this session's
 ): { rule: string; decision: Decision; count: number; last: number }[] {
   const by = new Map<string, { rule: string; decision: Decision; count: number; last: number }>()
   for (const d of ds) {
+    if (sessionId && d.sessionId !== sessionId) continue
     const r = by.get(d.rule)
     if (r) by.set(d.rule, { ...r, count: r.count + 1, last: d.at, decision: d.decision })
     else by.set(d.rule, { rule: d.rule, decision: d.decision, count: 1, last: d.at })

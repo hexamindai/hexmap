@@ -130,3 +130,20 @@ rules:
 - Found while building: a rule named like a preset rule replaced it, so an untrusted project file
   could take "Never read secret files" away by naming a rule so. Only the user's file, or a
   project file they trust, replaces a preset rule now (test).
+
+## Review rounds
+
+- **Round 1** (4 severe, 2 not severe, 4 nits; all fixed):
+  - Severe: in a folder hexmap knows no project for, every edit asked ("outside the project"
+    with no project). The session's own folder is its project there now (test).
+  - Severe: one YAML typo turned every rule of that file off. A broken file keeps its last good
+    rules, across a restart too; the page shows the mistake (test).
+  - Severe: each launch wrote the compiled rules with no projects until the sidebar reported
+    them. A launch starts from the last run's projects and worktrees (test).
+  - Severe: a backtracking regex in a cloned repo's file could freeze main (chats decided there).
+    Chats decide in a worker thread with a 2 s budget; past it, no decision and a fresh worker
+    (test, and the built worker tested against real rules).
+  - Fixed: no "Always" on a card a hexmap rule raised (the rule asks every time); a decision is
+    never a session's life (meta, remote, tokens); the agent panel counts its own session's
+    decisions and a closed pane's go; chat decisions logged with no window; MultiEdit in the
+    presets; the hook moved to `electron/agents/claude-policy-gate.ts`.

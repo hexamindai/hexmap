@@ -285,6 +285,18 @@ describe("resolve", () => {
     expect(v).toMatchObject({ decision: "block", project: "/w/shop" })
   })
 
+  it("a folder in no known project is its own project: an edit there isn't outside it", () => {
+    const edit = (file_path: string): Action => ({
+      agent: "claude",
+      tool: "Edit",
+      input: { file_path },
+      cwd: "/scratch/x",
+    })
+    const c: CompiledPolicy = { version: 1, user: null, projects: {}, roots: [], worktrees: {} }
+    expect(decide(c, edit("a.ts")).decision).toBeNull()
+    expect(decide(c, edit("/etc/hosts")).decision).toBe("ask")
+  })
+
   it("a folder in no project gets the user's rules only; an unknown version decides nothing", () => {
     expect(decide(compiled, bash("sudo ls", "/elsewhere")).rule!.name).toBe("No sudo")
     expect(decide(compiled, bash("git push --force", "/elsewhere")).rule!.name).toBe(

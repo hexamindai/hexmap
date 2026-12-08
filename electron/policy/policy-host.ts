@@ -9,7 +9,12 @@ import fsp from "node:fs/promises"
 import path from "node:path"
 import { parsePolicy } from "../../src/lib/policy/language"
 import { COMPILED_VERSION } from "../../src/lib/policy/resolve"
-import type { CompiledPolicy, PolicyFileState, PolicyState } from "../../src/lib/policy/types"
+import type {
+  CompiledPolicy,
+  PolicyFile,
+  PolicyFileState,
+  PolicyState,
+} from "../../src/lib/policy/types"
 
 export type { PolicyFileState, PolicyState }
 
@@ -47,6 +52,7 @@ export class PolicyHost {
   private trust: Record<string, string> = {} // root → the hash the user trusted
   private lastCompiled = ""
   private memo: CompiledPolicy | null = null
+  private good = new Map<string, PolicyFile>() // a file's last rules that parsed (path →)
   private polled = new Set<string>()
 
   constructor(
@@ -61,8 +67,33 @@ export class PolicyHost {
     } catch {
       /* none yet */
     }
+    // The last run's compiled rules: each file's last good rules (a file broken since keeps
+    // them) and the projects it knew, so a launch never starts the hook on an empty list
+    // before the renderer reports its projects.
+    let prev: CompiledPolicy | null = null
+    try {
+      const p = JSON.parse(fs.readFileSync(this.compiledPath, "utf8")) as CompiledPolicy
+      if (p?.version === COMPILED_VERSION) prev = p
+    } catch {
+      /* first run */
+    }
+    if (prev?.user) this.good.set(this.userPath, prev.user)
+    for (const [root, f] of Object.entries(prev?.projects ?? {})) {
+      const { trusted, ...file } = f
+      void trusted
+      this.good.set(projectPolicyPath(root), file)
+    }
     this.user = this.read(this.userPath, "user")
     this.poll(this.userPath)
+    if (prev) {
+      this.worktrees = prev.worktrees ?? {}
+      for (const root of prev.roots ?? []) {
+        if (typeof root !== "string" || this.projects.has(root)) continue
+        const file = projectPolicyPath(root)
+        this.projects.set(root, this.read(file, "project", root))
+        this.poll(file)
+      }
+    }
     this.compile()
   }
 
@@ -83,7 +114,9 @@ export class PolicyHost {
       /* no file: no rules */
     }
     const hash = exists ? sha(text) : null
-    const s: PolicyFileState = { path: file, exists, text, hash, file: parsePolicy(text, kind) }
+    const parsed = parsePolicy(text, kind)
+    if (!parsed.broken) this.good.set(file, parsed)
+    const s: PolicyFileState = { path: file, exists, text, hash, file: parsed }
     if (root) s.trusted = !!hash && this.trust[root] === hash
     return s
   }
@@ -143,11 +176,14 @@ export class PolicyHost {
   compiled(): CompiledPolicy {
     if (this.memo) return this.memo
     const projects: CompiledPolicy["projects"] = {}
+    // (a broken file, bad YAML: its last good rules stay in force; the page shows the mistake)
+    const rulesOf = (s: PolicyFileState) =>
+      s.file.broken ? (this.good.get(s.path) ?? s.file) : s.file
     for (const [root, s] of this.projects)
-      if (s.exists) projects[root] = { ...s.file, trusted: !!s.trusted }
+      if (s.exists) projects[root] = { ...rulesOf(s), trusted: !!s.trusted }
     this.memo = {
       version: COMPILED_VERSION,
-      user: this.user.exists ? this.user.file : null,
+      user: this.user.exists ? rulesOf(this.user) : null,
       projects,
       roots: [...this.projects.keys()],
       worktrees: this.worktrees,

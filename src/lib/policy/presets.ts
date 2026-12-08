@@ -4,7 +4,7 @@ import type { PresetName, Rule } from "./types"
 const secrets: Rule = {
   name: "Never read secret files",
   decision: "block",
-  tools: ["Read", "Edit", "Write", "Grep", "NotebookEdit", "Bash"],
+  tools: ["Read", "Edit", "MultiEdit", "Write", "Grep", "NotebookEdit", "Bash"],
   when: {
     any: [
       {
@@ -83,7 +83,7 @@ const installs: Rule = {
 const outside: Rule = {
   name: "Ask before changing files outside the project",
   decision: "ask",
-  tools: ["Edit", "Write", "NotebookEdit"],
+  tools: ["Edit", "MultiEdit", "Write", "NotebookEdit"],
   when: { not: { field: "path", tests: { inside: "project" } } },
   source: "preset",
 }

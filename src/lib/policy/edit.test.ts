@@ -84,6 +84,8 @@ describe("the Rules page's rows", () => {
     expect(categoryOf(force!)).toBe("Git")
     expect(categoryOf(deletes!)).toBe("Commands")
     expect(categoryOf(outside!)).toBe("Files")
-    expect(describeRule(outside!)).toBe("Edit, Write, NotebookEdit · not path inside project")
+    expect(describeRule(outside!)).toBe(
+      "Edit, MultiEdit, Write, NotebookEdit · not path inside project",
+    )
   })
 })

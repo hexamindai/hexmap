@@ -41,7 +41,7 @@ export type Gate = (call: {
   input: Record<string, unknown>
   cwd: string
   sessionId: string
-}) => GateVerdict | null
+}) => Promise<GateVerdict | null>
 
 /** What a driver reports to its host. */
 export interface DriverHooks {
