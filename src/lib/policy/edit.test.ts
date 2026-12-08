@@ -89,3 +89,17 @@ describe("the Rules page's rows", () => {
     )
   })
 })
+
+describe("round 2: disable as one name", () => {
+  it("keeps the name already there", () => {
+    const t = setPresetRuleOff(
+      "disable: Ask before installing packages\n",
+      "Block force pushes",
+      true,
+    )
+    expect(parsePolicy(t, "user").disable).toEqual([
+      "Ask before installing packages",
+      "Block force pushes",
+    ])
+  })
+})

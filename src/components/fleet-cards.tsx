@@ -580,7 +580,7 @@ function RulesSection(o: { paneId: string; sessionId: string; kind: AgentKind })
         Rules on this agent
         <button onClick={() => useStore.getState().openView("policies")}>Edit rules</button>
       </h3>
-      {kind !== "claude" ? (
+      {!agentInfo(kind).policyGate ? (
         <div className="faint">Not checked for {agentInfo(kind).label} yet.</div>
       ) : rows.length ? (
         rows.map((r) => (

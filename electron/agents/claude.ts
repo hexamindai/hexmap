@@ -12,6 +12,7 @@ import type { LedgerEntry } from "../agent-sessions"
 import { tokenEventsForBatch } from "../agent-tokens"
 import { HOOK_WRITER } from "../hook-writer"
 import { copyOut } from "../policy/copy-out"
+import { newerPolicyIn } from "../policy/policy-host"
 import { TranscriptMeta } from "../transcript-meta"
 import { TranscriptFold } from "../transcript-fold"
 import { addLine as addTokenLine, emptyUsage } from "../transcript-tokens"
@@ -40,8 +41,8 @@ const EVENTS = [
 const TOOL_EVENTS = new Set(["PreToolUse", "PostToolUse", "PostToolUseFailure"])
 
 /** Claude Code hook-settings JSON that drops each event as a file into
- *  `$HEXMAP_AGENT_EVENTS/claude/` via the inline `node -e` writer. Holds no path, so the same
- *  file serves native and WSL panes. Pure — unit-tested. */
+ *  `$HEXMAP_AGENT_EVENTS/claude/` via the inline `node -e` writer, plus the policy gate's hook
+ *  at `gate` (a host path: given on macOS and Linux only, never for WSL panes). Pure. */
 export function buildHookSettings(gate?: string): string {
   // async: don't block the agent's tool loop waiting on the drop; timeout: a hard backstop
   // so a stalled writer (slow/full disk, slow /mnt/c drvfs write) can never hang the agent
@@ -213,8 +214,11 @@ const foldRead = (a: Read, line: string): Read => {
  *  next to itself); its path, or none (no bundle: tests, or Windows, where Claude runs in WSL). */
 function installGate(cfgDir: string, bundle?: string): string | undefined {
   if (!bundle || process.platform === "win32") return undefined
+  const to = path.join(cfgDir, "policy-gate.cjs")
+  // (a newer build's gate reads a newer build's rules: left as it is)
+  if (newerPolicyIn(cfgDir)) return fs.existsSync(to) ? to : undefined
   try {
-    return copyOut(bundle, path.join(cfgDir, "policy-gate.cjs"))
+    return copyOut(bundle, to)
   } catch {
     return undefined
   }

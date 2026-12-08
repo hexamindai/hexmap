@@ -52,6 +52,7 @@ export class PolicyHost {
   private trust: Record<string, string> = {} // root → the hash the user trusted
   private lastCompiled = ""
   private memo: CompiledPolicy | null = null
+  private newer = false // the compiled file is a newer build's: left as it is
   private good = new Map<string, PolicyFile>() // a file's last rules that parsed (path →)
   private polled = new Set<string>()
 
@@ -74,6 +75,8 @@ export class PolicyHost {
     try {
       const p = JSON.parse(fs.readFileSync(this.compiledPath, "utf8")) as CompiledPolicy
       if (p?.version === COMPILED_VERSION) prev = p
+      // (a newer build's file: never overwritten, its hook reads it)
+      if (typeof p?.version === "number" && p.version > COMPILED_VERSION) this.newer = true
     } catch {
       /* first run */
     }
@@ -153,8 +156,11 @@ export class PolicyHost {
 
   /** The projects hexmap knows (the sidebar's) and the worktrees it made → their project. */
   setProjects(roots: string[], worktrees: Record<string, string>) {
-    let changed = JSON.stringify(worktrees) !== JSON.stringify(this.worktrees)
-    this.worktrees = worktrees
+    // (merged, never replaced: the renderer's map fills in after a launch, and one it hasn't
+    // rebuilt yet mustn't drop a worktree pane's project from the hook's rules)
+    const merged = { ...this.worktrees, ...worktrees }
+    let changed = JSON.stringify(merged) !== JSON.stringify(this.worktrees)
+    this.worktrees = merged
     for (const root of roots) {
       if (this.projects.has(root)) continue
       const file = projectPolicyPath(root)
@@ -192,6 +198,7 @@ export class PolicyHost {
   }
 
   private compile() {
+    if (this.newer) return
     const text = `${JSON.stringify(this.compiled())}\n`
     if (text === this.lastCompiled) return
     try {
@@ -297,5 +304,15 @@ export class PolicyHost {
   dispose() {
     for (const f of this.polled) fs.unwatchFile(f)
     this.polled.clear()
+  }
+}
+
+/** A newer build's compiled rules are in `config`: its gate stays too (never replaced). */
+export function newerPolicyIn(config: string): boolean {
+  try {
+    const p = JSON.parse(fs.readFileSync(path.join(config, "policy", "compiled.json"), "utf8"))
+    return typeof p?.version === "number" && p.version > COMPILED_VERSION
+  } catch {
+    return false
   }
 }

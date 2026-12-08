@@ -131,7 +131,7 @@ function ItemRow({ item: it }: { item: ChatItem }) {
 }
 
 function ToolRow({ item: it }: { item: Extract<ChatItem, { kind: "tool" }> }) {
-  const blockedBy = useBlockedBy(it.id)
+  const blockedBy = useBlockedBy(it.callId ?? it.id)
   const Icon = TOOL_ICON[toolKind(it.name)]
   return (
     <div className={`chat-tool${(it.error && !it.stopped) || blockedBy ? " failed" : ""}`}>

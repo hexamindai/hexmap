@@ -147,3 +147,15 @@ rules:
     never a session's life (meta, remote, tokens); the agent panel counts its own session's
     decisions and a closed pane's go; chat decisions logged with no window; MultiEdit in the
     presets; the hook moved to `electron/agents/claude-policy-gate.ts`.
+- **Round 2** (2 severe, 4 not severe, 4 nits; all fixed):
+  - Severe: a newline took a command past the sudo block and Strict's short list (`ls⏎python
+evil.py`, `echo⏎sudo …`). Any `sudo` word is blocked; Strict's list takes one line, no
+    redirection, no `find -exec`/`-delete`, no `git branch` (tests).
+  - Severe: after a launch, the renderer's first (empty) worktree map replaced the last run's,
+    so a worktree pane lost its project's rules. Worktrees are merged, never replaced (test).
+  - Fixed: "Blocked by <rule>" never showed (the chat item's id isn't Claude's tool_use id; the
+    item keeps it now, `callId`); questions and leaving plan mode are never the gate's to answer
+    (an allow would skip their card); a folder in no project is compared by its real path; a
+    regex that repeats a repeating group is refused (it can backtrack for ever, in the agent's
+    way); `disable` as one name; `policyGate` per agent kind in `AGENT_KINDS`; a newer build's
+    compiled rules and gate are never overwritten; a docstring.

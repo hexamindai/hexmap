@@ -41,7 +41,14 @@ export function setRuleEnabled(text: string, name: string, on: boolean): string 
 export function setPresetRuleOff(text: string, name: string, off: boolean): string {
   const d = doc(text)
   const cur = d.get("disable")
-  const list: string[] = Array.isArray(cur) ? cur : isSeq(cur) ? (cur.toJSON() as string[]) : []
+  const list: string[] =
+    typeof cur === "string"
+      ? [cur]
+      : Array.isArray(cur)
+        ? cur
+        : isSeq(cur)
+          ? (cur.toJSON() as string[])
+          : []
   const next = off ? [...new Set([...list, name])] : list.filter((x) => x !== name)
   if (next.length) d.set("disable", d.createNode(next, { flow: false }))
   else d.delete("disable")

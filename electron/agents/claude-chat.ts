@@ -112,6 +112,7 @@ export function claudeLine(o: Record<string, unknown>, log: ChatLog, lineNo: num
           kind: "tool",
           name,
           summary: toolSummary(name, b.input),
+          ...(str(b.id) ? { callId: str(b.id) } : {}),
           ...when,
           ...(agent ? { agent } : {}),
         })

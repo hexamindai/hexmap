@@ -16,6 +16,9 @@ import {
 } from "./types"
 
 const FIELDS = ["command", "path", "url", "tool"]
+// A group holding a + or * that is itself repeated (`(a+)+`, `(\w*)*`, `(x+){2,}`): the shape
+// that backtracks for ever on some inputs. The gate runs in the agent's way: refused.
+const NESTED_REPEAT = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/
 const RULE_KEYS = ["name", "decision", "tools", "agents", "when", "reason", "enabled"]
 const TOP_KEYS = ["version", "extends", "disable", "rules"]
 
@@ -65,6 +68,11 @@ function testsOf(field: string, n: Node | null): Tests {
         } catch (e) {
           throw new Bad(`bad regex ${JSON.stringify(x)}: ${(e as Error).message}`, v)
         }
+        if (NESTED_REPEAT.test(x))
+          throw new Bad(
+            `regex ${JSON.stringify(x)} repeats a group that repeats itself, which can take forever: write it without the outer repeat`,
+            v,
+          )
       }
     if ((k === "glob" || k === "inside") && items.some((x) => typeof x !== "string"))
       throw new Bad(`"${k}" takes a path or a list of paths`, v)

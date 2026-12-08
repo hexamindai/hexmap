@@ -295,3 +295,55 @@ describe("the built chat gate worker", () => {
     }
   })
 })
+
+describe("round 2", () => {
+  it("the renderer's first, empty worktree map doesn't drop the last run's", () => {
+    const h = new PolicyHost(dir, () => {})
+    h.setProjects([repo], { "/wt/shop-1": repo })
+    h.dispose()
+    const h2 = new PolicyHost(dir, () => {})
+    try {
+      h2.setProjects([repo], {})
+      expect(h2.compiled().worktrees).toEqual({ "/wt/shop-1": repo })
+    } finally {
+      h2.dispose()
+    }
+  })
+
+  it("a newer build's compiled rules are never overwritten", () => {
+    fs.mkdirSync(path.join(dir, "policy"))
+    fs.writeFileSync(path.join(dir, "policy", "compiled.json"), '{"version":2}')
+    const h = new PolicyHost(dir, () => {})
+    try {
+      h.setProjects([repo], {})
+      expect(fs.readFileSync(path.join(dir, "policy", "compiled.json"), "utf8")).toBe(
+        '{"version":2}',
+      )
+    } finally {
+      h.dispose()
+    }
+  })
+
+  it("the gate never answers a question or leaving plan mode (their cards must show)", () => {
+    const c = JSON.stringify({
+      version: 1,
+      user: { rules: [{ name: "Allow all", decision: "allow", source: "user" }], errors: [] },
+      projects: {},
+      roots: [],
+      worktrees: {},
+    })
+    const ask = (tool: string) =>
+      gate(
+        JSON.stringify({
+          hook_event_name: "PreToolUse",
+          tool_name: tool,
+          tool_input: {},
+          cwd: "/w",
+        }),
+        c,
+      ).out
+    expect(ask("AskUserQuestion")).toBe("")
+    expect(ask("ExitPlanMode")).toBe("")
+    expect(ask("Bash")).toContain('"allow"')
+  })
+})

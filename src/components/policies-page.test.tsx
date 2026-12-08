@@ -146,7 +146,8 @@ describe("decisions", () => {
           row={{
             kind: "item",
             item: {
-              id: "tu1",
+              id: "u1:0",
+              callId: "tu1",
               kind: "tool",
               name: "Read",
               summary: ".env.local",

@@ -50,7 +50,8 @@ const sudo: Rule = {
   name: "Block commands run as administrator",
   decision: "block",
   tools: ["Bash"],
-  when: { field: "command", tests: { regex: "(^|[;&|]\\s*)sudo\\b" } },
+  // (any `sudo` word: after a separator, a newline, `$(`, a backtick… a guardrail)
+  when: { field: "command", tests: { regex: "(^|[^\\w./-])sudo(?=\\s|$)" } },
   source: "preset",
 }
 const deletes: Rule = {
@@ -96,7 +97,9 @@ const strictBash: Rule = {
       field: "command",
       tests: {
         regex:
-          "^\\s*(git\\s+(status|diff|log|show|branch)|ls|pwd|cat|head|tail|wc|rg|grep|find|(npm|pnpm|yarn)\\s+(test|run\\s+(test|lint|build))|make\\s+(test|check|lint))\\b[^;&|`$]*$",
+          // one line, one command off the list: no separator, newline, redirection,
+          // substitution, or find's -exec / -delete
+          "^(?![\\s\\S]*(?:[\\n\\r]|\\s-(?:exec|execdir|delete|ok|okdir)\\b))\\s*(git\\s+(status|diff|log|show)|ls|pwd|cat|head|tail|wc|rg|grep|find|(npm|pnpm|yarn)\\s+(test|run\\s+(test|lint|build))|make\\s+(test|check|lint))\\b[^;&|`$<>]*$",
       },
     },
   },

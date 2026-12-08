@@ -6,6 +6,20 @@ import type { Action, CompiledPolicy, PolicyFile, PresetName, Rule, Verdict } fr
 
 export const COMPILED_VERSION = 1
 
+/** A folder as the rules compare it: normalised, its real path when there's one. */
+function realOf(p: string, real?: (p: string) => string): string {
+  const n = normalize(p)
+  try {
+    return real ? real(n) : n
+  } catch {
+    return n
+  }
+}
+
+/** Tools that only ask the user (a question, leaving plan mode): never the gate's to answer, or
+ *  an allow would skip their card. */
+export const ASKS_USER = new Set(["AskUserQuestion", "ExitPlanMode"])
+
 const under = (p: string, root: string) => p === root || p.startsWith(`${root}/`)
 
 /** The checkout a folder is in (the longest known root or worktree holding it) and the project
@@ -65,12 +79,12 @@ export function decide(
   a: Action,
   real?: (p: string) => string,
 ): Verdict & { project: string | null } {
-  if (c?.version !== COMPILED_VERSION)
+  if (c?.version !== COMPILED_VERSION || ASKS_USER.has(a.tool))
     return { decision: null, rule: null, results: [], project: null }
   const at = a.cwd ? placeOf(c, a.cwd, real) : null
   // (a folder in no known project: the session's own folder is its project, so `inside:
   // project` means it and an edit there isn't "outside")
-  const place: Place = { root: at?.root ?? (a.cwd ? normalize(a.cwd) : undefined), real }
+  const place: Place = { root: at?.root ?? (a.cwd ? realOf(a.cwd, real) : undefined), real }
   const rules = rulesFor(c.user, at ? (c.projects[at.project] ?? null) : null)
   return { ...evaluate(rules, a, place), project: at?.project ?? null }
 }

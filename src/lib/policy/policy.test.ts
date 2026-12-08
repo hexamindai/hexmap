@@ -305,3 +305,51 @@ describe("resolve", () => {
     expect(decide({ ...compiled, version: 2 as 1 }, bash("sudo ls")).decision).toBeNull()
   })
 })
+
+describe("round 2: newlines and multi-line commands", () => {
+  const bash = (command: string): Action => ({ agent: "claude", tool: "Bash", input: { command } })
+  it("sudo on any line, after $( or a backtick, is blocked; the word in a path isn't", () => {
+    const d = (c: string) => evaluate(PRESET_RULES.relaxed, bash(c)).decision
+    expect(d("echo hi\nsudo rm -rf /opt/x")).toBe("block")
+    expect(d("x=$(sudo cat /etc/shadow)")).toBe("block")
+    expect(d("`sudo id`")).toBe("block")
+    expect(d("ls ~/notes/sudo-tips.md")).toBeNull()
+  })
+  it("strict: a second line, a redirection or find -delete asks", () => {
+    const d = (c: string) => evaluate(PRESET_RULES.strict, bash(c)).decision
+    expect(d("ls\npython evil.py")).toBe("ask")
+    expect(d("cat a > b")).toBe("ask")
+    expect(d("find . -name x -delete")).toBe("ask")
+    expect(d("git branch -D main")).toBe("ask")
+    expect(d("ls -la src")).toBeNull()
+    expect(d("git log --oneline")).toBeNull()
+  })
+})
+
+describe("round 2: more", () => {
+  it("a repeated group that repeats is refused (it can backtrack for ever)", () => {
+    const f = parsePolicy(
+      "rules:\n  - {name: a, decision: block, when: {command: {regex: '(a+)+$'}}}\n",
+      "project",
+    )
+    expect(f.rules).toEqual([])
+    expect(f.errors[0]!.message).toMatch(/can take forever/)
+    expect(
+      parsePolicy(
+        "rules:\n  - {name: a, decision: block, when: {command: {regex: '(ab)+|x+'}}}\n",
+        "project",
+      ).errors,
+    ).toEqual([])
+  })
+  it("a folder in no project is compared by its real path", () => {
+    const real = (p: string) => p.replace(/^\/tmp(\/|$)/, "/private/tmp$1")
+    const c: CompiledPolicy = { version: 1, user: null, projects: {}, roots: [], worktrees: {} }
+    const edit: Action = {
+      agent: "claude",
+      tool: "Edit",
+      input: { file_path: "/tmp/scratch/a.ts" },
+      cwd: "/tmp/scratch",
+    }
+    expect(decide(c, edit, real).decision).toBeNull()
+  })
+})
