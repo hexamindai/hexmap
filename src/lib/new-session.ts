@@ -69,6 +69,12 @@ export function launchLine(agent: InstalledAgent, message: string, posix = true)
   return `${cmd} ${msg.startsWith("-") ? "-- " : ""}${posixQuote(msg)}`
 }
 
+/** What to type to resume agent session `sessionId` (null: not an id that's safe to type). */
+export function resumeLine(agent: InstalledAgent, sessionId: string): string | null {
+  if (!/^[\w-]{1,128}$/.test(sessionId)) return null
+  return `${launchCommand(agent)} ${AGENT_KINDS[agent.kind].resumeWith} ${sessionId}`
+}
+
 /** A path as a key: forward slashes, no trailing one (git's and Node's spellings meet). */
 export const pathKey = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "")
 

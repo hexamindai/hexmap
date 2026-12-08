@@ -24,6 +24,12 @@ afterPack: ./build/after-pack.cjs
 asarUnpack:
   - "**/node_modules/node-pty/**"
 
+# The Agent SDK's optional per-platform packages each hold a whole Claude Code binary (~400 MB):
+# hexmap's chat sessions run the user's own `claude` (pathToClaudeCodeExecutable), never these.
+files:
+  - "**/*"
+  - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+
 mac:
   category: public.app-category.developer-tools
   target:

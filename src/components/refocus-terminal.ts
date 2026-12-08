@@ -1,14 +1,17 @@
 import { useStore } from "../store"
-import { isTerminalEntry } from "../lib/entries"
+import { isChatEntry, isTerminalEntry } from "../lib/entries"
+import { focusChat } from "../terminal/chat-shown"
 import { TerminalManager } from "../terminal/terminal-manager"
 import { overlayOpen } from "./overlay-open"
 export { overlayOpen }
 
-// (a terminal: its chat's composer when it's shown as a chat; a folder / file view: its element)
+// (a terminal: its chat's composer when it's shown as a chat; a headless chat: its composer; a
+// folder / file view: its element)
 /** Give the keyboard to entry `id`. */
 export function focusEntry(id: string): void {
   if (isTerminalEntry(id))
     TerminalManager.focus(id) // (its chat's composer when that's shown)
+  else if (isChatEntry(id)) focusChat(id)
   else document.querySelector<HTMLElement>(`[data-entry="${id}"]`)?.focus()
 }
 

@@ -1,4 +1,6 @@
 import { ChatView } from "./chat-view"
+import { HeadlessChatView } from "./headless-chat-view"
+import { chatSessionOf, openChatInTerminal } from "./chat-actions"
 import { setSessionView, titleFor, useSessionView, viewOf } from "../lib/session-view-store"
 import { useDriven } from "../lib/driven-store"
 import { useEffect, useRef, useState } from "react"
@@ -44,7 +46,7 @@ import { newSurfaceKey } from "../lib/platform"
 import { resolveDefaultShell } from "../lib/shells"
 import type { DropZone, PaneLeaf } from "../types"
 import { ResumeBanner } from "./resume-banner"
-import { agentSessionTitle, sessionProjectRoot } from "../lib/projects"
+import { agentSessionTitle, chatProjectRoot, sessionProjectRoot } from "../lib/projects"
 import { useNewSession } from "../lib/new-session-store"
 import { AGENT_KINDS } from "../lib/agent-kinds"
 import { IntegrationHint } from "./integration-hint"
@@ -55,7 +57,7 @@ import { FileView } from "./file-view"
 import { ContextMenu } from "./context-menu"
 import { focusEntry, isFocusedEntry } from "./refocus-terminal"
 import { UnsavedMark } from "./unsaved-mark"
-import { isTerminalEntry } from "../lib/entries"
+import { isChatEntry, isTerminalEntry } from "../lib/entries"
 import { folderChoices, type FolderChoice } from "../lib/folder-entries"
 import { agentWorkDirs } from "../lib/agent-dirs"
 import { baseName } from "../lib/file-tree"
@@ -81,16 +83,31 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
     useShallow((s) =>
       pane.entryIds.flatMap((id) => {
         const o = s.objects[id]
+        // (a chat: its agent in the peek slot, its first message in the path's)
+        if (o?.kind === "chat") return ["chat", o.title ?? "", o.agent]
         return [o?.kind ?? "", o?.path ?? "", o?.kind === "file" && o.peek ? "1" : ""]
       }),
     ),
   )
-  const objAt = (i: number) => ({
-    kind: objFlat[i * 3] as "" | "folder" | "file",
-    path: objFlat[i * 3 + 1]!,
-    peek: objFlat[i * 3 + 2] === "1",
-  })
+  const objAt = (i: number) => {
+    const kind = objFlat[i * 3] as "" | "folder" | "file" | "chat"
+    const chat = kind === "chat"
+    return {
+      kind,
+      path: chat ? "" : objFlat[i * 3 + 1]!,
+      peek: !chat && objFlat[i * 3 + 2] === "1",
+      title: chat ? objFlat[i * 3 + 1]! : "",
+      agent: (chat ? objFlat[i * 3 + 2] : "") as AgentKind | "",
+    }
+  }
   const activeKind = objAt(pane.entryIds.indexOf(activeId)).kind
+  const activeChat = activeKind === "chat" ? objAt(pane.entryIds.indexOf(activeId)) : undefined
+  // (the sidebar's rule: a hexmap worktree's chat is its project's)
+  const chatWorktrees = useNewSession((n) => n.worktrees)
+  const chatProject = useStore((s) => {
+    const o = s.objects[activeId]
+    return o?.kind === "chat" ? chatProjectRoot(o, chatWorktrees) : ""
+  })
   const [folderMenu, setFolderMenu] = useState<{
     x: number
     y: number
@@ -112,8 +129,10 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
   // An agent in the shown terminal: it reads as a chat unless switched to its terminal.
   const activeAgent = (agentFlags[pane.entryIds.indexOf(activeId)] || "") as AgentKind | ""
   // The session header (one terminal in the pane): its name, agent, project and branch.
-  const branch = useStore((s) => (isTerm ? s.paneGit[activeId]?.branch : undefined))
-  const gitRoot = useStore((s) => (isTerm ? s.paneGit[activeId]?.root : undefined))
+  // (a chat entry is polled for git too: its branch shows like a terminal's)
+  const gitToo = isTerm || isChatEntry(activeId)
+  const branch = useStore((s) => (gitToo ? s.paneGit[activeId]?.branch : undefined))
+  const gitRoot = useStore((s) => (gitToo ? s.paneGit[activeId]?.root : undefined))
   const worktrees = useNewSession((s) => s.worktrees)
   const leadSession = useStore((s) => paneLeads(s.agents)[activeId]?.sessionId)
   const firstMessage = useSessionView((v) =>
@@ -128,15 +147,20 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
         home,
       )
     : null
-  const projectName = projectRoot ? baseName(projectRoot) : ""
-  const headTitle = activeAgent
+  const projectName = projectRoot ? baseName(projectRoot) : chatProject ? baseName(chatProject) : ""
+  const headTitle = activeChat?.agent
     ? agentSessionTitle({
-        name: agentMeta[activeId]?.name,
-        firstMessage,
-        branch,
-        label: AGENT_KINDS[activeAgent].label,
+        firstMessage: activeChat.title,
+        label: AGENT_KINDS[activeChat.agent].label,
       })
-    : displaySessionTitle(session, home)
+    : activeAgent
+      ? agentSessionTitle({
+          name: agentMeta[activeId]?.name,
+          firstMessage,
+          branch,
+          label: AGENT_KINDS[activeAgent].label,
+        })
+      : displaySessionTitle(session, home)
   const shownView = useSessionView((v) => viewOf(v.views, activeId, !!activeAgent))
   // The pane owns the keyboard across Chat ⇄ Terminal: whichever way the view changed (the
   // header's switch, "Answer in the terminal", the composer's chip), the shown one gets it,
@@ -198,8 +222,10 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
     return tab ? tab.root.type === "split" : false
   })
   const multi = pane.entryIds.length > 1
-  const single = !multi && isTerm && !session?.remote && !session?.peer
+  const single = !multi && ((isTerm && !session?.remote && !session?.peer) || !!activeChat)
   const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null)
+  // why "Open in terminal" couldn't, for that chat only (another surface shows none)
+  const [chatNote, setChatNoteFor] = useState<{ id: string; text: string } | null>(null)
   // A terminal is being dragged — from this group or another (whose drag opened this one) —
   // → show drop targets (overlay + strip markers).
   const dragging = useStore((s) => s.dragging)
@@ -502,7 +528,15 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                   remoteFlat[i * 2 + 1] || undefined,
                 )
               : statusUi(s?.status ?? "idle")
-            const label = objAt(i).path ? baseName(objAt(i).path) : displaySessionTitle(s, home)
+            const label =
+              objAt(i).kind === "chat"
+                ? agentSessionTitle({
+                    firstMessage: objAt(i).title,
+                    label: objAt(i).agent ? AGENT_KINDS[objAt(i).agent as AgentKind].label : "Chat",
+                  })
+                : objAt(i).path
+                  ? baseName(objAt(i).path)
+                  : displaySessionTitle(s, home)
             return (
               <div
                 key={id}
@@ -518,17 +552,20 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                     : "")
                 }
                 title={
-                  objAt(i).path
-                    ? objAt(i).peek
-                      ? `${objAt(i).path} · preview (double-click to keep)`
-                      : objAt(i).path
-                    : displaySessionTitle(s, home)
+                  objAt(i).kind === "chat"
+                    ? label
+                    : objAt(i).path
+                      ? objAt(i).peek
+                        ? `${objAt(i).path} · preview (double-click to keep)`
+                        : objAt(i).path
+                      : displaySessionTitle(s, home)
                 }
                 // The title's length caps the tab's shrink floor (CSS): a short title isn't padded.
                 style={{ "--title-ch": [...label].length } as React.CSSProperties}
                 onDoubleClick={() => objAt(i).peek && useStore.getState().keepEntry(id)}
                 // Drag a surface to another pane's edge (split), centre (join) or strip slot.
-                draggable
+                // (a chat entry stays where it is: moving its session between panes is to come)
+                draggable={!isChatEntry(id)}
                 onDragStart={(e) => {
                   e.dataTransfer.effectAllowed = "move"
                   e.dataTransfer.setData(SURFACE_DRAG_TYPE, id)
@@ -559,7 +596,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                   <FileText size={13} color={active && focused ? "var(--accent)" : "var(--dim)"} />
                 ) : (
                   (() => {
-                    const kind = agentFlags[i] as AgentKind | ""
+                    const kind = (objAt(i).agent || agentFlags[i]) as AgentKind | ""
                     const Icon = kind ? agentIcon(kind) : s?.remote ? Globe : Terminal
                     return (
                       <Icon
@@ -619,7 +656,14 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
           >
             <div className="session-head-title">{headTitle}</div>
             <div className="session-head-sub">
-              {[activeAgent ? AGENT_KINDS[activeAgent].label : "Terminal", projectName]
+              {[
+                activeChat?.agent
+                  ? `${AGENT_KINDS[activeChat.agent].label} · chat`
+                  : activeAgent
+                    ? AGENT_KINDS[activeAgent].label
+                    : "Terminal",
+                projectName,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
               {branch && (
@@ -749,7 +793,14 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
         </>
       ) : (
         <div className="folder-mount" ref={folderRef}>
-          {activeKind === "file" ? (
+          {activeKind === "chat" && chatNote?.id === activeId && chatNote.text && (
+            <p className="chat-pane-note" role="alert" onClick={() => setChatNoteFor(null)}>
+              {chatNote.text}
+            </p>
+          )}
+          {activeKind === "chat" ? (
+            <HeadlessChatView key={activeId} entryId={activeId} focused={focused} />
+          ) : activeKind === "file" ? (
             <FileView key={activeId} entryId={activeId} tabId={tabId} />
           ) : (
             <FolderView key={activeId} entryId={activeId} tabId={tabId} />
@@ -841,6 +892,24 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                 }}
               >
                 <FolderPlus size={13} /> Open folder
+              </button>
+            )}
+            {activeChat && (
+              <button
+                className="ctx-item"
+                role="menuitem"
+                title="End this chat and go on with its session in the agent's terminal"
+                disabled={!chatSessionOf(activeId)}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  setMoreMenu(null)
+                  if (e.button === 0)
+                    void openChatInTerminal(tabId, activeId).then(
+                      (why) => why && setChatNoteFor({ id: activeId, text: why }),
+                    )
+                }}
+              >
+                <TerminalWindow size={13} /> Open in terminal
               </button>
             )}
             <button

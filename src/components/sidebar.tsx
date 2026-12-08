@@ -7,7 +7,7 @@ import { activeTheme, focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { isMac } from "../lib/platform"
 import { allEntryIds } from "../lib/pane-tree"
-import { isTerminalEntry } from "../lib/entries"
+import { isChatEntry, isTerminalEntry } from "../lib/entries"
 import { baseName } from "../lib/file-tree"
 import { paneLeads } from "../lib/agent-graph"
 import { AGENT_KINDS, type InstalledAgent } from "../lib/agent-kinds"
@@ -52,7 +52,12 @@ export function Sidebar() {
   const rightView = useStore((s) => s.rightView)
   const profile = useStore((s) => s.profile)
   const scheme = useStore((s) => activeTheme(s).scheme)
-  const focused = useStore((s) => (s.activeView ? undefined : focusedTerminal(s)))
+  // (the focused terminal, or headless chat: the row that reads "on")
+  const focused = useStore((s) => {
+    if (s.activeView) return undefined
+    const id = s.tabs.find((t) => t.id === s.activeTabId)?.activeEntryId
+    return id && isChatEntry(id) ? id : focusedTerminal(s)
+  })
   const agentMeta = useStore((s) => s.agentMeta)
   const branches = useStore(
     useShallow((s) => Object.entries(s.paneGit).flatMap(([id, g]) => [id, g.branch ?? ""])),
@@ -148,6 +153,7 @@ export function Sidebar() {
       >
         {allEntryIds(tab.root).map((id) => {
           if (skip?.(id)) return null
+          if (objects[id]?.kind === "chat") return null // (local only: never under Remote)
           if (!isTerminalEntry(id)) return folderRow(id, tab.id, objects[id]?.path ?? "")
           const lead = leads[id]
           const live = lead && lead.status !== "done"

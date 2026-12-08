@@ -20,6 +20,8 @@ import {
 } from "./icons"
 import { activeTheme, useStore } from "../store"
 import { TerminalManager } from "../terminal/terminal-manager"
+import { chatEntryPairs, chatSessions, type ObjectEntry } from "../lib/folder-entries"
+import { openSession } from "./refocus-terminal"
 import { ipc } from "../lib/ipc"
 import { AGENT_KINDS, AVAILABLE_AGENTS, agentColor, agentInfo, agentsOn } from "../lib/agent-kinds"
 import { sessionColor } from "../lib/session-color"
@@ -138,9 +140,26 @@ const save = (key: string, value: string) => {
   }
 }
 
-const goTo = (pane: string) => {
-  useStore.getState().focusSession(pane)
-  TerminalManager.focus(pane)
+// (a headless chat runs its session too: it's open there, never resumed beside it)
+/** Every pane a session can run in: terminals and chat entries. */
+const openPanes = (s: {
+  sessions: Record<string, unknown>
+  objects: Record<string, ObjectEntry>
+}) => ({
+  ...s.sessions,
+  ...chatSessions(s.objects),
+})
+
+const goTo = (pane: string) => openSession(pane)
+
+/** The chat entry holding session `t` (open, even with no process running it now). */
+const chatPaneOf = (
+  t: { agent: string; sessionId: string },
+  objects: Record<string, ObjectEntry>,
+) => {
+  const flat = chatEntryPairs(objects)
+  const i = flat.indexOf(`${t.agent}:${t.sessionId}`)
+  return i >= 0 && i % 2 === 0 ? flat[i + 1] : undefined
 }
 
 /** Where a click goes: a running session's pane, else a resume (asked first). */
@@ -404,7 +423,13 @@ export function AgentsList() {
 
   // The open pane of each session the board or a resume knows: a few primitives, so a store
   // change walks those, never the whole listing; rows look themselves up in it.
-  const openFlat = useStore(useShallow((s) => openSessionPanes(s.agents, s.sessions, s.resume)))
+  const openFlat = useStore(
+    useShallow((s) => [
+      ...openSessionPanes(s.agents, openPanes(s), s.resume),
+      // (a chat entry holds its session even with no process running it: never resumed beside)
+      ...chatEntryPairs(s.objects),
+    ]),
+  )
   const openPane = useMemo(() => openPaneMap(openFlat), [openFlat])
   const searching = !!search
   // Per search hit, its open pane ("" = none): only while searching (nothing else reads it).
@@ -505,7 +530,7 @@ export function AgentsList() {
     // Running: go to its pane (one elsewhere, outside a pane, has nowhere to go).
     if (t.running) return t.paneId ? goTo(t.paneId) : undefined
     const st = useStore.getState()
-    const there = paneOf(t, st.agents, st.sessions, st.resume)
+    const there = paneOf(t, st.agents, openPanes(st), st.resume) ?? chatPaneOf(t, st.objects)
     if (there) return goTo(there)
     if (!t.cwd || t.cwdGone || opening.current.has(t.sessionId)) return
     setAsk({ target: t })
@@ -521,7 +546,7 @@ export function AgentsList() {
         return note(t, plan?.reason ?? "can't be resumed from here (refresh the list)")
       // Started meanwhile (another click, or by hand): go there instead of a second copy.
       const now = useStore.getState()
-      const there = paneOf(t, now.agents, now.sessions, now.resume)
+      const there = paneOf(t, now.agents, openPanes(now), now.resume) ?? chatPaneOf(t, now.objects)
       if (there) return goTo(there)
       // Ended in a pane that's still open: beside that pane; else beside the one you're in.
       if (t.paneId && now.sessions[t.paneId]) now.focusSession(t.paneId)

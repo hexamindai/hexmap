@@ -25,6 +25,7 @@ import type { PrFindRequest } from "../src/lib/pr-link"
 import type { PrLocalRequest } from "../src/lib/pr-local"
 import type { PrMergeRequest } from "../src/lib/pr-merge"
 import type { PrBranchRequest } from "../src/lib/pr-branch"
+import type { ChatAnswer, ChatOpenOpts, ChatState, ChatUpdate } from "../src/lib/chat-session"
 
 const api = {
   ptySpawn: (opts: {
@@ -304,6 +305,20 @@ const api = {
   chatRead: (pane: string, known?: { key: string; rev: number }) =>
     ipcRenderer.invoke("chat:read", pane, known),
   chatRelease: (pane: string) => ipcRenderer.send("chat:release", pane),
+  // Headless chat sessions (electron/chat): their own channel, never terminal data.
+  chatOpen: (o: ChatOpenOpts) => ipcRenderer.invoke("chat:open", o) as Promise<ChatState | null>,
+  chatLive: () => ipcRenderer.invoke("chat:live") as Promise<string[]>,
+  chatSend: (id: string, text: string) =>
+    ipcRenderer.invoke("chat:send", id, text) as Promise<boolean>,
+  chatInterrupt: (id: string) => ipcRenderer.send("chat:interrupt", id),
+  chatAnswer: (id: string, askId: string, answer: ChatAnswer) =>
+    ipcRenderer.send("chat:answer", id, askId, answer),
+  chatClose: (id: string) => ipcRenderer.invoke("chat:close", id) as Promise<void>,
+  onChatUpdate: (cb: (updates: ChatUpdate[]) => void) => {
+    const listener = (_e: unknown, updates: ChatUpdate[]) => cb(updates)
+    ipcRenderer.on("chat:update", listener)
+    return () => ipcRenderer.removeListener("chat:update", listener)
+  },
   worktreesDir: () => ipcRenderer.invoke("git:worktrees-dir") as Promise<string>,
   mainRepo: (dir: string) => ipcRenderer.invoke("git:main-repo", dir) as Promise<string | null>,
   worktreeAdd: (root: string, branch: string, unique?: boolean) =>

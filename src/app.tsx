@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect } from "react"
 import { nextGitPollDelay } from "./lib/git-poll"
+import { applyChatUpdates, setChatSessionSink, syncChatEntries } from "./lib/chat-store"
+import { chatSessions } from "./lib/folder-entries"
 import { ipc } from "./lib/ipc"
 import { installUnsavedGuard } from "./lib/unsaved-guard"
 import { TopBar } from "./components/top-bar"
@@ -30,6 +32,7 @@ import {
 import { anyToResolve, planEditPoll } from "./lib/agent-work"
 import type { PaneGitInfo } from "./lib/pane-git"
 import { TerminalManager } from "./terminal/terminal-manager"
+import { attachLiveChats } from "./lib/chat-store"
 import { activeTheme, focusedTerminal, useStore } from "./store"
 import { focusActiveEntry } from "./components/refocus-terminal"
 import { ensureNotificationPermission } from "./lib/notify"
@@ -58,6 +61,9 @@ let persistBlocked = false
 let layoutBlocked = false
 
 /** How long after mount the host list is first fetched (the first tab spawns before). */
+// (a chat's session id, from main's snapshot or an update, saved on its entry for resume)
+setChatSessionSink((id, sid) => useStore.getState().setChatSession(id, sid))
+
 const SSH_HOSTS_DELAY_MS = 800
 
 function App() {
@@ -214,6 +220,9 @@ function App() {
             for (const [paneId, meta] of all) useStore.getState().setAgentMeta(paneId, meta)
           })
         } else if (shells[0]) store.newTab(shells[0])
+        // Chats main still runs (a renderer reload): attached, so their state shows; one no tab
+        // holds any more (its layout never saved) is closed, restored or not.
+        void attachLiveChats(useStore.getState().objects)
       }
     })()
     return () => {
@@ -320,6 +329,20 @@ function App() {
     () => ipc.onAgentMeta((paneId, meta) => useStore.getState().setAgentMeta(paneId, meta)),
     [],
   )
+
+  // Headless chat sessions: their hosts' updates (a confirmed session id is saved with its
+  // entry), and a chat entry leaving the store ends its host.
+  useEffect(() => {
+    const off = ipc.onChatUpdate((updates) =>
+      applyChatUpdates(updates, (id, sid) => useStore.getState().setChatSession(id, sid)),
+    )
+    syncChatEntries(useStore.getState().objects)
+    const unsub = useStore.subscribe((s) => syncChatEntries(s.objects))
+    return () => {
+      off()
+      unsub()
+    }
+  }, [])
 
   // Agents board (M6): fold coalesced hook-event batches into the store's agent tree.
   useEffect(() => {
@@ -475,7 +498,8 @@ function App() {
       const s = useStore.getState()
       if (document.visibilityState === "hidden") return
       const { reqs, polled, inCwd } = planGitPoll(
-        Object.values(s.sessions),
+        // (headless chats too: their branch, PR and project, like a terminal's)
+        [...Object.values(s.sessions), ...Object.values(chatSessions(s.objects))],
         agentWorkDirs(s.agents),
         false, // (always on screen in hexmap: the strip, the session header, the chat's panel)
       )

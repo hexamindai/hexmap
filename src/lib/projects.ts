@@ -4,7 +4,7 @@
 // workspace file stays minmux's. Pure.
 import type { AgentKind, AgentNode } from "./agent-graph"
 import { allEntryIds, allSessionIds } from "./pane-tree"
-import { placeOf, type ObjectEntry } from "./folder-entries"
+import { placeOf, type ChatEntry, type ObjectEntry } from "./folder-entries"
 import { sessionOrigin, LOCAL } from "./origin"
 import { pathKey } from "./new-session"
 import type { Session, Tab } from "../types"
@@ -13,8 +13,9 @@ import type { Session, Tab } from "../types"
 export type RowStatus = "needs" | "working" | "idle"
 
 export interface ProjectSession {
-  id: string // the terminal's session id (a folder tab's: its folder entry's id)
+  id: string // the terminal's session id (a folder tab's: its folder entry's id; a chat's: its entry id)
   folder?: string // a tab with no terminal: the folder (or file's folder) it shows
+  chat?: true // a headless chat session (no terminal)
   tabId: string
   agent?: AgentKind // the agent leading it, if one runs there
   status?: RowStatus // agents only
@@ -52,6 +53,17 @@ export function sessionProjectRoot(
   return s.cwd || home
 }
 
+// (a worktree hexmap made maps back to its project)
+/** A chat's project: the one it started in, else its worktree's project, else its folder. */
+export function chatProjectRoot(
+  entry: Pick<ChatEntry, "cwd" | "project">,
+  worktrees: Record<string, string>,
+): string {
+  if (entry.project) return entry.project
+  for (const [w, p] of Object.entries(worktrees)) if (pathKey(w) === pathKey(entry.cwd)) return p
+  return entry.cwd
+}
+
 const name = (root: string) => root.split(/[\\/]/).filter(Boolean).pop() || root
 
 /** The local terminals as projects, in the order their first terminal appears. */
@@ -84,9 +96,25 @@ export function projectsOf(o: {
   }
   const folderTabs: { tab: Tab; id: string; path: string }[] = []
   for (const tab of o.tabs) {
+    // Headless chat sessions: agent rows of their project, their status from their events.
+    const chats = allEntryIds(tab.root).flatMap((e) => {
+      const c = o.objects?.[e]
+      return c?.kind === "chat" ? [{ id: e, c }] : []
+    })
+    for (const { id, c } of chats) {
+      const p = add(chatProjectRoot(c, o.worktrees))
+      if (!p.tabIds.includes(tab.id)) p.tabIds.push(tab.id)
+      const lead = o.leads[id]
+      const status = lead && lead.status !== "done" ? rowStatus(lead) : "idle"
+      p.sessions.push({ id, tabId: tab.id, agent: c.agent, status, chat: true })
+      p.counts[status]++
+    }
     if (!allSessionIds(tab.root).length) {
+      if (chats.length) continue // (its chats stand for it)
       // (a tab of folders only, as a restore may give: listed under the project it's in)
-      const id = allEntryIds(tab.root).find((e) => o.objects?.[e] && !o.objects[e]!.wsl)
+      const id = allEntryIds(tab.root).find(
+        (e) => o.objects?.[e] && o.objects[e]!.kind !== "chat" && !o.objects[e]!.wsl,
+      )
       if (id) folderTabs.push({ tab, id, path: placeOf(o.objects![id]!).path })
       continue
     }

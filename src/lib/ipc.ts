@@ -1,4 +1,5 @@
 import type { ChatItem } from "./remote-chat"
+import type { ChatAnswer, ChatOpenOpts, ChatState, ChatUpdate } from "./chat-session"
 import type { FileData, FileStamp, SaveResult } from "./file-tab"
 import type { Permission, RemotePanes } from "./remote-protocol"
 import type { MachineView } from "./remote-machines"
@@ -191,6 +192,14 @@ export interface Ipc {
   platformInfo: () => Promise<PlatformInfo>
   gitStatus: (cwd: string, wsl?: WslContext) => Promise<GitStatus>
   chatRelease: (pane: string) => void // a chat view closed: the worker drops its reader
+  // Headless chat sessions (lib/chat-session): open starts, resumes or attaches to its host.
+  chatOpen: (o: ChatOpenOpts) => Promise<ChatState | null>
+  chatLive: () => Promise<string[]> // the chats main still runs (a reloaded renderer attaches)
+  chatSend: (id: string, text: string) => Promise<boolean> // false: it can't take one now
+  chatInterrupt: (id: string) => void // Stop: ends the running turn
+  chatAnswer: (id: string, askId: string, answer: ChatAnswer) => void
+  chatClose: (id: string) => Promise<void> // ends its agent (pending asks denied)
+  onChatUpdate: (cb: (updates: ChatUpdate[]) => void) => () => void
   worktreesDir: () => Promise<string> // where New session's worktrees go (configDir-based)
   mainRepo: (dir: string) => Promise<string | null> // a hexmap worktree's project (else null)
   // the desktop chat view: a pane's lead conversation (its newest items), or null (no agent)

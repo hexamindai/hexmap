@@ -5,6 +5,7 @@
 import { OBJECT_PREFIX } from "./entries"
 import { samePath } from "./agent-dirs"
 import type { WslContext } from "./wsl"
+import type { AgentKind } from "./agent-graph"
 
 /** A folder shown in a pane. */
 export interface FolderEntry {
@@ -34,11 +35,24 @@ export const isMarkdownPath = (p: string) => /\.(?:md|markdown)$/i.test(p)
 export const viewOf = (f: FileEntry): "source" | "diff" | "preview" =>
   f.view ?? (isMarkdownPath(f.path) ? "preview" : "source")
 
-/** A pane entry that isn't a terminal. */
-export type ObjectEntry = FolderEntry | FileEntry
+/** A headless chat session (lib/chat-session): the agent runs with no terminal behind it. */
+export interface ChatEntry {
+  kind: "chat"
+  agent: AgentKind
+  cwd: string // where the agent works (a project, or its worktree)
+  project?: string // the project New session picked it in (a worktree's own project)
+  title?: string // its first message
+  sessionId?: string // the agent's session, once it confirmed it (resume)
+  path?: undefined // (no path of its own: `cwd`)
+  wsl?: undefined // (never in WSL: the agent runs on this computer)
+}
 
-/** The folder an entry stands in: a folder's own path, a file's parent. */
+/** A pane entry that isn't a terminal. */
+export type ObjectEntry = FolderEntry | FileEntry | ChatEntry
+
+/** The folder an entry stands in: a folder's own path, a file's parent, a chat's cwd. */
 export function placeOf(o: ObjectEntry): { path: string; wsl?: WslContext } {
+  if (o.kind === "chat") return { path: o.cwd }
   if (o.kind === "folder") return { path: o.path, ...(o.wsl ? { wsl: o.wsl } : {}) }
   let parent = o.path.replace(/[\\/][^\\/]*$/, "") || (o.path.startsWith("/") ? "/" : o.path)
   if (/^[A-Za-z]:$/.test(parent)) parent += "\\" // a drive's root is C:\, not C: (that's a cwd)
@@ -93,3 +107,48 @@ export function toggleExpanded(view: FolderView, dir: string, open: boolean): Fo
 
 /** What a path click asked a file entry to go to (`line:anchor:seq`): a new one goes there once. */
 export const goKeyOf = (f: FileEntry | undefined) => `${f?.line}:${f?.anchor ?? ""}:${f?.seq ?? 0}`
+
+const chatMemo = new WeakMap<object, Record<string, ChatSessionLike>>()
+
+/** What the git poll and the Map read of a terminal, for a headless chat: its folder. */
+export interface ChatSessionLike {
+  id: string
+  title: string
+  command: string
+  args: string[]
+  status: "idle"
+  unread: false
+  cwd: string
+}
+
+// (no process, no shell: never in `sessions`; memoized per objects map, so a selector over it
+// keeps its reference)
+/** The chat entries as session records the git poll and the Map can read (their folder). */
+export function chatSessions(
+  objects: Record<string, ObjectEntry>,
+): Record<string, ChatSessionLike> {
+  const hit = chatMemo.get(objects)
+  if (hit) return hit
+  const out: Record<string, ChatSessionLike> = {}
+  for (const [id, o] of Object.entries(objects))
+    if (o.kind === "chat")
+      out[id] = {
+        id,
+        title: o.title ?? "",
+        command: "",
+        args: [],
+        status: "idle",
+        unread: false,
+        cwd: o.cwd,
+      }
+  chatMemo.set(objects, out)
+  return out
+}
+
+/** Each open chat entry's saved session as `agent:sessionId` → entry id, flat (a selector's). */
+export function chatEntryPairs(objects: Record<string, ObjectEntry>): string[] {
+  const out: string[] = []
+  for (const [id, o] of Object.entries(objects))
+    if (o.kind === "chat" && o.sessionId) out.push(`${o.agent}:${o.sessionId}`, id)
+  return out
+}

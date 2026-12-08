@@ -27,6 +27,7 @@ import {
 } from "../lib/new-session-store"
 import { setSessionTitle, setSessionView, type SessionView } from "../lib/session-view-store"
 import { agentIcon } from "./agent-icon"
+import { startChat } from "./chat-actions"
 import { refocusActiveTerminal } from "./refocus-terminal"
 import { TerminalWindow, X } from "./icons"
 
@@ -155,13 +156,16 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
   const isRepo = !otherFolder && projects.includes(project)
   const worktree = isRepo && where === "worktree"
   const agent = installed?.find((a) => a.kind === start)
+  // (Chat runs the agent headless: Claude only for now; the others open as Terminal)
+  const canChat = start !== "terminal" && !!AGENT_KINDS[start].headless
+  const asChat = canChat && view === "chat"
   const shownBranch = branchEdited ? branch : branchFromText(message, tabCount + 1)
 
   const go = async () => {
     const shell = resolveDefaultShell(shells, shellPref)
     // (not before the agents are known: an agent picked but not yet found would open a bare shell)
     if (!project.trim() || busy || starting.current || installed === null) return
-    if (!shell) {
+    if (!shell && !asChat) {
       setError("No shell found on this computer yet: try again in a moment.")
       return
     }
@@ -197,11 +201,28 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
       cwd = r.path
       rememberWorktree(r.path, project.trim())
     }
+    if (asChat && agent) {
+      // A headless chat session: its own tab, the first message sent as it starts.
+      const title = promptText(message).slice(0, 80)
+      startChat(
+        {
+          kind: "chat",
+          agent: agent.kind,
+          cwd,
+          ...(isRepo ? { project: project.trim() } : {}),
+          ...(title ? { title } : {}),
+        },
+        message.trim(),
+      )
+      close()
+      return
+    }
+    if (!shell) return
     useStore.getState().newTab(shell, cwd)
     const { tabs, activeTabId } = useStore.getState()
     const id = tabs.find((t) => t.id === activeTabId)?.activeSessionId
     if (id && agent) {
-      setSessionView(id, view)
+      setSessionView(id, "terminal") // (Terminal picked, or Chat not offered for this agent yet)
       setSessionTitle(id, promptText(message).slice(0, 80), agent.kind)
       TerminalManager.launchOnStart(id, launchLine(agent, message, isPosixShell(shell.command)))
     }
@@ -318,15 +339,22 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
                       key={v}
                       type="button"
                       role="radio"
-                      aria-checked={view === v}
-                      className={view === v ? "on" : ""}
+                      aria-checked={(v === "chat") === asChat}
+                      className={(v === "chat") === asChat ? "on" : ""}
+                      disabled={v === "chat" && !canChat}
                       onClick={() => setView(v)}
                     >
                       {v === "chat" ? "Chat" : "Terminal"}
                     </button>
                   ))}
                 </div>
-                <span className="ns-sub">You can switch at any time.</span>
+                <span className="ns-sub">
+                  {!canChat
+                    ? `Chat for ${AGENT_KINDS[start].label} is coming next: it opens in its terminal.`
+                    : asChat
+                      ? `${AGENT_KINDS[start].label} runs here with no terminal: you answer its asks with clicks.`
+                      : `${AGENT_KINDS[start].label}'s own terminal UI, with a chat view over it.`}
+                </span>
               </div>
             </fieldset>
           )}
@@ -389,6 +417,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
                 onChange={(e) => setMessage(e.target.value)}
               />
               {agent &&
+                !asChat &&
                 (!takesPrompt(agent) ||
                   !isPosixShell(resolveDefaultShell(shells, shellPref)?.command ?? "")) &&
                 message.trim() && (
@@ -421,7 +450,7 @@ function Dialog({ asked, worktreesDir }: { asked?: string; worktreesDir?: string
               busy ||
               !project.trim() ||
               installed === null ||
-              !resolveDefaultShell(shells, shellPref)
+              (!asChat && !resolveDefaultShell(shells, shellPref))
             }
           >
             {busy ? "Starting…" : "Start session"} <span className="ns-kbd">⌘↵</span>

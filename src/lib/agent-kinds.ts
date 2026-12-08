@@ -10,6 +10,8 @@ export interface AgentKindInfo {
   installPaths?: string[] // where else it may be installed, off PATH (relative to home)
   resumePicker: string // opens the agent's own session picker
   resumePickerLabel?: string // its button, when that isn't a picker of its own ("Pick a session…")
+  resumeWith: string // what goes before a session id to resume it (`claude --resume <id>`)
+  headless?: true // can run as a headless chat session (lib/chat-session; main's driver)
   worktreeMarkers: string[] // path parts of worktrees the agent lays out inside a repo
   windows?: false // not integrated on Windows (nor its WSL panes) yet
   confirmsOnPrompt?: true // its session starts (and so a resume confirms) with the first message
@@ -32,6 +34,8 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindInfo> = {
     // The old local installer: a shell alias to this file, not a PATH entry.
     installPaths: [".claude/local/claude"],
     resumePicker: "claude --resume",
+    resumeWith: "--resume",
+    headless: true,
     worktreeMarkers: ["/.claude/worktrees/"],
     window: { usual: 200_000, large: 1_000_000 },
     modelPrefix: "claude-",
@@ -44,6 +48,7 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindInfo> = {
     command: "codex",
     promptArg: true,
     resumePicker: "codex resume",
+    resumeWith: "resume",
     worktreeMarkers: [],
     windows: false, // hook quoting there is unverified (MULTI_AGENT.md S1-e)
     confirmsOnPrompt: true, // SessionStart fires with the first prompt (S1-f)
@@ -55,6 +60,7 @@ export const AGENT_KINDS: Record<AgentKind, AgentKindInfo> = {
     label: "OpenCode",
     command: "opencode",
     resumePicker: "opencode",
+    resumeWith: "--session",
     resumePickerLabel: "Open OpenCode (/sessions)", // no CLI picker: /sessions in the TUI
     // At latest: its plugin starts a resumed session at once, else with its first prompt.
     confirmsOnPrompt: true,
