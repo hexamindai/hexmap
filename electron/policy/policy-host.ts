@@ -248,7 +248,10 @@ export class PolicyHost {
     if (!file) return "That project isn't open in hexmap."
     // (changed on disk since the page read it, by an editor or a pull: never written over)
     const got = readPolicyText(file)
-    const now = got === null ? null : "text" in got ? sha(got.text) : `unreadable:${got.error}`
+    // (a file hexmap can't read, too large or not a regular file: never written over)
+    if (got && "error" in got)
+      return "hexmap can't read this policy.yml, so it won't write over it. Fix the file itself."
+    const now = got === null ? null : sha(got.text)
     if (now !== base) {
       this.reload()
       return "The file changed on disk since you started this edit. Revert to see it as it is now, then make your change again."

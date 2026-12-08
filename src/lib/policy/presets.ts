@@ -47,7 +47,11 @@ const forcePush: Rule = {
   name: "Block force pushes",
   decision: "block",
   tools: ["Bash"],
-  when: { field: "command", tests: { regex: "git\\s+push\\b.*(--force|\\s-f\\b)" } },
+  // (git's own options may come before `push`: `git -C . push --force`; `+ref` forces too)
+  when: {
+    field: "command",
+    tests: { regex: "\\bgit\\b[^;&|\\n]*\\spush\\b.*(--force|\\s-f\\b|\\s\\+[^\\s+])" },
+  },
   reason: "A force push rewrites shared history.",
   source: "preset",
 }
@@ -81,7 +85,10 @@ const pushMain: Rule = {
   name: "Ask before pushing to main or release branches",
   decision: "ask",
   tools: ["Bash"],
-  when: { field: "command", tests: { regex: "git\\s+push\\b.*\\b(main|master|release/\\S+)\\b" } },
+  when: {
+    field: "command",
+    tests: { regex: "\\bgit\\b[^;&|\\n]*\\spush\\b.*\\b(main|master|release/\\S+)\\b" },
+  },
   source: "preset",
 }
 const installs: Rule = {

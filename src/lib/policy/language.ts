@@ -16,6 +16,7 @@ import {
 } from "./types"
 
 const FIELDS = ["command", "path", "url", "tool"]
+const MAX_VALUE = 1024
 /** A regex that can backtrack for ever: an unbounded repeat (`+`, `*`, `{n,}`) of a group that
  *  itself holds a repeat or an alternation, at any depth (`(a+)+`, `((a+))+`, `(\w|\d)+`,
  *  `(a|aa)*`). The gate runs in the agent's way, so these are refused, whoever wrote them. */
@@ -123,6 +124,9 @@ function testsOf(field: string, n: Node | null): Tests {
             v,
           )
       }
+    // (a value longer than this only slows the gate down: a file anyone commits can't)
+    if (items.some((x) => typeof x === "string" && x.length > MAX_VALUE))
+      throw new Bad(`"${k}" takes values up to ${MAX_VALUE} characters`, v)
     if ((k === "glob" || k === "inside") && items.some((x) => typeof x !== "string"))
       throw new Bad(`"${k}" takes a path or a list of paths`, v)
     out[k as keyof Tests] = val

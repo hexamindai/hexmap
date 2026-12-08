@@ -374,3 +374,17 @@ describe("post-redesign round 2: files hexmap won't read", () => {
     }
   })
 })
+
+describe("final round: a file hexmap can't read", () => {
+  it("is never written over by a save", () => {
+    fs.writeFileSync(path.join(dir, "policy.yml"), "#".repeat(600 * 1024))
+    const h = new PolicyHost(dir, () => {})
+    try {
+      const base = h.state().user.hash
+      expect(h.save({ kind: "user" }, "disable: [x]\n", base)).toMatch(/won't write over it/)
+      expect(fs.statSync(path.join(dir, "policy.yml")).size).toBe(600 * 1024)
+    } finally {
+      h.dispose()
+    }
+  })
+})

@@ -626,3 +626,37 @@ describe("post-redesign round 3: more", () => {
     expect(canBacktrackForever("(\\w+\\s?){5}$")).toBe(true)
   })
 })
+
+describe("final round", () => {
+  const bash = (command: string): Action => ({ agent: "claude", tool: "Bash", input: { command } })
+  it("git's own options before push don't hide a force push or a push to main", () => {
+    const d = (c: string) => evaluate(PRESET_RULES.balanced, bash(c)).decision
+    expect(d("git -C . push --force origin feature")).toBe("block")
+    expect(d("git --no-pager push -f")).toBe("block")
+    expect(d("git push origin +feature")).toBe("block")
+    expect(d("git -C . push origin main")).toBe("ask")
+    expect(d("git -C . status")).toBeNull()
+  })
+  it("an allow never covers a redirection to or from a file; 2>&1 is fine", () => {
+    const r = parsePolicy(
+      "extends: none\nrules:\n  - {name: A, decision: allow, tools: [Bash], when: {command: {starts_with: 'npm '}}}\n",
+      "user",
+    ).rules
+    const d = (c: string) => evaluate(r, bash(c)).decision
+    expect(d("npm test > ~/.bashrc")).toBeNull()
+    expect(d("npm test >> log")).toBeNull()
+    expect(d("npm test < input")).toBeNull()
+    expect(d("npm test &> out")).toBeNull()
+    expect(d("npm test 2>&1")).toBe("allow")
+  })
+  it("a value over 1 KB is refused; a huge glob against a huge text doesn't stall", () => {
+    const f = parsePolicy(
+      `rules:\n  - {name: G, decision: block, when: {command: {glob: '${"*a".repeat(600)}'}}}\n`,
+      "project",
+    )
+    expect(f.errors[0]!.message).toMatch(/up to 1024 characters/)
+    const t = Date.now()
+    globMatches("*a".repeat(500), "/" + "a".repeat(100_000), {})
+    expect(Date.now() - t).toBeLessThan(500)
+  })
+})

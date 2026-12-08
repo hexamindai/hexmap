@@ -55,6 +55,8 @@ function tokens(pattern: string, path: boolean): Tok[] {
 
 function wildMatch(toks: Tok[], text: string): boolean {
   const n = toks.length
+  // (its cost is pattern × text: past this bound it says no rather than hold up the gate)
+  if (n * text.length > 4_000_000) return false
   // Each position: AT (1) the start of its token, or IN (2) the middle of a `**/` run, which
   // ends only on a `/` (so `**/` is whole folders, never part of a name).
   const AT = 1
@@ -211,9 +213,11 @@ export function commandParts(cmd: string): string[] {
     .filter((x, i, all) => x && all.indexOf(x) === i)
 }
 
-/** Shell syntax that runs a command inside another: an allow never covers a command using it
- *  (a guardrail can't follow every way it hides one; an allow is only for plain commands). */
-const RUNS_INSIDE = /[$<>]\(|`|\b(eval|exec)\s|\b(ba|z|da|k)?sh\s+-c\b/
+/** Shell syntax an allow never covers (it's only for plain commands; a guardrail can't follow
+ *  every way the shell hides or redirects one): a command run inside another (`$(…)`, `<(…)`,
+ *  backticks, `eval`, `exec`, `sh -c`) and a redirection to or from a file (`>`, `>>`, `<`,
+ *  `&>`; `2>&1` is fine). */
+const NOT_PLAIN = /[$<>]\(|`|\b(eval|exec)\s|\b(ba|z|da|k)?sh\s+-c\b|&>|>(?!&)|<(?!\()/
 
 /** One field's tests, all of them; `hit` is what matched, to show.
  *
@@ -239,7 +243,7 @@ function runTests(
       const written = absPath(s, a)
       forms = every || real === written ? [real] : [written, real]
     } else if (field === "command") {
-      if (every && RUNS_INSIDE.test(s)) return { ok: false }
+      if (every && NOT_PLAIN.test(s)) return { ok: false }
       parts = commandParts(s)
       forms = every ? (parts.length ? parts : [s]) : [s, ...parts]
     } else forms = [s]

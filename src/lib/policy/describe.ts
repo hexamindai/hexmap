@@ -31,7 +31,7 @@ export function categoryOf(r: Rule): Category {
   const tools = r.tools ?? []
   if (tools.some((t) => t.startsWith("mcp__") || t === "WebFetch" || t === "WebSearch"))
     return "Network and tools"
-  if (tools.includes("Bash")) return mentions(r.when, /\bgit\b/) ? "Git" : "Commands"
+  if (tools.includes("Bash")) return mentions(r.when, /git/) ? "Git" : "Commands"
   if (tools.length && tools.every((t) => FILE_TOOLS.has(t))) return "Files"
   return "Other"
 }

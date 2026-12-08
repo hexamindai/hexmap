@@ -234,3 +234,20 @@ evil.py`, `echo⏎sudo …`). Any `sudo` word is blocked; Strict's list takes on
   switch). The transcript only gets whole messages: no streaming, no thinking, which read as
   "the chat doesn't stream". Terminal sessions show the terminal now, no switch (the decision of
   PR 3); the streaming chat is a Chat session's.
+- **Final round** (4 severe, 1 not severe, 2 nits; all fixed but the two follow-ups):
+  - Severe: git's own options before `push` hid a force push (`git -C . push --force`); a
+    `+ref` force push wasn't seen. Both push rules allow options before `push`, `+ref` forces.
+  - Severe: an allow covered a redirection (`npm test > ~/.bashrc`). An allow never covers a
+    command with a redirection to or from a file (`2>&1` is fine).
+  - Severe: a huge glob in an untrusted file could still stall the gate. A value in a rule is
+    1 KB at most, and a glob whose cost (pattern × text) passes a bound says no.
+  - Severe: a page switch could write over a `policy.yml` hexmap can't read (too large, not a
+    regular file), wiping the user's rules. Main never writes over one.
+  - Fixed: a chat in a symlinked folder finds its transcript (Claude names the folder after the
+    real cwd).
+  - Follow-ups: the terminal hook realpaths every known root on each call (main can store
+    them real); the presets name Claude's tools (move to the agent modules with Codex's gate).
+- Where this leaves the gate: every round since the redesign found one more shape of shell
+  command or one more untrusted input. Each was fixed where it lives, and the design fails safe
+  (block and ask on any part, allow only for plain commands, nothing from an untrusted file can
+  approve or stall). A real shell parser is the next step past the prototype.

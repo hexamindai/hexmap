@@ -3,6 +3,7 @@
 // through ClaudeStream (claude-headless-map) to the neutral chat host (electron/chat), which
 // owns the wire. Everything Claude-specific about a chat session lives here.
 
+import fs from "node:fs"
 import path from "node:path"
 // (the SDK, ~1.5 MB, loads with the first chat: never at startup)
 import type {
@@ -66,8 +67,15 @@ async function history(cwd: string, sessionId: string): Promise<ChatItem[]> {
 
 /** Start a Claude chat session; its output goes to `hooks`. */
 export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
+  // (Claude names the session's folder after its real cwd: /tmp/x is /private/tmp/x)
+  let realCwd = o.cwd
+  try {
+    realCwd = fs.realpathSync(o.cwd)
+  } catch {
+    /* as given */
+  }
   const stream = new ClaudeStream(o.id, o.sessionId, Date.now, (id) =>
-    path.join(claudeHome(), "projects", claudeProjectDirName(o.cwd), `${id}.jsonl`),
+    path.join(claudeHome(), "projects", claudeProjectDirName(realCwd), `${id}.jsonl`),
   )
   const inbox = new Inbox()
   const abort = new AbortController()
