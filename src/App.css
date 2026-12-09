@@ -156,15 +156,19 @@ body {
   gap: 4px;
   flex: 1 1 auto;
   min-width: 0;
+  align-self: stretch; /* (the tabs sit on the bar's bottom edge, as folder tabs) */
   /* No overflow clip here — the new-tab shell dropdown drops below this row. */
 }
 .tab-list {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-end;
+  align-self: stretch;
+  gap: 2px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  /* (over the bar's bottom border: the active tab covers it and joins its pane) */
+  margin-bottom: -1px;
 }
 .tabs::-webkit-scrollbar {
   display: none;
@@ -173,29 +177,38 @@ body {
 .tab {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 7px;
+  gap: 8px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 9px 9px 0 0;
   border: 1px solid transparent;
+  border-bottom: 0;
   color: var(--dim);
   cursor: default;
   white-space: nowrap;
 }
 .tab:hover {
-  background: var(--elev);
   color: var(--text);
 }
 .tab.active {
-  background: var(--elev);
+  background: var(--panel); /* (its pane's: one surface) */
   border-color: var(--border2);
   color: var(--text);
+  height: 37px; /* (1px more: over the bar's border) */
+}
+.tab.active .tab-title {
+  font-weight: 500;
+}
+.tab-title.mono {
+  font-family: var(--mono-font);
+  font-size: 12px;
 }
 .tab-title {
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 160px;
+  max-width: 220px;
 }
 .tab-more {
   flex: 0 0 auto;
@@ -227,6 +240,10 @@ body {
   padding: 1px 3px;
   border-radius: 4px;
   display: inline-flex;
+}
+/* (the canvas's tabs carry no ×: it shows on the tab under the pointer) */
+.tab:not(:hover) .tab-close {
+  visibility: hidden;
 }
 .tab-close:hover {
   background: var(--border2);
