@@ -20,3 +20,13 @@ From the canvas (https://claude.ai/artifact/RYbkiSjAw6H9kqugqCSR9X: "Project map
 - The canvas's recent-actions timeline in the panel.
 - "Thought for 11s" kept in the chat's history.
 - Review rounds.
+
+## Review rounds
+
+- **Round 1** (no severe; 3 important, 7 nits; all fixed). With no severe finding, the rounds end.
+  - The context shows for an agent with no known window (OpenCode: what's used, no bar); the bar
+    warns past 75% and turns red past 90% (never on a guessed window); the legend's Free is
+    Claude's own free row, its autocompact buffer shown as Reserved.
+  - A context answer older than one already sent is dropped; a chat keeps its last breakdown for
+    a reloaded window; colours key on the parts' stable ids; `isChatEntry`; tests for the
+    reducer and the bar; the merged plans' paths in comments; dead CSS; a comment in its place.

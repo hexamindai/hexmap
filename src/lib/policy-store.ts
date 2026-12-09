@@ -1,4 +1,4 @@
-// The policy gate in the renderer (docs/plan/active/PR4_POLICY_GATE.md): the files as main reads
+// The policy gate in the renderer (docs/plan/done/PR4_POLICY_GATE.md): the files as main reads
 // them, the decisions of each session (from PolicyDecision events: the chat's tool rows, the
 // agent panel) and the 7-day counts. Its own store: decisions never touch the agent graph.
 import { create } from "zustand"

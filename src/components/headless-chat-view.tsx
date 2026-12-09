@@ -1,4 +1,4 @@
-// A headless chat session (docs/plan/active/PR3_HEADLESS_CHAT.md): the agent runs with no terminal,
+// A headless chat session (docs/plan/done/PR3_HEADLESS_CHAT.md): the agent runs with no terminal,
 // its host in main drives it, and this view draws the conversation, sends messages and answers
 // the agent's asks by clicks. No screen reading: the host knows when the agent can take a message.
 import { useEffect, useMemo, useRef, useState } from "react"

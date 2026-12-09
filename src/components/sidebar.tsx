@@ -1,4 +1,4 @@
-// The sidebar from the design canvas (docs/plan/active/PR2_PROJECTS_SHELL.md): the brand and New
+// The sidebar from the design canvas (docs/plan/done/PR2_PROJECTS_SHELL.md): the brand and New
 // session, search, the Map, then each project with its chats and terminals, ssh and other
 // hexmaps under Remote, and a footer with the agents, theme and settings.
 import { useEffect, useState } from "react"

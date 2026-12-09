@@ -561,7 +561,6 @@
   white-space: nowrap;
 }
 .ap-chip.mono,
-.ap-panel .mono,
 .ap-facts .mono,
 .ap-sub-row .mono {
   font-family: var(--mono-font);
@@ -699,4 +698,24 @@
   background: var(--map-surface);
   font-family: var(--mono-font);
   font-size: 12px;
+}
+.ap-bar .fill {
+  background: var(--brand);
+}
+.ap-bar.warn .fill {
+  background: var(--map-needs-dot);
+}
+.ap-bar.bad .fill {
+  background: var(--red);
+}
+.ap-context-head .warn {
+  color: var(--map-needs);
+  font-weight: 600;
+}
+.ap-context-head .bad {
+  color: var(--red);
+  font-weight: 600;
+}
+.ap-legend i.reserved {
+  background: repeating-linear-gradient(45deg, var(--map-line) 0 2px, transparent 2px 4px);
 }

@@ -1,4 +1,4 @@
-// The policy language's shapes (docs/plan/active/PR4_POLICY_GATE.md). Plain JSON all the way
+// The policy language's shapes (docs/plan/done/PR4_POLICY_GATE.md). Plain JSON all the way
 // down: a compiled policy is written to a file the terminal hook reads, so nothing here holds a
 // RegExp or a function.
 

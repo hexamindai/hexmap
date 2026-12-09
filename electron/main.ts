@@ -1297,7 +1297,7 @@ const installedAgents = agentInstallLookup({
   isFile: isFileAsync,
   now: Date.now,
 })
-// The policy gate's files (docs/plan/active/PR4_POLICY_GATE.md): read and watched in main,
+// The policy gate's files (docs/plan/done/PR4_POLICY_GATE.md): read and watched in main,
 // compiled for the terminal hook, decided here for chat sessions. Made on first use.
 let policyHost: PolicyHost | null = null
 // (chats decide in a worker: a rule's regex comes from files anyone can commit)
@@ -1913,7 +1913,7 @@ function registerIpc() {
   // A reloaded renderer: the chats still running here (it attaches to each, so a background one
   // waiting on an ask shows on the Map and in the sidebar again).
   ipcMain.handle("chat:live", () => chatHosts.liveIds())
-  // The policy gate's page (docs/plan/active/PR4_POLICY_GATE.md)
+  // The policy gate's page (docs/plan/done/PR4_POLICY_GATE.md)
   ipcMain.handle("policy:state", () => policy().state())
   ipcMain.on("policy:projects", (_e, roots: unknown, worktrees: unknown) => {
     if (!Array.isArray(roots) || !worktrees || typeof worktrees !== "object") return

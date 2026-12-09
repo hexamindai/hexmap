@@ -1,4 +1,4 @@
-// The Policies page (docs/plan/active/PR4_POLICY_GATE.md; the canvas's "Policies" and
+// The Policies page (docs/plan/done/PR4_POLICY_GATE.md; the canvas's "Policies" and
 // "Policies: policy.yml"): for one project, its starting point, every rule in force (where it
 // comes from, its condition, its outcome, its switch, its 7-day count), "Test an action", and the
 // files themselves in an editor. Edits go to the files; main reads them back.

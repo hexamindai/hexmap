@@ -1,4 +1,4 @@
-// Projects (docs/plan/active/PR2_PROJECTS_SHELL.md): hexmap's top level, in place of minmux's
+// Projects (docs/plan/done/PR2_PROJECTS_SHELL.md): hexmap's top level, in place of minmux's
 // groups. A terminal belongs to the project of its folder: its git root (a worktree hexmap made
 // maps back to its project), else the folder itself. Derived on each render, never saved: the
 // workspace file stays minmux's. Pure.

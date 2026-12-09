@@ -108,7 +108,13 @@ export interface AgentEvent {
 export interface ContextBreakdown {
   total: number // tokens used
   max: number // the window
-  parts: { name: string; tokens: number; kind: "used" | "free" | "buffer" | "deferred" }[]
+  // (`id`: the agent's stable name for the part, when it gives one: colours key on it)
+  parts: {
+    id?: string
+    name: string
+    tokens: number
+    kind: "used" | "free" | "buffer" | "deferred"
+  }[]
 }
 
 /** A git worktree an agent created (WorktreeCreate), for the "open a terminal here" chip. */
@@ -190,7 +196,6 @@ export function reduceAgentEvent(graph: AgentGraph, ev: AgentEvent): AgentGraph 
     if (!node || !ev.tokens) return graph
     return { ...graph, nodes: { ...graph.nodes, [id]: { ...node, tokens: ev.tokens } } }
   }
-  // The session's MCP servers and skills, the same way: on its existing root only.
   // What fills its context (a chat's, asked of the agent after each turn): on its root only.
   if (ev.event === "ContextUsage") {
     const id = rootId(ev.sessionId)
@@ -198,6 +203,7 @@ export function reduceAgentEvent(graph: AgentGraph, ev: AgentEvent): AgentGraph 
     if (!node || !ev.context) return graph
     return { ...graph, nodes: { ...graph.nodes, [id]: { ...node, context: ev.context } } }
   }
+  // The session's MCP servers and skills, the same way: on its existing root only.
   if (ev.event === "Toolbox") {
     const id = rootId(ev.sessionId)
     const node = graph.nodes[id]

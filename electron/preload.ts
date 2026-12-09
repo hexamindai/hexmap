@@ -315,7 +315,7 @@ const api = {
   chatAnswer: (id: string, askId: string, answer: ChatAnswer) =>
     ipcRenderer.send("chat:answer", id, askId, answer),
   chatClose: (id: string) => ipcRenderer.invoke("chat:close", id) as Promise<void>,
-  // The policy gate's page (docs/plan/active/PR4_POLICY_GATE.md)
+  // The policy gate's page (docs/plan/done/PR4_POLICY_GATE.md)
   policyState: () => ipcRenderer.invoke("policy:state") as Promise<PolicyState>,
   policyProjects: (roots: string[], worktrees: Record<string, string>) =>
     ipcRenderer.send("policy:projects", roots, worktrees),

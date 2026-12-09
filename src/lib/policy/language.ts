@@ -1,4 +1,4 @@
-// The policy file's language (docs/plan/active/PR4_POLICY_GATE.md, "The language"): YAML text →
+// The policy file's language (docs/plan/done/PR4_POLICY_GATE.md, "The language"): YAML text →
 // rules, with every mistake reported on its line. A rule with a mistake is left out; the rest
 // still apply. Pure (main compiles with it; the page shows its errors).
 import { LineCounter, isMap, isScalar, isSeq, parseDocument, type Node } from "yaml"

@@ -13,6 +13,7 @@ function repoAgentKinds(r: FleetRepo): AgentKind[] {
 import { ArrowSquareOut, Folder, FolderGit, GitBranch, GitPullRequest } from "./icons"
 import { useMemo, useState, type CSSProperties } from "react"
 import { rulesInPane, usePolicy, type PaneDecision } from "../lib/policy-store"
+import { isChatEntry } from "../lib/entries"
 import type { Decision } from "../lib/policy/types"
 import "./policies-page.css"
 import { useStore, activeTheme } from "../store"
@@ -472,7 +473,7 @@ function ToolSection(props: {
 const DID: Record<Decision, string> = { allow: "allowed", ask: "asked", block: "blocked" }
 const NONE: PaneDecision[] = []
 
-/** What the policy gate's rules did in this session (docs/plan/active/PR4_POLICY_GATE.md). */
+/** What the policy gate's rules did in this session (docs/plan/done/PR4_POLICY_GATE.md). */
 function RulesSection(o: { paneId: string; sessionId: string; kind: AgentKind }) {
   const { paneId, sessionId, kind } = o
   const ds = usePolicy((s) => s.decisions[paneId] ?? NONE)
@@ -504,68 +505,88 @@ function RulesSection(o: { paneId: string; sessionId: string; kind: AgentKind })
   )
 }
 
-/** A part of the context's bar: its colour (used ones by part, free and reserved quiet). */
+/** A part of the context's bar: its colour, by the agent's stable id for it (used parts by
+ *  kind of part; unknown ones a shade of the brand). */
 const PART_TONE: Record<string, string> = {
-  Messages: "var(--brand)",
-  "System tools": "color-mix(in srgb, var(--brand) 65%, var(--panel))",
-  "System prompt": "color-mix(in srgb, var(--text) 45%, var(--panel))",
-  "Memory files": "color-mix(in srgb, var(--brand) 40%, var(--panel))",
-  "MCP tools": "color-mix(in srgb, var(--text) 30%, var(--panel))",
-  Skills: "color-mix(in srgb, var(--brand) 25%, var(--panel))",
+  messages: "var(--brand)",
+  system_tools: "color-mix(in srgb, var(--brand) 65%, var(--panel))",
+  system_prompt: "color-mix(in srgb, var(--text) 45%, var(--panel))",
+  memory_files: "color-mix(in srgb, var(--brand) 40%, var(--panel))",
+  mcp_tools: "color-mix(in srgb, var(--text) 30%, var(--panel))",
+  mcp_instructions: "color-mix(in srgb, var(--text) 22%, var(--panel))",
+  skills: "color-mix(in srgb, var(--brand) 25%, var(--panel))",
+  custom_agents: "color-mix(in srgb, var(--brand) 50%, var(--text))",
 }
-const partTone = (name: string, i: number) =>
-  PART_TONE[name] ?? `color-mix(in srgb, var(--brand) ${Math.max(20, 70 - i * 12)}%, var(--panel))`
+const partTone = (id: string | undefined, i: number) =>
+  (id && PART_TONE[id]) ??
+  `color-mix(in srgb, var(--brand) ${Math.max(20, 70 - i * 12)}%, var(--panel))`
 
-/** The context: used of the window, by part when the agent said (a chat's `/context`). */
+/** The context: used of the window (warn past 75%, full past 90%, never on a guessed window),
+ *  by part when the agent said (a chat's `/context`), with its free and reserved space. */
 function ContextBar({ a, big }: { a: FleetAgent; big?: boolean }) {
   const window = contextWindow(a.kind, a.tokens)
   const used = a.context?.total ?? a.tokens?.context
+  if (!used) return null
   const max = a.context?.max ?? window?.size
-  if (!used || !max) return null
+  const guess = !a.context && !!window?.guess
+  const pct = max ? Math.min(100, Math.round((used / max) * 100)) : null
+  const tone = pct === null || guess ? "" : pct > 90 ? " bad" : pct > 75 ? " warn" : ""
   const parts = (a.context?.parts ?? []).filter((p) => p.kind === "used")
-  const pct = Math.min(100, Math.round((used / max) * 100))
+  const free = a.context?.parts.find((p) => p.kind === "free")?.tokens
+  const reserved = (a.context?.parts ?? [])
+    .filter((p) => p.kind === "buffer")
+    .reduce((n, p) => n + p.tokens, 0)
   return (
     <div className="ap-context">
       <div className="ap-context-head">
         <span className="ap-label">Context</span>
-        <span>
-          {formatTokens(used)} of {window?.guess && !a.context ? "~" : ""}
-          {formatTokens(max)} · {pct}%
+        <span className={tone.trim()}>
+          {formatTokens(used)}
+          {max ? ` of ${guess ? "~" : ""}${formatTokens(max)} · ${pct}%` : ""}
         </span>
       </div>
-      <div
-        className={`ap-bar${big ? " big" : ""}`}
-        role="meter"
-        aria-label="context used"
-        aria-valuenow={pct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        {parts.length ? (
-          parts.map((p, i) => (
-            <span
-              key={p.name}
-              title={`${p.name}: ${formatTokens(p.tokens)}`}
-              style={{ width: `${(p.tokens / max) * 100}%`, background: partTone(p.name, i) }}
-            />
-          ))
-        ) : (
-          <span style={{ width: `${pct}%`, background: "var(--brand)" }} />
-        )}
-      </div>
-      {big && parts.length > 0 && (
+      {max && (
+        <div
+          className={`ap-bar${big ? " big" : ""}${tone}`}
+          role="meter"
+          aria-label="context used"
+          aria-valuenow={pct ?? 0}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          {parts.length && !tone ? (
+            parts.map((p, i) => (
+              <span
+                key={p.id ?? p.name}
+                title={`${p.name}: ${formatTokens(p.tokens)}`}
+                style={{ width: `${(p.tokens / max) * 100}%`, background: partTone(p.id, i) }}
+              />
+            ))
+          ) : (
+            <span className="fill" style={{ width: `${pct}%` }} />
+          )}
+        </div>
+      )}
+      {big && parts.length > 0 && max && (
         <div className="ap-legend">
           {parts.map((p, i) => (
-            <div key={p.name}>
-              <i style={{ background: partTone(p.name, i) }} />
+            <div key={p.id ?? p.name}>
+              <i style={{ background: partTone(p.id, i) }} />
               <span>{p.name}</span>
               <span className="ap-num">{formatTokens(p.tokens)}</span>
             </div>
           ))}
+          {reserved > 0 && (
+            <div className="faint" title="Kept free for the agent to compact its context">
+              <i className="reserved" />
+              <span>Reserved</span>
+              <span className="ap-num">{formatTokens(reserved)}</span>
+            </div>
+          )}
           <div className="faint">
             <i className="free" />
             <span>Free</span>
-            <span className="ap-num">{formatTokens(Math.max(0, max - used))}</span>
+            <span className="ap-num">{formatTokens(free ?? Math.max(0, max - used))}</span>
           </div>
         </div>
       )}
@@ -591,7 +612,7 @@ function AgentPanel(o: {
 }) {
   const { a, pr } = o
   const [tab, setTab] = useState<"overview" | "session">("overview")
-  const chat = a.paneId.startsWith("chat-")
+  const chat = isChatEntry(a.paneId)
   const tone = a.status === "waiting" ? "needs" : a.status === "working" ? "working" : "idle"
   return (
     <aside className="fleet-panel ap" aria-label="Agent">
