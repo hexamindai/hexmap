@@ -12,7 +12,7 @@ const dir = L.runDir("gate")
 const [project] = L.makeProjects(dir, ["checkout-web"])
 fs.mkdirSync(path.join(project, ".hexmap"), { recursive: true })
 fs.copyFileSync(
-  path.join(L.ROOT, "demo", "project-policy.yml"),
+  path.join(L.FIXTURES, "project-policy.yml"),
   path.join(project, ".hexmap", "policy.yml"),
 )
 
@@ -113,12 +113,18 @@ try {
   report.gateOwnP50 = Math.round((report.gate.p50 - report.nodeAlone.p50) * 10) / 10
   const checks = [
     ["gate p95 < 150 ms", report.gate.p95 < 150],
+    // (the extra rules were compiled: else both runs measured the same rules)
+    [
+      "the 200 rules were compiled",
+      report.gatePlus200Rules.compiledBytes > report.gate.compiledBytes * 3,
+    ],
     ["200 more rules add < 10 ms (p50)", report.gatePlus200Rules.p50 - report.gate.p50 < 10],
   ]
   fs.writeFileSync(path.join(dir, "report.json"), JSON.stringify({ report, checks }, null, 1))
-  for (const [name, ok] of checks) console.log(`${ok ? "PASS" : "FAIL"}  ${name}`)
+  L.report(checks)
   console.log(`report: ${path.join(dir, "report.json")}`)
 } catch (e) {
   console.log("GATE FAILED", String(e))
+  process.exitCode = 1
 }
-process.exit(0)
+process.exit()

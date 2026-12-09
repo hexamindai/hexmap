@@ -20,7 +20,10 @@ function writeLog() {
     const day = new Date(at0).toISOString().slice(0, 10)
     const lines = []
     for (let i = 0; i < per; i++) {
+      // (separate counters: every outcome, tool and agent appears, a third of them yours)
       const you = i % 3 === 0
+      const k = Math.floor(i / 3)
+      const kind = k % 3 // 0 allowed, 1 blocked (force push), 2 blocked (secrets)
       lines.push(
         JSON.stringify({
           at: at0 - i * 1000,
@@ -28,11 +31,11 @@ function writeLog() {
           rule: you
             ? "Ask before deploying"
             : ["Allow tests, linters and builds", "Block force pushes", "Never read secret files"][
-                i % 3
+                kind
               ],
-          decision: you ? "ask" : ["allow", "block", "block"][i % 3],
-          tool: ["Bash", "Edit", "Read"][i % 3],
-          agent: ["claude", "codex", "opencode"][i % 3],
+          decision: you ? "ask" : ["allow", "block", "block"][kind],
+          tool: ["Bash", "Edit", "Read"][k % 3],
+          agent: ["claude", "codex", "opencode"][(k + i) % 3],
           summary: `pnpm test --filter package-${i % 40} && echo ${"x".repeat(i % 60)}`,
           ...(you ? { by: "you", answer: i % 2 ? "allowed" : "denied" } : { by: "rule" }),
         }),
@@ -86,11 +89,12 @@ try {
     path.join(dir, "report.json"),
     JSON.stringify({ options: o, bytes, first, again, today, samples, checks }, null, 1),
   )
-  for (const [name, ok] of checks) console.log(`${ok ? "PASS" : "FAIL"}  ${name}`)
+  L.report(checks)
   console.log(`report: ${path.join(dir, "report.json")}`)
 } catch (e) {
   console.log("ACTIVITY FAILED", String(e))
+  process.exitCode = 1
 } finally {
   await L.stop(s)
-  process.exit(0)
+  process.exit()
 }

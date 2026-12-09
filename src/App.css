@@ -241,9 +241,10 @@ body {
   border-radius: 4px;
   display: inline-flex;
 }
-/* (the canvas's tabs carry no ×: it shows on the tab under the pointer) */
-.tab:not(:hover) .tab-close {
-  visibility: hidden;
+/* (the canvas's tabs carry no ×: it shows on the tab under the pointer, the active one, and to
+   the keyboard; faded, never hidden, so Tab still reaches it) */
+.tab:not(:hover, .active, :focus-within) .tab-close {
+  opacity: 0;
 }
 .tab-close:hover {
   background: var(--border2);

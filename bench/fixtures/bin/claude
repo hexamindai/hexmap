@@ -1,0 +1,4 @@
+#!/bin/sh
+# The benches' `claude` (../demo-claude.mjs: the Agent SDK's stream-json protocol, scripted turns).
+# bench/lib.mjs puts this folder first on PATH, so chats run it instead of the real claude.
+exec node "$(dirname "$0")/../demo-claude.mjs" "$@"

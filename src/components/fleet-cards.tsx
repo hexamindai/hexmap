@@ -521,10 +521,10 @@ const partTone = (id: string | undefined, i: number) =>
   (id && PART_TONE[id]) ??
   `color-mix(in srgb, var(--brand) ${Math.max(20, 70 - i * 12)}%, var(--panel))`
 
-/** The context: used of the window (warn past 75%, full past 90%, never on a guessed window),
- *  by part when the agent said (a chat's `/context`), with its free and reserved space. */
 const base = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p
 
+/** The context: used of the window (warn past 75%, full past 90%, never on a guessed window),
+ *  by part when the agent said (a chat's `/context`), with its free and reserved space. */
 function ContextBar({ a, big }: { a: FleetAgent; big?: boolean }) {
   const window = contextWindow(a.kind, a.tokens)
   const used = a.context?.total ?? a.tokens?.context

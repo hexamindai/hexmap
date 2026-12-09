@@ -31,7 +31,8 @@ try {
   console.log(`report: ${path.join(dir, "report.json")}`)
 } catch (e) {
   console.log("SUITE FAILED", String(e))
+  process.exitCode = 1
 } finally {
   await L.stop(s)
-  process.exit(0)
+  process.exit()
 }

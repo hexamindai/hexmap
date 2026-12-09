@@ -34,7 +34,7 @@ memory growing faster than a set rate per hour fails. Thresholds:
 | Idle CPU, Map open, nothing moving  | < 2 % (main + renderer) |
 | Gate, per tool call (terminal hook) | p95 < 150 ms            |
 
-The soak's load, by default: 15 terminal agents across 4 projects (events every 2 to 10 s each:
+The soak's load, by default: 12 terminal agents across 4 projects (events every 2 to 10 s each:
 tools, sub-agents, asks, stops), 3 chats looping turns (the demo's claude: thinking, streaming,
 tool calls, gate decisions), the Map, Approvals and Activity shown in turn. `--minutes 60` by
 default; `--minutes 5` for a quick check.
@@ -76,3 +76,16 @@ Fix what fails (each fix measured again), write the baselines into
 4. Run `bench/suite.mjs` (minmux's terminal suite); check the sidebar's right column (the
    scrollbar-gutter fix, 6faf621) in a screenshot.
 5. Baselines into `docs/architecture/PERF.md`, then review rounds.
+
+## Review round (2026-12-09, the 13 commits after PR 6's rounds: 191ddef..)
+
+No severe finding: the rounds end. 2 important, 7 nits, all fixed:
+
+- Important: the benches needed the untracked `demo/`: their claude and rules now live in
+  `bench/fixtures/`. Ctrl/cmd + mouse wheel zoomed twice as hard: the faster rate is for a
+  pinch's small deltas only, a notch keeps the gentle one.
+- Nits: a compaction clears the biggest read; the benches exit 1 on a failed check (and the
+  gate bench checks the 200 rules were compiled); the soak checks idle CPU (Map shown, a
+  minute, agents stopped); the Activity log's mix has every outcome and agent; the folded
+  rail's fullscreen read can't overwrite a newer push; docstrings back on their symbols; a
+  tab's × shows on the active tab and to the keyboard (faded, never hidden).

@@ -84,9 +84,12 @@ export function zoomAt(
   return { x: cam.x + ox / z - ox / nz, y: cam.y + oy / z - oy / nz }
 }
 
-/** A wheel's zoom step (a pinch, or ctrl/cmd with the wheel): the new zoom, or null for none. */
-/** How fast a pinch (or ctrl-wheel) zooms, per pixel of delta. */
+/** How fast a trackpad pinch zooms, per pixel of delta (its deltas are small: a native feel). */
 export const PINCH_RATE = 0.006
+/** A mouse wheel's notch with ctrl/cmd (~100 px): the gentler rate, or one notch halves the view. */
+const WHEEL_RATE = 0.0025
+
+/** A wheel's zoom step (a pinch, or ctrl/cmd with the wheel): the new zoom, or null for none. */
 
 export function wheelZoom(
   e: { deltaY: number; deltaMode: number; ctrlKey: boolean; metaKey: boolean },
@@ -95,8 +98,8 @@ export function wheelZoom(
   if (!e.ctrlKey && !e.metaKey) return null
   const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY
   // (unrounded: a slow pinch's tiny steps add up, none lost to rounding)
-  // (a trackpad pinch sends small deltas: 0.006 per pixel feels like a native pinch)
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z * Math.exp(-px * PINCH_RATE)))
+  const rate = Math.abs(px) < 50 ? PINCH_RATE : WHEEL_RATE // (a pinch's deltas, or a notch's)
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z * Math.exp(-px * rate)))
 }
 
 /** A key's zoom step (+, -, 0 for 100%): the new zoom, or null for none. */

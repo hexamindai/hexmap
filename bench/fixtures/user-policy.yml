@@ -1,0 +1,76 @@
+# Your own rules: they apply in every project, for every agent hexmap checks.
+version: 1
+extends: balanced
+
+rules:
+  # ── Secrets ───────────────────────────────────────────────
+  - name: Never read cloud credentials
+    decision: block
+    tools: [Read, Grep, Bash]
+    when:
+      any:
+        - path: { glob: ["~/.aws/**", "~/.config/gcloud/**", "~/.kube/config", "**/*.tfstate"] }
+        - command: { regex: '(aws|gcloud)\s+.*(get-secret|print-access-token|secretsmanager)' }
+    reason: Credentials stay out of the agent's context.
+
+  # ── Commands ──────────────────────────────────────────────
+  - name: Block commands run as administrator
+    decision: block
+    tools: [Bash]
+    when:
+      command: { regex: '(^|[^\w./-])sudo(?=\s|$)' }
+
+  - name: Ask before dropping or truncating a database
+    decision: ask
+    tools: [Bash]
+    when:
+      command:
+        {
+          regex: '\b(drop|DROP)\s+(table|TABLE|database|DATABASE)\b|\b(truncate|TRUNCATE)\s+(table|TABLE)\b',
+        }
+    reason: Data loss can't be undone.
+
+  - name: Ask before talking to production
+    decision: ask
+    tools: [Bash]
+    when:
+      command: { contains: [--prod, --production, "kubectl --context prod"] }
+
+  # ── Git ───────────────────────────────────────────────────
+  - name: Ask before rewriting history
+    decision: ask
+    tools: [Bash]
+    when:
+      command: { regex: 'git\s+(rebase|reset\s+--hard|filter-repo)\b' }
+
+  # ── Network and tools ─────────────────────────────────────
+  - name: Ask before fetching from new websites
+    decision: ask
+    tools: [WebFetch]
+    when:
+      not:
+        url:
+          {
+            glob:
+              ["https://docs.*/**", "https://github.com/**", "https://developer.mozilla.org/**"],
+          }
+
+  - name: Allow read-only GitHub tools
+    decision: allow
+    tools: ["mcp__github__*"]
+    when:
+      tool: { regex: "__(get|list|search)_" }
+
+  - name: Block deleting anything through MCP
+    decision: block
+    tools: ["mcp__*"]
+    when:
+      tool: { regex: "__(delete|drop|remove)_" }
+
+  # ── Codex only ────────────────────────────────────────────
+  - name: Codex asks before installing packages
+    decision: ask
+    agents: [codex]
+    tools: [Bash]
+    when:
+      command: { regex: '\b(npm|pnpm|pip)\s+(i|install|add)\b' }

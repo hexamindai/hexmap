@@ -115,6 +115,11 @@ describe("zoom", () => {
     // a slow pinch's tiny step still moves it (no rounding back)
     expect(wheelZoom({ ...w, deltaY: -0.1 }, 1)!).toBeGreaterThan(1)
     expect(wheelZoom({ ...w, deltaY: 100000 }, 1)).toBe(ZOOM_MIN)
+    // a pinch's small deltas zoom faster than a mouse notch's, per pixel; a notch stays gentle
+    const pinch = Math.log(wheelZoom({ ...w, deltaY: -10 }, 1)!) / 10
+    const notch = Math.log(wheelZoom(w, 1)!) / 100
+    expect(pinch).toBeGreaterThan(notch * 2)
+    expect(wheelZoom(w, 1)!).toBeLessThan(1.3)
     const k = (key: string) => keyZoom({ key, metaKey: false, ctrlKey: false, altKey: false }, 1)
     expect([k("+"), k("-"), k("0"), k("a")]).toEqual([1.2, clampZoom(1 / 1.2), 1, null])
     expect(keyZoom({ key: "+", metaKey: true, ctrlKey: false, altKey: false }, 1)).toBeNull()

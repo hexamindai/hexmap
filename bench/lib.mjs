@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url"
 
 export const BENCH = path.dirname(fileURLToPath(import.meta.url))
 export const ROOT = path.join(BENCH, "..")
-const DEMO = path.join(ROOT, "demo")
+// (the benches' own copies of the demo's claude and rules: demo/ isn't in git)
+export const FIXTURES = path.join(BENCH, "fixtures")
 
 /** `--name value` flags, with defaults. */
 export function args(defaults) {
@@ -60,12 +61,12 @@ export async function launchApp(dir, { perf = "probe" } = {}) {
     console.log("building (npx electron-vite build)…")
     execFileSync("npx", ["electron-vite", "build"], { cwd: ROOT, stdio: "inherit" })
   }
-  process.env.PATH = `${DEMO}/bin:${process.env.PATH}`
+  process.env.PATH = `${FIXTURES}/bin:${process.env.PATH}`
   if (perf) process.env.HEXMAP_PERF = perf
   const { launch } = await import(path.join(ROOT, ".claude/skills/run-hexmap/driver.mjs"))
   const s = await launch({ profile: "bench", scratch: dir })
   const cfg = path.join(dir, "home", ".config", "hexmap-bench")
-  fs.copyFileSync(path.join(DEMO, "user-policy.yml"), path.join(cfg, "policy.yml"))
+  fs.copyFileSync(path.join(FIXTURES, "user-policy.yml"), path.join(cfg, "policy.yml"))
   return { s, cfg }
 }
 
@@ -201,6 +202,12 @@ export function slopePerHour(points) {
     den += (x - mx) ** 2
   }
   return den ? Math.round((num / den) * 60 * 10) / 10 : null // per minute → per hour
+}
+
+/** Prints the checks; a failing one (or none ran) makes the exit code 1. */
+export function report(checks) {
+  for (const [name, ok] of checks) console.log(`${ok ? "PASS" : "FAIL"}  ${name}`)
+  if (!checks.length || checks.some(([, ok]) => !ok)) process.exitCode = 1
 }
 
 /** Kill the app (its quit guard would ask while terminals are open: never a graceful close). */

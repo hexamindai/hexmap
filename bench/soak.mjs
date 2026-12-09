@@ -189,13 +189,25 @@ try {
   await take()
   await typingProbe()
   await Promise.race([Promise.all(agents), s.sleep(5000)])
+  // idle: the agents stopped, the Map shown, nothing moving for a minute (CPU over that minute)
+  await s.page
+    .locator(".side-link", { hasText: "Map" })
+    .first()
+    .click()
+    .catch(() => {})
+  await s.sleep(30_000) // (the last events and chat turns settle)
+  await L.sample(s, cdp, t0) // (starts the CPU window)
+  await s.sleep(60_000)
+  const idleSample = await L.sample(s, cdp, t0)
+  const idleCpu =
+    Math.round(((idleSample.cpu.main ?? 0) + (idleSample.cpu.renderer ?? 0)) * 10) / 10
+  log(`idle, Map shown: cpu main + renderer ${idleCpu}% · ${JSON.stringify(idleSample.cpu)}`)
 
   // ── the verdict ──
   const series = (f) => samples.map((x) => [x.min, f(x)])
   const total = (x) => Object.values(x.rss).reduce((a, b) => a + b, 0)
   const base = typing[0]?.p95 ?? null
   const worstTyping = Math.max(...typing.slice(1).map((t) => t.p95), 0)
-  const idle = samples.slice(-3)
   const verdict = {
     rendererHeapPerHour: L.slopePerHour(series((x) => x.rendererHeap)),
     mainHeapPerHour: L.slopePerHour(series((x) => x.mainHeap)),
@@ -206,6 +218,7 @@ try {
     typingP95Base: base,
     typingP95Worst: worstTyping,
     lastRss: samples.at(-1)?.rss,
+    idleCpu,
     cpuMean: Object.fromEntries(
       ["main", "renderer", "gpu"].map((k) => [
         k,
@@ -225,19 +238,21 @@ try {
     ],
     ["main loop p99 < 20 ms", verdict.loopP99Worst < 20],
     ["main loop max < 100 ms", verdict.loopMaxWorst < 100],
+    ["idle CPU (main + renderer, Map shown) < 2 %", idleCpu < 2],
     ["typing p95 < 2× baseline", base !== null && worstTyping < Math.max(2 * base, base + 5)],
   ]
   fs.writeFileSync(
     path.join(dir, "report.json"),
-    JSON.stringify({ options: o, verdict, checks, samples, typing, idle }, null, 1),
+    JSON.stringify({ options: o, verdict, checks, samples, typing, idleSample }, null, 1),
   )
   console.log(`\nVERDICT ${JSON.stringify(verdict, null, 1)}`)
-  for (const [name, ok] of checks) console.log(`${ok ? "PASS" : "FAIL"}  ${name}`)
+  L.report(checks)
   console.log(`report: ${path.join(dir, "report.json")}`)
 } catch (e) {
   console.log("SOAK FAILED", String(e))
+  process.exitCode = 1
   console.log(await s.shot("soak-failure"))
 } finally {
   await L.stop(s)
-  process.exit(0)
+  process.exit()
 }
