@@ -471,7 +471,8 @@ body {
 
 /* macOS window buttons (inset at x 16, ~52px wide): the bar starts after them. */
 .topbar.mac-buttons {
-  padding-left: 96px; /* (newer macOS draws its buttons larger: they end at ~78px) */
+  /* (the rail is 56px; macOS's buttons, drawn larger on newer macOS, end at ~78px) */
+  padding-left: 40px;
 }
 
 /* Frameless window controls (Windows / Linux) */
@@ -6255,4 +6256,72 @@ button.fleet-row:not(:disabled):hover {
   font-weight: 600;
   color: var(--map-needs);
   background: var(--map-needs-tint);
+}
+
+/* the sidebar folded: a rail of the pages (the design's) */
+.side-rail {
+  width: 56px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0 12px;
+  box-sizing: border-box;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+.side-rail-drag {
+  align-self: stretch;
+  height: 34px;
+  flex: none;
+  -webkit-app-region: drag;
+}
+.side-rail-logo,
+.side-rail-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+}
+.side-rail-logo {
+  margin-bottom: 6px;
+}
+.side-rail-logo img {
+  border-radius: 6px;
+}
+.side-rail-btn:hover {
+  background: var(--elev);
+  color: var(--text);
+}
+.side-rail-btn.on {
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  color: var(--text);
+}
+.side-rail-badge {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  color: var(--map-needs);
+  background: var(--map-needs-tint);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.side-rail-spacer {
+  flex: 1;
 }

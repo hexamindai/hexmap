@@ -5,7 +5,7 @@ import { chatSessions } from "./lib/folder-entries"
 import { ipc } from "./lib/ipc"
 import { installUnsavedGuard } from "./lib/unsaved-guard"
 import { TopBar } from "./components/top-bar"
-import { Sidebar } from "./components/sidebar"
+import { SideRail, Sidebar } from "./components/sidebar"
 import { CommandPalette } from "./components/command-palette"
 import { HostPicker } from "./components/host-picker"
 import { SearchBar } from "./components/search-bar"
@@ -822,7 +822,7 @@ function App() {
   return (
     <div className="app">
       <PolicySync />
-      {!sidebarCollapsed && <Sidebar />}
+      {sidebarCollapsed ? <SideRail /> : <Sidebar />}
       <div className="main-col">
         <TopBar />
         <div className="body">

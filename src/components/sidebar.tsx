@@ -49,6 +49,63 @@ const RING = hexPath(8, 9, 14, 16, 2.5)
 
 const ORDER = Object.keys(AGENT_KINDS) as (keyof typeof AGENT_KINDS)[]
 
+const PAGES = [
+  { view: "fleet", label: "Map", Icon: MapIcon },
+  { view: "approvals", label: "Approvals", Icon: ShieldCheck },
+  { view: "policies", label: "Policies", Icon: ListChecks },
+  { view: "activity", label: "Activity", Icon: Pulse },
+] as const
+
+/** The sidebar folded: a rail of the pages (the design's), the logo and a button unfold it. */
+export function SideRail() {
+  const activeView = useStore((s) => s.activeView)
+  const [fullScreen, setFullScreen] = useState(false)
+  useEffect(() => {
+    void ipc.isFullScreen().then(setFullScreen)
+    return ipc.onFullScreenChange(setFullScreen)
+  }, [])
+  const approvals = useApprovals().length
+  const unfold = () => useStore.getState().setSidebarCollapsed(false)
+  return (
+    <aside className="side-rail" aria-label="Pages">
+      {/* (macOS draws its window buttons over the rail's top: a drag area under them) */}
+      {isMac && !fullScreen && <div className="side-rail-drag" />}
+      <button
+        className="side-rail-logo"
+        aria-label="Show sidebar"
+        title="Show sidebar"
+        onClick={unfold}
+      >
+        <img src={brandIcon} alt="" width={22} height={22} />
+      </button>
+      {PAGES.map(({ view, label, Icon }) => (
+        <button
+          key={view}
+          className={`side-rail-btn${activeView === view ? " on" : ""}`}
+          aria-label={view === "approvals" && approvals ? `${label}, ${approvals} waiting` : label}
+          aria-current={activeView === view ? "page" : undefined}
+          title={label}
+          onClick={() => useStore.getState().openView(view)}
+        >
+          <Icon size={18} />
+          {view === "approvals" && approvals > 0 && (
+            <span className="side-rail-badge">{approvals > 9 ? "9+" : approvals}</span>
+          )}
+        </button>
+      ))}
+      <span className="side-rail-spacer" />
+      <button
+        className="side-rail-btn"
+        aria-label="Show sidebar"
+        title="Show sidebar"
+        onClick={unfold}
+      >
+        <SidebarSimple size={17} />
+      </button>
+    </aside>
+  )
+}
+
 export function Sidebar() {
   const sessions = useStore((s) => s.sessions)
   const home = useStore((s) => s.home)
