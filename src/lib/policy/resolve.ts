@@ -102,7 +102,11 @@ export function decide(
   const at = a.cwd ? placeOf(c, a.cwd, real) : null
   // (a folder in no known project: the session's own folder is its project, so `inside:
   // project` means it and an edit there isn't "outside")
-  const place: Place = { root: at?.root ?? (a.cwd ? realOf(a.cwd, real) : undefined), real }
+  const place: Place = {
+    root: at?.root ?? (a.cwd ? realOf(a.cwd, real) : undefined),
+    project: at?.project,
+    real,
+  }
   const rules = rulesFor(c.user, at ? (c.projects[at.project] ?? null) : null)
   return { ...evaluate(rules, a, place), project: at?.project ?? null }
 }

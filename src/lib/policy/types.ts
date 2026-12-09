@@ -31,6 +31,8 @@ export interface Rule {
   decision: Decision
   tools?: string[] // tool names, `*` wildcards; none = every tool
   agents?: string[] // agent kinds; none = every agent
+  projects?: string[] // project folders it's for; none = every project
+  override?: true // an allow that wins over asks (never over blocks): "Always" writes these
   when?: Cond
   reason?: string
   enabled?: false // switched off (its switch on the Rules page)
@@ -103,3 +105,17 @@ export interface PolicyState {
 
 /** Which file a save writes. */
 export type PolicyWhich = { kind: "user" } | { kind: "project"; root: string }
+
+/** One decision, as logged. */
+export interface DecisionRecord {
+  at: number
+  project: string | null
+  rule: string // the rule that decided ("" when you answered an ask no rule raised)
+  decision: string // what the rule said: allow, ask, block
+  tool: string
+  session?: string
+  agent?: string
+  summary?: string // what the call runs or touches (a command, a path; never contents)
+  by?: "rule" | "you" // who decided (an answer from hexmap is yours)
+  answer?: "allowed" | "denied" // your answer to an ask
+}

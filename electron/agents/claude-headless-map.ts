@@ -64,7 +64,7 @@ export class ClaudeStream {
   }
 
   /** A hexmap rule decided a tool call (the policy gate). */
-  policy(toolUseId: string, toolName: string, v: GateVerdict): AgentEvent {
+  policy(toolUseId: string, toolName: string, v: GateVerdict, summary?: string): AgentEvent {
     return this.ev("PolicyDecision", {
       toolName,
       toolUseId,
@@ -73,6 +73,7 @@ export class ClaudeStream {
         rule: v.rule,
         source: v.source,
         project: v.project ?? undefined,
+        ...(summary ? { summary } : {}),
       },
     })
   }

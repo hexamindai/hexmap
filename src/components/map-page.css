@@ -719,3 +719,43 @@
 .ap-legend i.reserved {
   background: repeating-linear-gradient(45deg, var(--map-line) 0 2px, transparent 2px 4px);
 }
+
+/* a Needs you card's answers (an approval hexmap can answer) */
+.map-need-cmd {
+  display: block;
+  font-family: var(--mono-font);
+  font-variant-ligatures: none;
+  font-size: 12px;
+  background: var(--map-switch);
+  border-radius: 8px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.map-need-actions {
+  display: flex;
+  gap: 8px;
+}
+.map-need-actions button {
+  flex: 1;
+  height: 34px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.map-need-allow {
+  border: 0;
+  background: var(--brand);
+  color: var(--map-on-brand);
+}
+.map-need-deny {
+  border: 1px solid var(--map-line);
+  background: var(--map-surface);
+  color: var(--text);
+}
+.map-need-note {
+  font-size: 12px;
+  color: var(--red);
+}

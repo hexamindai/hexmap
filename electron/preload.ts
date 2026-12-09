@@ -1,6 +1,6 @@
 import type { MachineView } from "../src/lib/remote-machines"
 import { contextBridge, ipcRenderer } from "electron"
-import type { Permission, RemotePanes } from "../src/lib/remote-protocol"
+import type { Dialog, Permission, RemotePanes } from "../src/lib/remote-protocol"
 import type { ApprovalRequest, RemoteView } from "../src/lib/remote-view"
 import type { AgentEvent, AgentKind } from "../src/lib/agent-graph"
 import type { InstalledAgent } from "../src/lib/agent-kinds"
@@ -26,7 +26,8 @@ import type { PrLocalRequest } from "../src/lib/pr-local"
 import type { PrMergeRequest } from "../src/lib/pr-merge"
 import type { PrBranchRequest } from "../src/lib/pr-branch"
 import type { ChatAnswer, ChatOpenOpts, ChatState, ChatUpdate } from "../src/lib/chat-session"
-import type { PolicyState, PolicyWhich } from "../src/lib/policy/types"
+import type { DecisionRecord, PolicyState, PolicyWhich } from "../src/lib/policy/types"
+import type { TerminalWait } from "../src/lib/approvals"
 
 const api = {
   ptySpawn: (opts: {
@@ -325,6 +326,20 @@ const api = {
     ipcRenderer.invoke("policy:trust", root, hash) as Promise<boolean>,
   policyCounts: () =>
     ipcRenderer.invoke("policy:counts") as Promise<Record<string, Record<string, number>>>,
+  policyActivity: (days?: number) =>
+    ipcRenderer.invoke("policy:activity", days) as Promise<DecisionRecord[]>,
+  approvalsTerminal: () => ipcRenderer.invoke("approvals:terminal") as Promise<TerminalWait[]>,
+  approvalsDialog: (pane: string) =>
+    ipcRenderer.invoke("approvals:dialog", pane) as Promise<Dialog | null>,
+  approvalsAnswer: (pane: string, waitId: string, answer: "once" | "session" | "deny") =>
+    ipcRenderer.invoke("approvals:answer", pane, waitId, answer) as Promise<
+      { ok: true } | { ok: false; reason: string }
+    >,
+  onApprovalsTerminal: (cb: (list: TerminalWait[]) => void) => {
+    const h = (_e: unknown, l: TerminalWait[]) => cb(l)
+    ipcRenderer.on("approvals:terminal", h)
+    return () => ipcRenderer.removeListener("approvals:terminal", h)
+  },
   onPolicyState: (cb: (s: PolicyState) => void) => {
     const h = (_e: unknown, s: PolicyState) => cb(s)
     ipcRenderer.on("policy:state", h)

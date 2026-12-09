@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { activeTheme, focusedTerminal, useStore } from "../store"
 import { ipc } from "../lib/ipc"
+import { useApprovals } from "../lib/approvals-store"
 import { isMac } from "../lib/platform"
 import { allEntryIds } from "../lib/pane-tree"
 import { isChatEntry, isTerminalEntry } from "../lib/entries"
@@ -31,6 +32,8 @@ import {
   GithubLogo,
   MagnifyingGlass,
   ListChecks,
+  Pulse,
+  ShieldCheck,
   MapIcon,
   Moon,
   Plus,
@@ -51,6 +54,7 @@ export function Sidebar() {
   const home = useStore((s) => s.home)
   const activeView = useStore((s) => s.activeView)
   const rightView = useStore((s) => s.rightView)
+  const approvals = useApprovals().length
   const profile = useStore((s) => s.profile)
   const scheme = useStore((s) => activeTheme(s).scheme)
   // (the focused terminal, or headless chat: the row that reads "on")
@@ -207,11 +211,26 @@ export function Sidebar() {
           <span className="side-name">Map</span>
         </button>
         <button
+          className={`side-row side-link${activeView === "approvals" ? " on" : ""}`}
+          onClick={() => useStore.getState().openView("approvals")}
+        >
+          <ShieldCheck size={16} />
+          <span className="side-name">Approvals</span>
+          {approvals > 0 && <span className="side-badge">{approvals}</span>}
+        </button>
+        <button
           className={`side-row side-link${activeView === "policies" ? " on" : ""}`}
           onClick={() => useStore.getState().openView("policies")}
         >
           <ListChecks size={16} />
           <span className="side-name">Policies</span>
+        </button>
+        <button
+          className={`side-row side-link${activeView === "activity" ? " on" : ""}`}
+          onClick={() => useStore.getState().openView("activity")}
+        >
+          <Pulse size={16} />
+          <span className="side-name">Activity</span>
         </button>
       </nav>
 

@@ -1,0 +1,130 @@
+// Approvals in the renderer (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): the terminals' open
+// dialogs (main's, pushed), merged with the chats' asks into one list; and answering any of
+// them, whichever way its session takes an answer.
+import { useEffect, useMemo, useRef } from "react"
+import { create } from "zustand"
+import { useStore } from "../store"
+import { ipc } from "./ipc"
+import { answerChat, useChats } from "./chat-store"
+import { usePolicy } from "./policy-store"
+import {
+  allApprovals,
+  chatApprovals,
+  terminalApprovals,
+  type Approval,
+  type ApprovalAnswer,
+  type TerminalWait,
+} from "./approvals"
+import { withAlwaysRule } from "./policy/edit"
+import { actionWords } from "./policy/describe"
+import { agentInfo } from "./agent-kinds"
+import { notify } from "./notify"
+import type { AgentKind } from "./agent-graph"
+import type { ChatEntry } from "./folder-entries"
+
+export const useTerminalWaits = create<{ waits: TerminalWait[] }>(() => ({ waits: [] }))
+
+/** Every approval waiting, oldest first. */
+export function useApprovals(): Approval[] {
+  const chats = useChats((s) => s.chats)
+  const waits = useTerminalWaits((s) => s.waits)
+  const decisions = usePolicy((s) => s.decisions)
+  const objects = useStore((s) => s.objects)
+  return useMemo(() => {
+    const agentOf = (pane: string): AgentKind =>
+      (objects[pane] as ChatEntry | undefined)?.agent ?? "claude"
+    return allApprovals(
+      chatApprovals(chats, agentOf, decisions),
+      terminalApprovals(waits, decisions),
+    )
+  }, [chats, waits, decisions, objects])
+}
+
+/** What "Always" writes: a rule for this exact action in one project. */
+export interface AlwaysRule {
+  tool: string
+  field: "command" | "path" | null
+  value: string
+  project: string
+  projectName: string
+}
+
+/** The rule "Always" would write for an approval (null: it can't name the action). */
+export function alwaysRuleFor(
+  a: Approval,
+  summary: string | undefined,
+  project: string | null,
+): AlwaysRule | null {
+  if (!project || !a.tool) return null
+  const field = a.tool === "Bash" ? "command" : summary && summary.startsWith("/") ? "path" : null
+  if (field && !summary) return null
+  return {
+    tool: a.tool,
+    field,
+    value: field ? summary! : "",
+    project,
+    projectName: project.split(/[\\/]/).filter(Boolean).pop() ?? project,
+  }
+}
+
+const WHY: Record<string, string> = {
+  stale: "It was answered or moved on already.",
+  changed: "The dialog on its screen isn't that one any more: answer it in the terminal.",
+  unsupported: "hexmap can't answer this agent's dialog yet: answer it in the terminal.",
+  error: "Couldn't type the answer into its terminal.",
+}
+
+/** Answer an approval; null when done, else why not. "rule" writes the rule, then allows once. */
+export async function answerApproval(
+  a: Approval,
+  answer: ApprovalAnswer,
+  rule?: AlwaysRule | null,
+): Promise<string | null> {
+  if (answer === "rule") {
+    if (!rule) return "hexmap can't name this action for a rule: allow it once instead."
+    const user = usePolicy.getState().state?.user
+    let text: string
+    try {
+      text = withAlwaysRule(user?.exists ? user.text : "", rule).text
+    } catch (e) {
+      return (e as Error).message
+    }
+    const err = await ipc.policySave({ kind: "user" }, text, user?.exists ? user.hash : null)
+    if (err) return err
+  }
+  if (a.via === "chat") {
+    answerChat(
+      a.paneId,
+      a.waitId,
+      answer === "deny"
+        ? { kind: "deny" }
+        : { kind: "allow", ...(answer === "session" ? { always: true } : {}) },
+    )
+    return null
+  }
+  const r = await ipc.approvalsAnswer(a.paneId, a.waitId, answer === "rule" ? "once" : answer)
+  return r.ok ? null : (WHY[r.reason] ?? WHY.error!)
+}
+
+/** A system notification for each new approval while you're away from hexmap (the window not
+ *  focused), as a terminal's bell does. */
+export function useApprovalNotifications(list: Approval[]): void {
+  const seen = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const ids = new Set(list.map((a) => a.id))
+    // (the first list is what was already waiting: never announced again)
+    if (seen.current && !useStore.getState().windowFocused)
+      for (const a of list)
+        if (!seen.current.has(a.id)) {
+          const who = agentInfo(a.agent).label
+          void notify(
+            a.kind === "question"
+              ? `${who} asks you a question`
+              : `${who} wants to ${actionWords(a.tool)}`,
+            [a.summary, a.rule ? `asked by ${a.rule}` : ""].filter(Boolean).join(" · ") ||
+              "Waiting for you in hexmap",
+          )
+        }
+    seen.current = ids
+  }, [list])
+}

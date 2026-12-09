@@ -25,3 +25,19 @@ export function answerKeys(
   if (n < 1 || n > 9 || kind !== "permission") return null
   return agent === "claude" ? String(n) : null
 }
+
+/** The option that gives an approval's answer in a permission dialog on screen (once, for the
+ *  session, or deny), or null where we don't know this agent's dialog (answered in its window). */
+export function optionFor(
+  agent: AgentKind | undefined,
+  dialog: Dialog,
+  answer: "once" | "session" | "deny",
+): number | null {
+  if (agent !== "claude" || dialog.kind !== "permission") return null
+  // Claude Code's own labels: "Yes", "Yes, and don't ask again …", "No, and tell Claude …"
+  const o = dialog.options
+  const pick = (re: RegExp) => o.find((x) => re.test(x.label))?.n ?? null
+  if (answer === "session") return pick(/don.?t ask again|allow all|always/i)
+  if (answer === "deny") return pick(/^no\b/i)
+  return pick(/^yes\b(?!.*(don.?t ask|always))/i)
+}
