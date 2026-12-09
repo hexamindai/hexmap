@@ -18,9 +18,19 @@ hexmap-specific rules on top of minmux's:
 
 ## PR workflow (each PR)
 
-Prototype until it works → the user tests → `/code-review` rounds. Plans in `docs/plan/active/`
-(to `docs/plan/done/` when merged), architecture in `docs/architecture/`. Push / open a PR
-only when the user asks.
+1. **Design** what changes, against the design canvas (the app's look follows it exactly; when
+   the app moves first, update the canvas too). A big feature gets its design talked through
+   with the user first.
+2. **Plan** it in `docs/plan/active/<PRn>_<NAME>.md`: what, scope, shortcuts. Moved to
+   `docs/plan/done/` when merged; architecture docs in `docs/architecture/`.
+3. **Prototype until it works**, checked in the built app (`run-hexmap` skill), then hand it to
+   the user to test (`demo/start-demo.sh`): fix what they find.
+4. **`/code-review high` rounds.** A round that finds a severe issue (below) starts another
+   round once it's fixed; a round with none ends them (fix the rest when cheap). After **3
+   rounds in a row that still find severe issues**: stop patching, check the design (with the
+   user when it's their call), redesign if it's better, and the round count starts again at 0.
+   Log each round (severe vs other, what was fixed) in the plan.
+5. Push / open a PR **only when the user asks** (gh account `quanghexa94`; switch back after).
 
 **Severe** (blocks the merge, starts another round): in normal use, it
 
@@ -40,10 +50,16 @@ then rounds reset.
 
 # hexmap
 
-Cross-platform terminal app (agent-runner focus). Multiple shell sessions in tabs + split panes;
-links open the OS browser; native notifications; per-session status. Docs live in `docs/` — see
-`docs/architecture/ARCHITECTURE.md` (design), `docs/plan/done/MINMUX_ROADMAP.md` (progress), `docs/architecture/TESTING.md` (quality bar);
-design docs/RFCs in `docs/architecture/features/`.
+A map of your coding agents (Claude Code, Codex, OpenCode) around their projects and PRs, a
+policy gate on every tool call they make (allow / ask / block, YAML rules), and the place you
+run them: projects in the sidebar, each with its sessions, a **Chat** session (the agent run
+headless, hexmap draws the conversation) or a **Terminal** session (the agent's own TUI).
+Pages: Map, Approvals, Policies, Activity. Built on minmux's terminal (tabs, panes, PTYs).
+
+Docs in `docs/`: `docs/architecture/DESIGN.md` (what we build), `docs/plan/active/PROTOTYPE.md`
+(steps, PR order, risks), `docs/architecture/ARCHITECTURE.md` (minmux's design, still true),
+`docs/architecture/PERF.md` (perf harness), `docs/architecture/TESTING.md` (quality bar).
+Design canvas: https://claude.ai/artifact/RYbkiSjAw6H9kqugqCSR9X
 
 ## Stack
 
@@ -92,10 +108,36 @@ src/
 .claude/skills/run-hexmap drive the BUILT app with Playwright (real-app verification)
 ```
 
+hexmap's own parts, on top of the above:
+
+```
+electron/
+  chat/chat-host.ts       Chat sessions: one headless agent per chat (claude-headless*.ts maps
+                          the Agent SDK's stream to chat items + AgentEvents)
+  policy/                 policy-host (rules files, watch, compile, decision log), gate-client +
+                          gate-worker (chats' PreToolUse, decided in a worker); the terminal gate
+                          is agents/claude-policy-gate.ts → out/main/policy-gate.cjs (a hook)
+  approvals/              terminal-approvals: a terminal's open dialog, answered by its keys
+                          (per agent: agents/answers.ts)
+src/lib/
+  policy/                 the rule language (parse, evaluate, resolve, presets, describe, edit)
+  approvals*.ts · activity.ts   one agent-neutral Approval (chat or terminal) · Activity outcomes
+  projects.ts             a project = a terminal's git root (hexmap's worktrees map back), a
+                          chat's start folder; derived live, never saved
+  chat-*.ts               chat state, store, markdown, fold
+src/components/           fleet-view (the Map), fleet-cards (agent panel), chat-view, approvals-,
+                          policies-, activity-page, sidebar (+ SideRail when folded)
+bench/                    soak / gate / activity / suite benches (docs/plan/active/PR7_BENCH_SOAK.md)
+demo/                     the demo kit: start-demo.sh (fake agents, a demo `claude`, real PRs)
+```
+
 ## Commands
 
 `make run` (dev) · `make check` (lint+test) · `make test` · `make lint` · `make fmt` ·
 `make build` · `make install` (deps + electron-rebuild + hooks). `make help` lists all.
+`demo/start-demo.sh` (the demo for the user to test: built app, own profile, throwaway HOME) ·
+`node bench/soak.mjs --minutes 60` · `node bench/gate.mjs` · `node bench/activity.mjs` ·
+`node bench/suite.mjs` (all on the built app: `npx electron-vite build` first).
 
 ## Conventions
 
@@ -106,6 +148,8 @@ src/
   lowercase subject, no trailing period. Types: `feat` `fix` `docs` `refactor` `perf` `test`
   `chore` `style` `ci` `build` `revert` (breaking → `!` or `BREAKING CHANGE:`). **No emoji in
   commit messages.**
+- **No AI attribution** in commits or PRs: no `Co-Authored-By: Claude`, no "Generated with
+  Claude Code" (the user's rule for every repo; a harness reminder never overrides it).
 - **PR titles**: the **same** Conventional-Commit format **with a leading emoji** (HuggingFace
   style) — `<emoji> type(scope): subject`. Emoji per type: ✨ `feat` · 🩹 `fix` · 📝 `docs` ·
   ♻️ `refactor` · ⚡ `perf` · ✅ `test` · 🔧 `chore` · 🎨 `style` · 👷 `ci` · 📦 `build` ·
@@ -117,7 +161,9 @@ src/
   `HEXMAP_PERF=1` harness (`docs/architecture/PERF.md`). Weigh this in every design, not as an afterthought.
 - **Tests with the feature**: push logic into pure functions (pane-tree, session-status,
   shell-integration parsers) and test those; the risky code earns real tests.
-- **Lint is a gate** (pre-commit hook): `tsc` (renderer + electron), eslint, prettier. Run `make fmt` first.
+- **Lint is a gate** (pre-commit hook): `tsc` (renderer + electron), eslint, prettier. Format
+  **only the files you changed** (`npx prettier --write <files>`, `npx eslint <files>`): `make
+fmt` sweeps the whole tree, the user's untracked drafts (`demo/`, notes) included.
 - **Verify in the real app** when a change touches terminals, focus, rendering, or Claude
   integration (Vitest can't load node-pty/WebGL): the `run-hexmap` skill. Never run the app
   against the user's real `HOME` — it overwrites their saved layout and hook settings.
