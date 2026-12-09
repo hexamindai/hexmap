@@ -181,6 +181,10 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
       const context = {
         total: u.totalTokens,
         max: u.maxTokens,
+        ...(u.isAutoCompactEnabled && u.autoCompactThreshold
+          ? { compactAt: u.autoCompactThreshold }
+          : {}),
+        ...(stream.biggest ? { biggest: stream.biggest } : {}),
         parts: u.categories
           .filter((c) => c.tokens > 0)
           .map((c) => ({

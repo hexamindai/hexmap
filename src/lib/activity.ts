@@ -16,3 +16,19 @@ export function outcomeOf(r: DecisionRecord): Outcome {
   if (r.by === "you") return r.answer === "denied" ? "you-denied" : "you-allowed"
   return r.decision === "block" ? "blocked" : r.decision === "ask" ? "asked" : "allowed"
 }
+
+/** The page's views (the canvas): everything, what asked you (and how you answered), blocked. */
+export type ActivityView = "all" | "asked" | "blocked"
+export const VIEWS: { v: ActivityView; label: string }[] = [
+  { v: "all", label: "Everything" },
+  { v: "asked", label: "Asked you" },
+  { v: "blocked", label: "Blocked" },
+]
+
+/** A record is in the view. */
+export function inView(r: DecisionRecord, v: ActivityView): boolean {
+  const o = outcomeOf(r)
+  if (v === "blocked") return o === "blocked"
+  if (v === "asked") return o === "asked" || o === "you-allowed" || o === "you-denied"
+  return true
+}

@@ -162,7 +162,7 @@ describe("ApprovalsPage", () => {
 })
 
 describe("ActivityPage", () => {
-  it("what was decided and by whom; filters by outcome", async () => {
+  it("what was decided and by whom; filters: everything, asked you, blocked", async () => {
     const now = Date.now()
     vi.mocked(ipc.policyActivity).mockResolvedValue([
       {
@@ -190,9 +190,12 @@ describe("ActivityPage", () => {
     render(<ActivityPage />)
     expect(await screen.findByText("git push --force")).toBeInTheDocument()
     expect(screen.getByText("you, asked by Ask before deploying")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: /^Blocked/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Asked you" }))
     expect(screen.queryByText("git push --force")).toBeNull()
     expect(screen.getByText("pnpm deploy")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Blocked" }))
+    expect(screen.getByText("git push --force")).toBeInTheDocument()
+    expect(screen.queryByText("pnpm deploy")).toBeNull()
   })
 })
 

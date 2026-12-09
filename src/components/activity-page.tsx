@@ -10,7 +10,7 @@ import type { AgentKind } from "../lib/agent-graph"
 import type { DecisionRecord } from "../lib/policy/types"
 import { actionWords } from "../lib/policy/describe"
 import { agentIcon } from "./agent-icon"
-import { OUTCOMES, outcomeOf, type Outcome } from "../lib/activity"
+import { OUTCOMES, VIEWS, inView, outcomeOf, type ActivityView } from "../lib/activity"
 import "./policies-page.css"
 
 const base = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p
@@ -40,7 +40,7 @@ export function ActivityPage() {
   const [rows, setRows] = useState<DecisionRecord[] | null>(null)
   const [project, setProject] = useState("")
   const [agent, setAgent] = useState("")
-  const [shown, setShown] = useState<Set<Outcome>>(() => new Set(OUTCOMES.map((x) => x.o)))
+  const [view, setView] = useState<ActivityView>("all")
 
   useEffect(() => {
     let live = true
@@ -65,11 +65,9 @@ export function ActivityPage() {
     () =>
       (rows ?? []).filter(
         (r) =>
-          (!project || r.project === project) &&
-          (!agent || r.agent === agent) &&
-          shown.has(outcomeOf(r)),
+          (!project || r.project === project) && (!agent || r.agent === agent) && inView(r, view),
       ),
-    [rows, project, agent, shown],
+    [rows, project, agent, view],
   )
   const days = useMemo(() => {
     const out: { day: string; rows: DecisionRecord[] }[] = []
@@ -80,19 +78,6 @@ export function ActivityPage() {
     }
     return out
   }, [kept])
-  const counts = useMemo(() => {
-    const c: Record<Outcome, number> = {
-      blocked: 0,
-      asked: 0,
-      allowed: 0,
-      "you-allowed": 0,
-      "you-denied": 0,
-    }
-    for (const r of rows ?? [])
-      if ((!project || r.project === project) && (!agent || r.agent === agent)) c[outcomeOf(r)]++
-    return c
-  }, [rows, project, agent])
-
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(kept, null, 2)], { type: "application/json" })
     const url = URL.createObjectURL(blob)
@@ -132,22 +117,16 @@ export function ActivityPage() {
             </option>
           ))}
         </select>
-        <div className="act-chips" role="group" aria-label="Outcome">
-          {OUTCOMES.map(({ o, label }) => (
+        <span className="act-sep" aria-hidden="true" />
+        <div className="act-chips" role="group" aria-label="Show">
+          {VIEWS.map(({ v, label }) => (
             <button
-              key={o}
-              className={`act-chip ${o}`}
-              aria-pressed={shown.has(o)}
-              onClick={() =>
-                setShown((s) => {
-                  const n = new Set(s)
-                  if (n.has(o)) n.delete(o)
-                  else n.add(o)
-                  return n
-                })
-              }
+              key={v}
+              className="act-chip"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
             >
-              {label} <span>{counts[o]}</span>
+              {label}
             </button>
           ))}
         </div>
