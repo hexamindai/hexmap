@@ -229,4 +229,28 @@ describe("approval notifications", () => {
     )
     expect(ipc.notify).toHaveBeenCalledWith("Claude wants to change a file", "/w/shop/a.ts")
   })
+
+  it("the newest 20 rows, then 10 more a click", async () => {
+    const now = Date.now()
+    vi.mocked(ipc.policyActivity).mockResolvedValue(
+      Array.from({ length: 35 }, (_, i) => ({
+        at: now - i * 1000,
+        project: "/w/shop",
+        rule: "Allow tests",
+        decision: "allow" as const,
+        tool: "Bash",
+        agent: "claude",
+        summary: `cmd-${i}`,
+        by: "rule" as const,
+      })),
+    )
+    render(<ActivityPage />)
+    expect(await screen.findByText("cmd-19")).toBeInTheDocument()
+    expect(screen.queryByText("cmd-20")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /Show 10 more \(15 left\)/ }))
+    expect(screen.getByText("cmd-29")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /Show 5 more/ }))
+    expect(screen.getByText("cmd-34")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Show/ })).toBeNull()
+  })
 })

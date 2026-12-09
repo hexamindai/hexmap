@@ -712,10 +712,12 @@ function App() {
     void ipc.editorInfo().then((e) => useStore.getState().setEditor(e))
   }, [])
 
-  // Load-test mode (HEXMAP_PERF=1): run the perf suite once, then report.
+  // Load-test mode (HEXMAP_PERF=1): run the perf suite once, then report. HEXMAP_PERF=probe only
+  // loads it (its probes on window, for bench/soak.mjs).
   useEffect(() => {
     void ipc.perfMode().then((on) => {
-      if (on) void import("./lib/perf").then((m) => m.runPerfSuite())
+      if (on === true) void import("./lib/perf").then((m) => m.runPerfSuite())
+      else if (on === "probe") void import("./lib/perf")
     })
   }, [])
 

@@ -36,15 +36,32 @@ function Mark({ kind }: { kind: AgentKind }) {
   )
 }
 
+const FIRST = 20 // (the newest twenty, then ten more a click)
+const MORE = 10
+
+/** The same log as before (a poll with nothing new). */
+const sameRows = (a: DecisionRecord[] | null, b: DecisionRecord[]) =>
+  !!a &&
+  a.length === b.length &&
+  a[0]?.at === b[0]?.at &&
+  a[a.length - 1]?.at === b[b.length - 1]?.at
+
 export function ActivityPage() {
   const [rows, setRows] = useState<DecisionRecord[] | null>(null)
   const [project, setProject] = useState("")
   const [agent, setAgent] = useState("")
   const [view, setView] = useState<ActivityView>("all")
+  // (rows drawn: a page at a time, never thousands of rows on the terminals' thread)
+  const [limit, setLimit] = useState(FIRST)
+  useEffect(() => setLimit(FIRST), [project, agent, view])
 
   useEffect(() => {
     let live = true
-    const load = () => void ipc.policyActivity(30).then((r) => live && setRows(r))
+    // (a poll that brings nothing new keeps the rows: no re-render every 10 s)
+    const load = () =>
+      void ipc
+        .policyActivity(30)
+        .then((r) => live && setRows((prev) => (sameRows(prev, r) ? prev : r)))
     load()
     const t = setInterval(load, 10_000)
     return () => {
@@ -71,13 +88,13 @@ export function ActivityPage() {
   )
   const days = useMemo(() => {
     const out: { day: string; rows: DecisionRecord[] }[] = []
-    for (const r of kept) {
+    for (const r of kept.slice(0, limit)) {
       const d = dayOf(r.at)
       if (out[out.length - 1]?.day !== d) out.push({ day: d, rows: [] })
       out[out.length - 1]!.rows.push(r)
     }
     return out
-  }, [kept])
+  }, [kept, limit])
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(kept, null, 2)], { type: "application/json" })
     const url = URL.createObjectURL(blob)
@@ -176,6 +193,11 @@ export function ActivityPage() {
             })}
           </section>
         ))
+      )}
+      {kept.length > limit && (
+        <button className="act-more" onClick={() => setLimit((n) => n + MORE)}>
+          Show {Math.min(MORE, kept.length - limit)} more ({kept.length - limit} left)
+        </button>
       )}
     </div>
   )
