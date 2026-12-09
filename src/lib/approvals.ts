@@ -135,3 +135,20 @@ export function terminalApprovals(
 /** Every approval, oldest first (the one waiting longest on top). */
 export const allApprovals = (...lists: Approval[][]): Approval[] =>
   lists.flat().sort((a, b) => a.since - b.since || a.id.localeCompare(b.id))
+
+const compact = (s: string) => s.replace(/\s+/g, "")
+
+/** A terminal's exact action is the one its dialog shows (the screen wraps and cuts it: the
+ *  start of its command, or its path's end), so "Always" never names another call's. */
+export function exactShown(exact: Exact, body: readonly string[]): boolean {
+  const screen = compact(body.join(""))
+  if (!screen) return false
+  if (exact.field === "command") {
+    const head = compact(exact.value.split("\n")[0]!.slice(0, 80))
+    return head.length > 0 && screen.includes(head)
+  }
+  return body.some((l) => {
+    const t = l.trim()
+    return t.length > 0 && (exact.value === t || exact.value.endsWith(`/${t}`))
+  })
+}

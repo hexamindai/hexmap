@@ -39,5 +39,6 @@ export function optionFor(
   const pick = (re: RegExp) => o.find((x) => re.test(x.label))?.n ?? null
   if (answer === "session") return pick(/don.?t ask again|allow all|always/i)
   if (answer === "deny") return pick(/^no\b/i)
-  return pick(/^yes\b(?!.*(don.?t ask|always))/i)
+  // (a bare "Yes" only: "Yes, and auto-accept edits" / "… bypass permissions" change the mode)
+  return pick(/^yes\.?$/i)
 }

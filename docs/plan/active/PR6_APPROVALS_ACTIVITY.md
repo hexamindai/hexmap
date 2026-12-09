@@ -94,3 +94,17 @@ outcome), each row with time, agent, action, outcome and decided by; export (JSO
     by tool; the Map's Allow / Deny for chats only (a terminal's shows its dialog on Approvals);
     the log's tool and rule for a terminal answer; Activity's reads cached per file, never
     spread; "today" is the local day; an agent this build doesn't know never blanks Activity.
+- **Round 2** (3 severe, 3 important, 4 nits; all fixed but one nit):
+  - Severe: Allow once on Claude's plan-mode dialog picked "Yes, and auto-accept edits" (a mode
+    change). Once is a bare "Yes" only; a dialog without one can't be answered from hexmap.
+  - Severe: with parallel calls, Always could name another call's command than the dialog
+    answered. A terminal's twin events match by call key, and Always is offered only when the
+    dialog on screen shows that command (its start) or path (its end).
+  - Severe: Always saved its rule before a terminal's answer was typed, so a failed answer left
+    a permanent allow. A terminal's rule is saved only once its answer landed.
+  - Fixed: Always for a command with a redirection or `$(…)` never matched (an exact `equals`
+    now covers that very command, never a near one); a desktop answer reaches the phone's
+    tracker; the Rules page's counts skip your answers; Activity reads only what today's log
+    gained; Answered today reads again after an answer; one notification per terminal prompt.
+  - Left: an older build rejects `projects` / `override` in the user's file (it drops those
+    rules and says so). A prototype, no older builds in use; noted for the release.

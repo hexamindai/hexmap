@@ -246,7 +246,9 @@ function runTests(
       const written = absPath(s, a)
       forms = every || real === written ? [real] : [written, real]
     } else if (field === "command") {
-      if (every && NOT_PLAIN.test(s)) return { ok: false }
+      // (an allow never covers redirections and subshells, unless it names this very command)
+      const exact = Object.keys(tests).length === 1 && list(tests.equals).some((i) => str(i) === s)
+      if (every && NOT_PLAIN.test(s) && !exact) return { ok: false }
       parts = commandParts(s)
       forms = every ? (parts.length ? parts : [s]) : [s, ...parts]
     } else forms = [s]

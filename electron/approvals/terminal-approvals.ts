@@ -26,6 +26,8 @@ export interface Answered {
   summary?: string // the dialog's first line (the command, the file)
 }
 
+type Twinish = { agent: string; kind: string; key: string }
+
 export type AnswerResult =
   | { ok: true; answered: Answered }
   | { ok: false; reason: "stale" | "changed" | "unsupported" | "error" }
@@ -60,14 +62,16 @@ export class TerminalApprovals {
 
   /** A dialog's twin events (Claude's keyless Notification beside its PermissionRequest): the
    *  same agent and kind, keyless or the same call. Never another call's dialog. */
-  private closeTwins(pane: string, w: { agent: string; kind: string; key: string }) {
-    for (const x of this.waits.waits(pane))
-      if (
-        x.agent === w.agent &&
-        x.kind === w.kind &&
-        (x.key === "?" || w.key === "?" || x.key === w.key)
-      )
-        this.waits.answered(pane, x.id)
+  private closeTwins(pane: string, w: Twinish) {
+    for (const x of this.waits.waits(pane)) if (this.isTwin(x, w)) this.waits.answered(pane, x.id)
+  }
+
+  private isTwin(x: Twinish, w: Twinish): boolean {
+    return (
+      x.agent === w.agent &&
+      x.kind === w.kind &&
+      (x.key === "?" || w.key === "?" || x.key === w.key)
+    )
   }
 
   /** A pane closed. */
@@ -84,7 +88,7 @@ export class TerminalApprovals {
     return this.waits.all().flatMap(([paneId, ws]) => {
       const w = ws[0]
       if (!w) return []
-      const twin = ws.find((x) => x.agent === w.agent && x.kind === w.kind && (x.tool || x.exact))
+      const twin = ws.find((x) => x !== w && this.isTwin(x, w) && (x.tool || x.exact))
       const tool = w.tool ?? twin?.tool
       const exact = w.exact ?? twin?.exact
       return [
@@ -149,9 +153,8 @@ export class TerminalApprovals {
     }
   }
 
-  private twinTool(pane: string, w: { agent: string; kind: string }): string | undefined {
-    return this.waits.waits(pane).find((x) => x.agent === w.agent && x.kind === w.kind && x.tool)
-      ?.tool
+  private twinTool(pane: string, w: Twinish): string | undefined {
+    return this.waits.waits(pane).find((x) => this.isTwin(x, w) && x.tool)?.tool
   }
 
   private tell() {

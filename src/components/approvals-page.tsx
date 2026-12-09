@@ -53,6 +53,7 @@ export function ApprovalsPage() {
   const { rootOf } = useProjects()
   const [picked, setPicked] = useState<string | null>(null)
   const [answered, setAnswered] = useState<DecisionRecord[]>([])
+  const [tick, setTick] = useState(0)
   const sel = list.find((a) => a.id === picked) ?? list[0] ?? null
 
   // answered today: yours, from the log (again whenever the list changes)
@@ -66,7 +67,7 @@ export function ApprovalsPage() {
     return () => {
       live = false
     }
-  }, [list.length])
+  }, [list.length, tick])
 
   // ↑↓ between requests
   useEffect(() => {
@@ -144,7 +145,13 @@ export function ApprovalsPage() {
           ))}
         </section>
         {sel ? (
-          <Selected key={sel.id} a={sel} now={now} project={rootOf(sel.paneId)} />
+          <Selected
+            key={sel.id}
+            a={sel}
+            now={now}
+            project={rootOf(sel.paneId)}
+            onAnswered={() => setTick((n) => n + 1)}
+          />
         ) : (
           <section className="pol-card apv-sel apv-empty">
             <ShieldWarning size={22} />
@@ -158,7 +165,17 @@ export function ApprovalsPage() {
   )
 }
 
-function Selected({ a, now, project }: { a: Approval; now: number; project: string | null }) {
+function Selected({
+  a,
+  now,
+  project,
+  onAnswered,
+}: {
+  a: Approval
+  now: number
+  project: string | null
+  onAnswered: () => void // (Answered today reads the log again)
+}) {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -183,7 +200,7 @@ function Selected({ a, now, project }: { a: Approval; now: number; project: stri
     return () => clearTimeout(t)
   }, [])
   const summary = a.summary ?? (dialog ? dialogSummary(dialog) : undefined)
-  const rule = useMemo(() => alwaysRuleFor(a, project), [a, project])
+  const rule = useMemo(() => alwaysRuleFor(a, project, dialog?.body), [a, project, dialog])
   const seen = dialog ? dialogSignature(dialog) : undefined
   const ready = a.via === "chat" || !!seen
   const label = agentInfo(a.agent).label
@@ -193,6 +210,7 @@ function Selected({ a, now, project }: { a: Approval; now: number; project: stri
     const err = await answerApproval(a, answer, { rule, seen })
     setBusy(false)
     setNote(err)
+    onAnswered()
   }
   // A / S / R / D
   useEffect(() => {
