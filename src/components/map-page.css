@@ -184,9 +184,10 @@
   border-color: color-mix(in srgb, var(--text) 30%, transparent);
 }
 .map-chip.on {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--bg);
+  /* (selected = violet tint, brand text: solid violet is for the one action, dark for code) */
+  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
+  background: color-mix(in srgb, var(--brand) 11%, transparent);
+  color: var(--brand);
   font-weight: 500;
 }
 .map-chip-dot {
