@@ -3,6 +3,25 @@
 Status: draft (2026-12-07). Design: [DESIGN.md](../../architecture/DESIGN.md). Canvas:
 https://claude.ai/artifact/RYbkiSjAw6H9kqugqCSR9X
 
+## Status (2026-12-09)
+
+| Step                               | State                                                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------------- |
+| 0 fork and rename                  | done                                                                                    |
+| 1 spikes                           | gate latency measured for Claude (42 ms p95); Codex and OpenCode blocking: with step 11 |
+| 2 reskin, 3 map as home            | done (#2, #3)                                                                           |
+| 4 projects replace groups          | done (#3)                                                                               |
+| 5 chat view                        | done as headless Chat sessions (#4), Claude                                             |
+| 6 new session dialog               | done (Chat or Terminal)                                                                 |
+| 7 gate, Allow and Block            | done for Claude (#5): YAML rules, PreToolUse in chats and terminals                     |
+| 8 Ask, approvals, notifications    | Ask works (chat card, the TUI's prompt, Needs you); Approvals page next (PR 6)          |
+| 9 Policies and Activity            | Policies done (#5); Activity next (PR 6)                                                |
+| 10 sessions started outside hexmap | to design with the user first (a CLI: `hexmap register`…)                               |
+| 11 Codex and OpenCode              | after PR 6, with every feature (gate, headless chat, approvals)                         |
+
+The user's order: PR 5 (the canvas's session views) → PR 6 (Approvals and Activity, agent-neutral)
+→ Codex and OpenCode → step 10, designed together.
+
 ## Approach: start as a fork of minmux
 
 The prototype starts as a copy of minmux (MIT, `vcmf/minmux`, v0.1.76) and becomes hexmap
