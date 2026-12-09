@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const TOOLS = [
   [
     "Bash",
-    (p) => ({ command: pick(["pnpm test", "git status", "ls src", "pnpm lint", "rm -rf dist"]) }),
+    () => ({ command: pick(["pnpm test", "git status", "ls src", "pnpm lint", "rm -rf dist"]) }),
   ],
   ["Read", (p) => ({ file_path: `${p}/src/${pick(["a", "b", "c"])}.ts` })],
   [
@@ -139,7 +139,7 @@ try {
     fs.writeFileSync(path.join(dir, "samples.json"), JSON.stringify({ samples, typing }, null, 1))
   }
   const typingProbe = async () => {
-    const r = await s.page.evaluate(() => window.__hexmapTyping?.(40)).catch(() => null)
+    const r = await s.page.evaluate(() => globalThis.__hexmapTyping?.(40)).catch(() => null)
     if (r) {
       typing.push({ min: Math.round(((Date.now() - t0) / 60000) * 10) / 10, ...r })
       log(`typing p50 ${r.p50} p95 ${r.p95} ms`)

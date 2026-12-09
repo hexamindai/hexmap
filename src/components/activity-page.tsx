@@ -10,6 +10,7 @@ import type { AgentKind } from "../lib/agent-graph"
 import type { DecisionRecord } from "../lib/policy/types"
 import { actionWords } from "../lib/policy/describe"
 import { agentIcon } from "./agent-icon"
+import { CaretDown } from "./icons"
 import { OUTCOMES, VIEWS, inView, outcomeOf, type ActivityView } from "../lib/activity"
 import "./policies-page.css"
 
@@ -196,7 +197,7 @@ export function ActivityPage() {
       )}
       {kept.length > limit && (
         <button className="act-more" onClick={() => setLimit((n) => n + MORE)}>
-          Show {Math.min(MORE, kept.length - limit)} more ({kept.length - limit} left)
+          Show more <CaretDown size={14} />
         </button>
       )}
     </div>

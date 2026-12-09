@@ -984,15 +984,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* (a quiet link under the list: no box until hovered) */
 .act-more {
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 34px;
   padding: 0 14px;
-  border: 1px solid var(--map-line);
+  border: 0;
   border-radius: 9px;
-  background: var(--map-surface);
-  color: var(--text);
+  background: transparent;
+  color: var(--brand);
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+}
+.act-more:hover {
+  background: var(--pol-tint);
 }

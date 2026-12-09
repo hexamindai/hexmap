@@ -48,7 +48,7 @@ function writeLog() {
 const time = async (days) =>
   s.page.evaluate(async (days) => {
     const t = performance.now()
-    const rows = await window.hexmap.policyActivity(days)
+    const rows = await globalThis.hexmap.policyActivity(days)
     return { ms: Math.round(performance.now() - t), rows: rows.length }
   }, days)
 
