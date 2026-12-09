@@ -116,6 +116,8 @@ export interface AgentEvent {
 export interface ContextBreakdown {
   total: number // tokens used
   max: number // the window
+  compactAt?: number // where the agent compacts its context on its own (when it does)
+  biggest?: { path: string; tokens: number } // the biggest file it read (Read results, ~4 chars/token)
   // (`id`: the agent's stable name for the part, when it gives one: colours key on it)
   parts: {
     id?: string

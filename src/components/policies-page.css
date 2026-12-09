@@ -698,6 +698,7 @@
 .apv-item.on {
   padding: 12px 13px;
   border: 2px solid var(--brand);
+  background: var(--pol-tint); /* (selected, as the Policies page's preset) */
 }
 .apv-done {
   background: var(--pol-head);
@@ -910,25 +911,28 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.act-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px;
+  background: var(--map-line);
+}
 .act-chip {
-  height: 30px;
+  height: 34px;
   padding: 0 12px;
   border: 1px solid var(--map-line);
   border-radius: 999px;
   background: var(--map-surface);
-  color: var(--dim);
+  color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
 }
 .act-chip[aria-pressed="true"] {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--brand) 45%, var(--map-line));
-  background: var(--pol-tint);
-}
-.act-chip span {
-  margin-left: 4px;
-  font-weight: 600;
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--map-surface);
+  font-weight: 500;
 }
 .act-day {
   padding: 6px 0;
@@ -947,6 +951,11 @@
   padding: 8px 18px;
   border-top: 1px solid var(--pol-rowline);
   font-size: 13px;
+}
+/* (the pill fits its word, as the canvas's: never stretched across its column) */
+.act-row .pol-pill {
+  justify-self: start;
+  text-align: center;
 }
 .act-time {
   font-family: var(--mono-font);
