@@ -10,6 +10,7 @@ import { usePolicy } from "./policy-store"
 import {
   allApprovals,
   chatApprovals,
+  exactShown,
   terminalApprovals,
   type Approval,
   type ApprovalAnswer,
@@ -51,8 +52,13 @@ export interface AlwaysRule {
 
 /** The rule "Always" would write for an approval: its exact command or path, in one project
  *  (null: the approval doesn't carry the action in full, so no Always: never a whole tool). */
-export function alwaysRuleFor(a: Approval, project: string | null): AlwaysRule | null {
+export function alwaysRuleFor(
+  a: Approval,
+  project: string | null,
+  shown?: readonly string[], // a terminal's: its dialog on screen, which must show this action
+): AlwaysRule | null {
   if (!project || !a.tool || !a.exact) return null
+  if (a.via === "terminal" && !(shown && exactShown(a.exact, shown))) return null
   return {
     tool: a.tool,
     field: a.exact.field,
@@ -69,26 +75,33 @@ const WHY: Record<string, string> = {
   error: "Couldn't type the answer into its terminal.",
 }
 
-/** Answer an approval; null when done, else why not. "rule" writes the rule, then allows once. */
+/** Save "Always"'s rule to the user's policy.yml; null when saved, else why not. */
+async function saveRule(rule: AlwaysRule): Promise<string | null> {
+  const user = usePolicy.getState().state?.user
+  let text: string
+  try {
+    text = withAlwaysRule(user?.exists ? user.text : "", rule).text
+  } catch (e) {
+    return (e as Error).message
+  }
+  return ipc.policySave({ kind: "user" }, text, user?.exists ? user.hash : null)
+}
+
+/** Answer an approval; null when done, else why not. "rule" allows once and writes the rule
+ *  (a terminal's only once its answer was typed: never a rule for an answer that didn't land). */
 export async function answerApproval(
   a: Approval,
   answer: ApprovalAnswer,
   o: { rule?: AlwaysRule | null; seen?: string } = {},
 ): Promise<string | null> {
   const rule = o.rule
-  if (answer === "rule") {
-    if (!rule) return "hexmap can't name this action for a rule: allow it once instead."
-    const user = usePolicy.getState().state?.user
-    let text: string
-    try {
-      text = withAlwaysRule(user?.exists ? user.text : "", rule).text
-    } catch (e) {
-      return (e as Error).message
-    }
-    const err = await ipc.policySave({ kind: "user" }, text, user?.exists ? user.hash : null)
-    if (err) return err
-  }
+  if (answer === "rule" && !rule)
+    return "hexmap can't name this action for a rule: allow it once instead."
   if (a.via === "chat") {
+    if (answer === "rule") {
+      const err = await saveRule(rule!)
+      if (err) return err
+    }
     answerChat(
       a.paneId,
       a.waitId,
@@ -107,7 +120,10 @@ export async function answerApproval(
     o.seen,
     a.rule,
   )
-  return r.ok ? null : (WHY[r.reason] ?? WHY.error!)
+  if (!r.ok) return WHY[r.reason] ?? WHY.error!
+  if (answer !== "rule") return null
+  const err = await saveRule(rule!)
+  return err ? `Allowed once, but the rule wasn't saved: ${err}` : null
 }
 
 /** A system notification for each new approval while you're away from hexmap (the window not
@@ -120,6 +136,12 @@ export function useApprovalNotifications(list: Approval[]): void {
     if (seen.current && !useStore.getState().windowFocused)
       for (const a of list)
         if (!seen.current.has(a.id)) {
+          // (a terminal whose bell already raised one: never twice for one prompt)
+          if (
+            a.via === "terminal" &&
+            useStore.getState().sessions[a.paneId]?.status === "attention"
+          )
+            continue
           const who = agentInfo(a.agent).label
           void notify(
             a.kind === "question"

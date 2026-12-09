@@ -130,6 +130,29 @@ describe("Always only for the action in full", () => {
     expect(alwaysRuleFor(base, "/w/shop")).toBeNull()
     expect(
       alwaysRuleFor({ ...base, exact: { field: "path", value: "/w/shop/a.ts" } }, "/w/shop"),
+    ).toBeNull() // (a terminal's: only with its dialog on screen showing it)
+    expect(
+      alwaysRuleFor({ ...base, exact: { field: "path", value: "/w/shop/a.ts" } }, "/w/shop", [
+        "Edit file",
+        "a.ts",
+      ]),
     ).toMatchObject({ field: "path", value: "/w/shop/a.ts", projectName: "shop" })
+  })
+})
+
+describe("exactShown (review round 2)", () => {
+  it("the command's start or the path's end on the screen", async () => {
+    const { exactShown } = await import("./approvals")
+    const body = ["Bash command", "", "  npm run build && \\", "   npm test"]
+    expect(exactShown({ field: "command", value: "npm run build && \\\n npm test" }, body)).toBe(
+      true,
+    )
+    expect(exactShown({ field: "command", value: "rm -rf build" }, body)).toBe(false)
+    expect(
+      exactShown({ field: "path", value: "/w/shop/src/a.ts" }, ["Edit file", "src/a.ts"]),
+    ).toBe(true)
+    expect(
+      exactShown({ field: "path", value: "/w/shop/src/b.ts" }, ["Edit file", "src/a.ts"]),
+    ).toBe(false)
   })
 })

@@ -136,3 +136,31 @@ describe("answerKeys", () => {
     expect(answerKeys("claude", "permission", 0)).toBeNull()
   })
 })
+
+describe("optionFor: Allow once never changes the session's mode (review round 2)", () => {
+  it("a plan-mode dialog has no bare Yes: nothing to type", async () => {
+    const { optionFor } = await import("./answers")
+    const plan = {
+      kind: "permission" as const,
+      question: "Would you like to proceed?",
+      body: [],
+      options: [
+        { n: 1, label: "Yes, and auto-accept edits" },
+        { n: 2, label: "Yes, manually approve edits" },
+        { n: 3, label: "No, keep planning" },
+      ],
+    }
+    expect(optionFor("claude", plan, "once")).toBeNull()
+    const normal = {
+      ...plan,
+      options: [
+        { n: 1, label: "Yes" },
+        { n: 2, label: "Yes, and don't ask again for ls" },
+        { n: 3, label: "No, and tell Claude what to do differently (esc)" },
+      ],
+    }
+    expect(optionFor("claude", normal, "once")).toBe(1)
+    expect(optionFor("claude", normal, "session")).toBe(2)
+    expect(optionFor("claude", normal, "deny")).toBe(3)
+  })
+})

@@ -1310,6 +1310,7 @@ const terminalApprovals = new TerminalApprovals({
     const rec = sessions.get(pane)
     if (!rec || pendingSpawns.pending(pane)) return false
     rec.proc.write(data)
+    remoteControl?.localInput(pane, data) // (a phone sees it answered, as pty:write's)
     return true
   },
   changed: (list) => {

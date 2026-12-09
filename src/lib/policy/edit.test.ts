@@ -141,3 +141,21 @@ describe("Always, from an approval", () => {
     ).toBe("Always rm -rf dist in shop (2)")
   })
 })
+
+describe("Always for a command with a redirection (review round 2)", () => {
+  it("matches that very command, never a near one", async () => {
+    const { evaluate } = await import("./evaluate")
+    const o = { tool: "Bash", field: "command" as const, project: "/w/shop", projectName: "shop" }
+    for (const value of ["ls src 2>/dev/null", "cat a > b", "echo $(date)"]) {
+      const rules = parsePolicy(withAlwaysRule("", { ...o, value }).text, "user").rules
+      const act = (command: string) => ({
+        agent: "claude" as const,
+        tool: "Bash",
+        input: { command },
+        cwd: "/w/shop",
+      })
+      expect(evaluate(rules, act(value), { root: "/w/shop" }).decision).toBe("allow")
+      expect(evaluate(rules, act(`${value}; rm -rf ~`), { root: "/w/shop" }).decision).toBeNull()
+    }
+  })
+})

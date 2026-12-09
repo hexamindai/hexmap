@@ -319,6 +319,7 @@ export class PolicyHost {
         if (!line) continue
         try {
           const r = JSON.parse(line) as DecisionRecord
+          if (r.by === "you") continue // (your answers: never a rule's use)
           const p = (out[r.project ?? ""] ??= {})
           p[r.rule] = (p[r.rule] ?? 0) + 1
         } catch {
@@ -363,14 +364,25 @@ async function readLog(file: string): Promise<DecisionRecord[]> {
   }
   const hit = parsed.get(file)
   if (hit && hit.size === st.size && hit.mtime === st.mtimeMs) return hit.rows
+  // (a file that only grew, today's: just its new lines)
+  const from = hit && st.size > hit.size ? hit.size : 0
   let text: string
   try {
-    text = await fsp.readFile(file, "utf8")
+    const fh = await fsp.open(file, "r")
+    try {
+      const buf = Buffer.alloc(st.size - from)
+      await fh.read(buf, 0, buf.length, from)
+      text = buf.toString("utf8")
+    } finally {
+      await fh.close()
+    }
   } catch {
     return []
   }
-  const rows: DecisionRecord[] = []
-  for (const line of text.split("\n")) {
+  // (a line still being written stays for the next read)
+  const end = text.lastIndexOf("\n") + 1
+  const rows: DecisionRecord[] = from ? hit!.rows.slice() : []
+  for (const line of text.slice(0, end).split("\n")) {
     if (!line) continue
     try {
       rows.push(JSON.parse(line) as DecisionRecord)
@@ -379,7 +391,7 @@ async function readLog(file: string): Promise<DecisionRecord[]> {
     }
   }
   if (parsed.size > 64) parsed.clear()
-  parsed.set(file, { size: st.size, mtime: st.mtimeMs, rows })
+  parsed.set(file, { size: from + Buffer.byteLength(text.slice(0, end)), mtime: st.mtimeMs, rows })
   return rows
 }
 
