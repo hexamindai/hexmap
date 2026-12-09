@@ -471,7 +471,7 @@ body {
 
 /* macOS window buttons (inset at x 16, ~52px wide): the bar starts after them. */
 .topbar.mac-buttons {
-  padding-left: 84px;
+  padding-left: 96px; /* (newer macOS draws its buttons larger: they end at ~78px) */
 }
 
 /* Frameless window controls (Windows / Linux) */
@@ -6140,15 +6140,16 @@ button.fleet-row:not(:disabled):hover {
 
 /* the strip's tabs: the design's session tabs (agent icon, name, status dot) */
 .topbar .tab {
-  height: 30px;
-  padding: 0 10px;
+  height: 34px;
+  padding: 0 12px;
   gap: 8px;
-  border-radius: 8px;
+  border-radius: 9px 9px 0 0; /* (folder tabs: square at the bar's edge, no shadow) */
 }
 .topbar .tab.active {
+  height: 35px; /* (1px over the bar's border: joins its pane) */
   background: var(--panel);
   border-color: var(--border2);
-  box-shadow: 0 1px 2px var(--shadow);
+  box-shadow: none;
 }
 .topbar .tab-title {
   font-size: 13px;
@@ -6195,7 +6196,7 @@ button.fleet-row:not(:disabled):hover {
   user-select: none;
 }
 .side-top.mac-buttons {
-  padding-left: 84px; /* macOS's own buttons sit at the left */
+  padding-left: 96px; /* macOS's own buttons sit at the left (they end at ~78px) */
 }
 .side-top button {
   -webkit-app-region: no-drag;
