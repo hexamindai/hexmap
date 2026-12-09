@@ -50,3 +50,29 @@ Fix what fails (each fix measured again), write the baselines into
   before each PR that touches the main process, the renderer's polling, or the chats.
 - Real agents aren't in the loop (hook events and the demo's claude stand in): the load is
   hexmap's, which is what's measured.
+
+## Results so far (2026-12-09, Apple Silicon, built app)
+
+- **Gate** (`bench/gate.mjs`, 150 calls): 35 ms p50 / 41 ms p95 per tool call; `node -e ""` alone
+  is 29 ms, so the gate's own work is ~6 ms. 200 more rules: +1 ms. Pass.
+- **Activity** (`bench/activity.mjs`, 100k rows, 23 MB): first read 18 ms, cached 14 ms (reads
+  stop at 5,000 rows); main's worst stall 49 ms. Found: the page drew all 5,000 rows (115k DOM
+  nodes, 55 MB heap, redrawn each 10 s poll). Fixed: 20 rows, then 10 more a click; a poll with
+  nothing new keeps the rows (874 nodes, 19 MB).
+- **Soak** (`bench/soak.mjs`, 60 min, 12 terminal agents, 3 chats):
+  - JS heaps after GC: renderer +1.9 MB/h, main +1.8 MB/h, 15–18 MB all hour: no leak.
+  - Typing p95 5.6–10.4 ms (15.2 once, while the load started). CPU: main 1%, renderer 0.4%.
+  - Main's loop p99 ≤ 6 ms; 5 stalls of 60–107 ms in the hour (min 1, 11, 16, 35, 54).
+  - Total RSS 276–384 MB, depending on the view shown when sampled: the bench's RSS slope
+    (52.8 MB/h) is noise from that.
+- Stall probe fix: `monitorEventLoopDelay` at 10 ms resolution reads ~10 ms idle; 1 ms now.
+
+## Next
+
+1. Sample on the same view each time (Map), so the RSS slope means something.
+2. Profile main for the 60–107 ms stalls (git / PR polls, transcript reads, workspace saves?).
+3. One view's DOM grows ~150 nodes a visit (1.9k → 4.1k in the hour): likely the chats'
+   growing conversations; if so, show a long chat's latest part with "Show earlier".
+4. Run `bench/suite.mjs` (minmux's terminal suite); check the sidebar's right column (the
+   scrollbar-gutter fix, 6faf621) in a screenshot.
+5. Baselines into `docs/architecture/PERF.md`, then review rounds.
