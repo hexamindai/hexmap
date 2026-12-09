@@ -88,9 +88,10 @@ export function ActivityPage() {
       "you-allowed": 0,
       "you-denied": 0,
     }
-    for (const r of rows ?? []) c[outcomeOf(r)]++
+    for (const r of rows ?? [])
+      if ((!project || r.project === project) && (!agent || r.agent === agent)) c[outcomeOf(r)]++
     return c
-  }, [rows])
+  }, [rows, project, agent])
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(kept, null, 2)], { type: "application/json" })

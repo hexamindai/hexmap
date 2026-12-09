@@ -108,3 +108,11 @@ outcome), each row with time, agent, action, outcome and decided by; export (JSO
     gained; Answered today reads again after an answer; one notification per terminal prompt.
   - Left: an older build rejects `projects` / `override` in the user's file (it drops those
     rules and says so). A prototype, no older builds in use; noted for the release.
+- **Round 3** (no severe: the rounds end; 2 important, 8 nits, fixed but two):
+  - Fixed: one notification per terminal prompt (by when its bell last notified, not its
+    status); the sidebar and Map follow the chats' asks only, never their streaming; prompts
+    waiting before a reload aren't announced again; a terminal wait with no tool names no rule;
+    an answer is logged before the reply (Answered today has it); the header counts past 20; a
+    screen not read in time says "try again"; Activity's chips follow the project/agent filters.
+  - Left for PR 7 (Codex, OpenCode): tool names in `actionWords` and the page move to the agent
+    modules. Left for the release: older builds and the new rule keys (round 2).

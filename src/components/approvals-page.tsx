@@ -62,7 +62,7 @@ export function ApprovalsPage() {
     // (today is your local day: the log's files are by UTC day)
     const midnight = new Date().setHours(0, 0, 0, 0)
     void ipc.policyActivity(2).then((rs) => {
-      if (live) setAnswered(rs.filter((r) => r.by === "you" && r.at >= midnight).slice(0, 20))
+      if (live) setAnswered(rs.filter((r) => r.by === "you" && r.at >= midnight))
     })
     return () => {
       live = false
@@ -123,7 +123,7 @@ export function ApprovalsPage() {
             <p className="pol-empty">Nothing waiting on you.</p>
           )}
           {answered.length > 0 && <h2>Answered today</h2>}
-          {answered.map((r, i) => (
+          {answered.slice(0, 20).map((r, i) => (
             <div key={i} className="apv-done">
               <Avatar
                 kind={r.agent && r.agent in AGENT_KINDS ? (r.agent as AgentKind) : "claude"}

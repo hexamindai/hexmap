@@ -174,6 +174,13 @@ const PATH_CACHE_MAX = 1000 // bound memory over long sessions (many distinct pa
 // line. Anything else (a PDF, a native Windows path, a terminal no pane holds): the editor or
 // the OS app, as before (main never lets that run a file).
 /** Open a path clicked in a terminal's output. */
+// When each session's bell last raised an OS notification (Approvals never repeats it).
+const bellNotifiedAt = new Map<string, number>()
+
+/** The session's bell raised an OS notification in the last `ms`. */
+export const bellNotifiedWithin = (id: string, ms: number): boolean =>
+  Date.now() - (bellNotifiedAt.get(id) ?? 0) < ms
+
 export async function openClickedPath(
   sessionId: string,
   cwd: string,
@@ -1044,6 +1051,7 @@ function spawn(session: Session, entry: Entry) {
       const s = useStore.getState().sessions[session.id]
       const home = useStore.getState().home
       void notify(displaySessionTitle(s, home), detail || "wants your attention")
+      bellNotifiedAt.set(session.id, Date.now())
     }
   }
 

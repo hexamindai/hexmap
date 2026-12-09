@@ -20,6 +20,7 @@ import { withAlwaysRule } from "./policy/edit"
 import { actionWords } from "./policy/describe"
 import { agentInfo } from "./agent-kinds"
 import { notify } from "./notify"
+import { bellNotifiedWithin } from "../terminal/terminal-manager"
 import type { AgentKind } from "./agent-graph"
 import type { ChatEntry } from "./folder-entries"
 
@@ -27,7 +28,12 @@ export const useTerminalWaits = create<{ waits: TerminalWait[] }>(() => ({ waits
 
 /** Every approval waiting, oldest first. */
 export function useApprovals(): Approval[] {
-  const chats = useChats((s) => s.chats)
+  // (the asks only: a streaming chat replaces its record every 50 ms, its ask stays)
+  const asks = useChats((s) => {
+    let k = ""
+    for (const [id, c] of Object.entries(s.chats)) if (c?.ask) k += `${id}:${c.ask.id}|`
+    return k
+  })
   const waits = useTerminalWaits((s) => s.waits)
   const decisions = usePolicy((s) => s.decisions)
   const objects = useStore((s) => s.objects)
@@ -35,10 +41,11 @@ export function useApprovals(): Approval[] {
     const agentOf = (pane: string): AgentKind =>
       (objects[pane] as ChatEntry | undefined)?.agent ?? "claude"
     return allApprovals(
-      chatApprovals(chats, agentOf, decisions),
+      chatApprovals(useChats.getState().chats, agentOf, decisions),
       terminalApprovals(waits, decisions),
     )
-  }, [chats, waits, decisions, objects])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- (asks: the chats' asks changed)
+  }, [asks, waits, decisions, objects])
 }
 
 /** What "Always" writes: a rule for this exact action in one project. */
@@ -72,6 +79,7 @@ const WHY: Record<string, string> = {
   stale: "It was answered or moved on already.",
   changed: "The dialog on its screen isn't that one any more: answer it in the terminal.",
   unsupported: "hexmap can't answer this agent's dialog yet: answer it in the terminal.",
+  busy: "Its screen didn't answer in time: try again.",
   error: "Couldn't type the answer into its terminal.",
 }
 
@@ -129,28 +137,29 @@ export async function answerApproval(
 /** A system notification for each new approval while you're away from hexmap (the window not
  *  focused), as a terminal's bell does. */
 export function useApprovalNotifications(list: Approval[]): void {
-  const seen = useRef<Set<string> | null>(null)
+  const told = useRef(new Set<string>())
+  const mounted = useRef(Date.now())
   useEffect(() => {
-    const ids = new Set(list.map((a) => a.id))
-    // (the first list is what was already waiting: never announced again)
-    if (seen.current && !useStore.getState().windowFocused)
-      for (const a of list)
-        if (!seen.current.has(a.id)) {
-          // (a terminal whose bell already raised one: never twice for one prompt)
-          if (
-            a.via === "terminal" &&
-            useStore.getState().sessions[a.paneId]?.status === "attention"
-          )
-            continue
-          const who = agentInfo(a.agent).label
-          void notify(
-            a.kind === "question"
-              ? `${who} asks you a question`
-              : `${who} wants to ${actionWords(a.tool)}`,
-            [a.summary, a.rule ? `asked by ${a.rule}` : ""].filter(Boolean).join(" · ") ||
-              "Waiting for you in hexmap",
-          )
-        }
-    seen.current = ids
+    const timers: ReturnType<typeof setTimeout>[] = []
+    for (const a of list) {
+      // (what was waiting before this window loaded: told already)
+      if (told.current.has(a.id) || (a.since && a.since < mounted.current)) continue
+      told.current.add(a.id)
+      if (useStore.getState().windowFocused) continue
+      const who = agentInfo(a.agent).label
+      const say = () =>
+        void notify(
+          a.kind === "question"
+            ? `${who} asks you a question`
+            : `${who} wants to ${actionWords(a.tool)}`,
+          [a.summary, a.rule ? `asked by ${a.rule}` : ""].filter(Boolean).join(" · ") ||
+            "Waiting for you in hexmap",
+        )
+      // (a terminal's bell may announce the same prompt, a moment before or after: once)
+      if (a.via === "terminal")
+        timers.push(setTimeout(() => !bellNotifiedWithin(a.paneId, 5000) && say(), 1500))
+      else say()
+    }
+    return () => timers.forEach(clearTimeout)
   }, [list])
 }

@@ -1361,9 +1361,9 @@ const logAnswer = (o: {
   rule?: string
   session?: string
   allowed: boolean
-}) => {
+}): Promise<void> => {
   const at = o.cwd ? placeOf(policy().compiled(), o.cwd, fs.realpathSync.native) : null
-  void policy().record([
+  return policy().record([
     {
       at: Date.now(),
       project: at?.project ?? null,
@@ -2013,9 +2013,9 @@ function registerIpc() {
       typeof waitId === "string" &&
       typeof seen === "string" &&
       (answer === "once" || answer === "session" || answer === "deny")
-        ? terminalApprovals.answer(pane, waitId, answer, seen).then((r) => {
+        ? terminalApprovals.answer(pane, waitId, answer, seen).then(async (r) => {
             if (r.ok)
-              logAnswer({
+              await logAnswer({
                 ...r.answered,
                 ...(typeof rule === "string" && rule ? { rule: rule.slice(0, 200) } : {}),
                 allowed: answer !== "deny",
