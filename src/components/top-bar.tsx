@@ -16,7 +16,6 @@ import {
   X,
   Copy,
   CornersIn,
-  SidebarSimple,
   Globe,
   Plugs,
   Desktop,
@@ -246,15 +245,6 @@ export function TopBar() {
         isMac && !fullScreen && sidebarCollapsed ? " mac-buttons" : ""
       }`}
     >
-      {sidebarCollapsed && (
-        <button
-          className="iconbtn"
-          title="Show sidebar"
-          onClick={() => useStore.getState().setSidebarCollapsed(false)}
-        >
-          <SidebarSimple size={15} />
-        </button>
-      )}
       <div className="tabs">
         <div className="tab-list" {...tabDrag.listProps}>
           {tabDrag.target && (
