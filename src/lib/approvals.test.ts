@@ -97,8 +97,9 @@ describe("approvals", () => {
         at: 100_500,
       },
     ]
-    expect(askedBy(ds, 0, "tu9")).toBe("Mine")
+    expect(askedBy(ds, 0, undefined, "tu9")).toBe("Mine")
     expect(askedBy(ds, 101_000)).toBe("Mine")
+    expect(askedBy(ds, 101_000, "Edit")).toBeUndefined() // (another tool's ask)
     expect(askedBy(ds, 500_000)).toBeUndefined() // (too long ago to be this one's)
   })
 
@@ -109,5 +110,26 @@ describe("approvals", () => {
     expect(outcomeOf({ ...r, decision: "allow" })).toBe("allowed")
     expect(outcomeOf({ ...r, decision: "ask", by: "you", answer: "denied" })).toBe("you-denied")
     expect(outcomeOf({ ...r, decision: "ask", by: "you", answer: "allowed" })).toBe("you-allowed")
+  })
+})
+
+describe("Always only for the action in full", () => {
+  it("no exact action, no rule (never a whole tool)", async () => {
+    const { alwaysRuleFor } = await import("./approvals-store")
+    const base = {
+      id: "x",
+      via: "terminal" as const,
+      waitId: "w",
+      agent: "claude" as const,
+      paneId: "p",
+      kind: "permission" as const,
+      tool: "Edit",
+      since: 0,
+      can: [],
+    }
+    expect(alwaysRuleFor(base, "/w/shop")).toBeNull()
+    expect(
+      alwaysRuleFor({ ...base, exact: { field: "path", value: "/w/shop/a.ts" } }, "/w/shop"),
+    ).toMatchObject({ field: "path", value: "/w/shop/a.ts", projectName: "shop" })
   })
 })

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest"
 import { TerminalApprovals } from "./terminal-approvals"
-import { optionFor, parseDialog } from "../agents/answers"
+import { dialogSignature, optionFor, parseDialog } from "../agents/answers"
 
 const screen = [
   "⏺ Bash(rm -rf dist)",
@@ -17,6 +17,8 @@ const screen = [
   "",
   " Esc to cancel · Tab to amend",
 ]
+
+const SEEN = dialogSignature(parseDialog(screen)!)
 
 const setup = (lines: string[] | null = screen) => {
   const writes: [string, string][] = []
@@ -45,7 +47,7 @@ describe("TerminalApprovals", () => {
   it("answers by the option on screen: once = Yes, deny = No; the dialog closes", async () => {
     const { t, writes } = setup()
     const id = t.list()[0]!.id
-    const r = await t.answer("p1", id, "deny")
+    const r = await t.answer("p1", id, "deny", SEEN)
     expect(r).toMatchObject({
       ok: true,
       answered: { agent: "claude", tool: "Bash", cwd: "/w/app", summary: "rm -rf dist" },
@@ -56,14 +58,14 @@ describe("TerminalApprovals", () => {
 
   it("never types into another dialog: stale id, nothing on screen, an agent we can't type for", async () => {
     const { t } = setup()
-    expect(await t.answer("p1", "nope", "once")).toEqual({ ok: false, reason: "stale" })
+    expect(await t.answer("p1", "nope", "once", SEEN)).toEqual({ ok: false, reason: "stale" })
     const off = setup(null).t
-    expect(await off.answer("p1", off.list()[0]!.id, "once")).toEqual({
+    expect(await off.answer("p1", off.list()[0]!.id, "once", SEEN)).toEqual({
       ok: false,
       reason: "unsupported",
     })
     const changed = setup(["$ ls"]).t
-    expect(await changed.answer("p1", changed.list()[0]!.id, "once")).toEqual({
+    expect(await changed.answer("p1", changed.list()[0]!.id, "once", SEEN)).toEqual({
       ok: false,
       reason: "changed",
     })
@@ -105,8 +107,62 @@ describe("one dialog, two events", () => {
       tool: "Bash",
       message: "Claude needs your permission to use Bash",
     })
-    await t.answer("p1", t.list()[0]!.id, "once")
+    await t.answer("p1", t.list()[0]!.id, "once", SEEN)
     expect(writes).toEqual([["p1", "1"]])
     expect(t.list()).toEqual([])
+  })
+})
+
+describe("review round 1", () => {
+  it("never types into a dialog other than the one shown", async () => {
+    const { t, writes } = setup()
+    const other = dialogSignature({ ...parseDialog(screen)!, body: ["rm -rf build"] })
+    expect(await t.answer("p1", t.list()[0]!.id, "once", other)).toEqual({
+      ok: false,
+      reason: "changed",
+    })
+    expect(writes).toEqual([])
+  })
+
+  it("answering one call's dialog leaves another call's open", async () => {
+    const { t } = setup()
+    t.apply([
+      { event: "PermissionRequest", sessionId: "s", paneId: "p1", toolName: "Bash", toolKey: "k2" },
+    ])
+    await t.answer("p1", t.list()[0]!.id, "once", SEEN)
+    expect(t.list()).toHaveLength(1)
+  })
+
+  it("a key at the desktop closes the dialog and its keyless twin", () => {
+    const { t } = setup()
+    t.apply([
+      {
+        event: "Notification",
+        sessionId: "s",
+        paneId: "p1",
+        notificationType: "permission_prompt",
+        message: "m",
+      },
+    ])
+    t.localInput("p1", "1")
+    expect(t.list()).toEqual([])
+  })
+
+  it("carries the command in full from the PermissionRequest (Always)", () => {
+    const { t } = setup()
+    t.apply([
+      {
+        event: "PermissionRequest",
+        sessionId: "s",
+        paneId: "p9",
+        toolName: "Bash",
+        toolKey: "k9",
+        command: "npm run build && \\\n npm test",
+      },
+    ])
+    expect(t.list().find((w) => w.paneId === "p9")!.exact).toEqual({
+      field: "command",
+      value: "npm run build && \\\n npm test",
+    })
   })
 })

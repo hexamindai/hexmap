@@ -350,6 +350,39 @@ export function newerPolicyIn(config: string): boolean {
   }
 }
 
+// Each log file's records, by name, while its size and time are the same (a past day's never
+// change; today's grows): Activity polls, and main never parses the same file twice.
+const parsed = new Map<string, { size: number; mtime: number; rows: DecisionRecord[] }>()
+
+async function readLog(file: string): Promise<DecisionRecord[]> {
+  let st: fs.Stats
+  try {
+    st = await fsp.stat(file)
+  } catch {
+    return []
+  }
+  const hit = parsed.get(file)
+  if (hit && hit.size === st.size && hit.mtime === st.mtimeMs) return hit.rows
+  let text: string
+  try {
+    text = await fsp.readFile(file, "utf8")
+  } catch {
+    return []
+  }
+  const rows: DecisionRecord[] = []
+  for (const line of text.split("\n")) {
+    if (!line) continue
+    try {
+      rows.push(JSON.parse(line) as DecisionRecord)
+    } catch {
+      /* a torn line */
+    }
+  }
+  if (parsed.size > 64) parsed.clear()
+  parsed.set(file, { size: st.size, mtime: st.mtimeMs, rows })
+  return rows
+}
+
 /** The log's records over the last `days` days, newest first (Activity), at most `max`. */
 export async function readActivity(
   dir: string,
@@ -367,27 +400,13 @@ export async function readActivity(
   } catch {
     return []
   }
-  const since = day(now - (days - 1) * 86_400_000)
-  const out: DecisionRecord[] = []
+  const since = day(now - days * 86_400_000) // (a day more: the log's days are UTC, yours local)
+  let out: DecisionRecord[] = []
   for (const f of files) {
     if (f.replace(/\.jsonl$/, "") < since) break
-    let text: string
-    try {
-      text = await fsp.readFile(path.join(logDir, f), "utf8")
-    } catch {
-      continue
-    }
-    const rows: DecisionRecord[] = []
-    for (const line of text.split("\n")) {
-      if (!line) continue
-      try {
-        rows.push(JSON.parse(line) as DecisionRecord)
-      } catch {
-        /* a torn line */
-      }
-    }
-    out.push(...rows.reverse())
+    const rows = await readLog(path.join(logDir, f))
+    out = out.concat(rows.slice().reverse())
     if (out.length >= max) break
   }
-  return out.slice(0, max)
+  return out.filter((r) => r.at >= now - days * 86_400_000).slice(0, max)
 }

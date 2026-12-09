@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useStore, activeTheme } from "../store"
 import { ipc } from "../lib/ipc"
-import { agentColor, agentInfo } from "../lib/agent-kinds"
+import { AGENT_KINDS, agentColor, agentInfo } from "../lib/agent-kinds"
 import type { AgentKind } from "../lib/agent-graph"
 import type { Approval, ApprovalAnswer } from "../lib/approvals"
 import { alwaysRuleFor, answerApproval, useApprovals } from "../lib/approvals-store"
@@ -13,6 +13,7 @@ import { actionWords } from "../lib/policy/describe"
 import type { DecisionRecord } from "../lib/policy/types"
 import type { Dialog } from "../lib/remote-protocol"
 import { dialogSummary } from "../lib/tui-dialog"
+import { dialogSignature } from "../lib/remote-protocol"
 import { agentIcon } from "./agent-icon"
 import { openSession } from "./refocus-terminal"
 import { useProjects } from "./use-projects"
@@ -57,8 +58,10 @@ export function ApprovalsPage() {
   // answered today: yours, from the log (again whenever the list changes)
   useEffect(() => {
     let live = true
-    void ipc.policyActivity(1).then((rs) => {
-      if (live) setAnswered(rs.filter((r) => r.by === "you").slice(0, 20))
+    // (today is your local day: the log's files are by UTC day)
+    const midnight = new Date().setHours(0, 0, 0, 0)
+    void ipc.policyActivity(2).then((rs) => {
+      if (live) setAnswered(rs.filter((r) => r.by === "you" && r.at >= midnight).slice(0, 20))
     })
     return () => {
       live = false
@@ -121,7 +124,10 @@ export function ApprovalsPage() {
           {answered.length > 0 && <h2>Answered today</h2>}
           {answered.map((r, i) => (
             <div key={i} className="apv-done">
-              <Avatar kind={(r.agent as AgentKind) ?? "claude"} size={24} />
+              <Avatar
+                kind={r.agent && r.agent in AGENT_KINDS ? (r.agent as AgentKind) : "claude"}
+                size={24}
+              />
               <span className="apv-item-text">
                 <b>{cap(actionWords(r.tool))}</b>
                 <small>
@@ -156,29 +162,42 @@ function Selected({ a, now, project }: { a: Approval; now: number; project: stri
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  // a terminal's dialog, read off its screen (what it asks, in full)
+  // a terminal's dialog, read off its screen (what it asks, in full) and again every 2 s: an
+  // answer is typed only into the dialog shown here (its signature goes with it)
   useEffect(() => {
     if (a.via !== "terminal") return
     let live = true
-    void ipc.approvalsDialog(a.paneId).then((d) => live && setDialog(d))
+    const read = () => void ipc.approvalsDialog(a.paneId).then((d) => live && setDialog(d))
+    read()
+    const t = setInterval(read, 2000)
     return () => {
       live = false
+      clearInterval(t)
     }
   }, [a.via, a.paneId, a.waitId])
+  // (keys only once this request has been on screen a moment: a held or doubled key never
+  // answers the next one)
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setArmed(true), 700)
+    return () => clearTimeout(t)
+  }, [])
   const summary = a.summary ?? (dialog ? dialogSummary(dialog) : undefined)
-  const rule = useMemo(() => alwaysRuleFor(a, summary, project), [a, summary, project])
+  const rule = useMemo(() => alwaysRuleFor(a, project), [a, project])
+  const seen = dialog ? dialogSignature(dialog) : undefined
+  const ready = a.via === "chat" || !!seen
   const label = agentInfo(a.agent).label
   const go = async (answer: ApprovalAnswer) => {
-    if (busy || !a.can.includes(answer)) return
+    if (busy || !ready || !a.can.includes(answer)) return
     setBusy(true)
-    const err = await answerApproval(a, answer, rule)
+    const err = await answerApproval(a, answer, { rule, seen })
     setBusy(false)
     setNote(err)
   }
   // A / S / R / D
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || !armed) return
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable]"))
         return
       const k = e.key.toLowerCase()
@@ -239,35 +258,38 @@ function Selected({ a, now, project }: { a: Approval; now: number; project: stri
       {a.can.length ? (
         <>
           <div className="apv-actions">
-            <button className="pol-primary" disabled={busy} onClick={() => void go("once")}>
+            <button
+              className="pol-primary"
+              disabled={busy || !ready}
+              onClick={() => void go("once")}
+            >
               Allow once <kbd>A</kbd>
             </button>
             {a.can.includes("session") && (
-              <button disabled={busy} onClick={() => void go("session")}>
+              <button disabled={busy || !ready} onClick={() => void go("session")}>
                 For this session <kbd>S</kbd>
               </button>
             )}
             <button
-              disabled={busy || !rule}
+              disabled={busy || !ready || !rule}
               onClick={() => void go("rule")}
-              title={rule ? undefined : "hexmap can't name this action for a rule"}
+              title={
+                rule
+                  ? undefined
+                  : "This request doesn't carry its action in full: allow it once instead"
+              }
             >
               Always{rule ? ` in ${rule.projectName}` : ""} <kbd>R</kbd>
             </button>
-            <button className="deny" disabled={busy} onClick={() => void go("deny")}>
+            <button className="deny" disabled={busy || !ready} onClick={() => void go("deny")}>
               Deny <kbd>D</kbd>
             </button>
           </div>
           {rule && (
             <p className="apv-rule-note">
-              Always writes a rule to your policy.yml: allow <b>{rule.tool}</b>
-              {rule.field ? (
-                <>
-                  {" "}
-                  when its {rule.field} is <code>{rule.value}</code>
-                </>
-              ) : null}{" "}
-              in {rule.projectName}, even where a rule asks (never where one blocks).
+              Always writes a rule to your policy.yml: allow <b>{rule.tool}</b> when its{" "}
+              {rule.field} is exactly <code>{rule.value}</code> in {rule.projectName}, even where a
+              rule asks (never where one blocks).
             </p>
           )}
         </>

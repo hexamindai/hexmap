@@ -60,6 +60,7 @@ const chatAsk = () =>
           kind: "permission",
           tool: "Bash",
           summary: "rm -rf dist",
+          exact: { field: "command", value: "rm -rf dist" },
           always: true,
           rule: "Ask before deleting files",
           since: Date.now() - 120_000,
@@ -97,8 +98,18 @@ describe("ApprovalsPage", () => {
     )
   })
 
-  it("a terminal's dialog is answered by main (D: deny); one we can't type for says so", async () => {
+  it("a terminal's dialog is answered by main with the dialog shown (D: deny); keys wait a moment", async () => {
     const pane = st().tabs[st().tabs.length - 1]!.activeSessionId
+    const dialog = {
+      kind: "permission" as const,
+      question: "Do you want to proceed?",
+      body: ["Bash command", "rm -rf dist"],
+      options: [
+        { n: 1, label: "Yes" },
+        { n: 2, label: "No" },
+      ],
+    }
+    vi.mocked(ipc.approvalsDialog).mockResolvedValue(dialog)
     useTerminalWaits.setState({
       waits: [
         {
@@ -113,8 +124,20 @@ describe("ApprovalsPage", () => {
       ],
     })
     render(<ApprovalsPage />)
+    await act(async () => fireEvent.keyDown(window, { key: "d" })) // (too soon: ignored)
+    expect(ipc.approvalsAnswer).not.toHaveBeenCalled()
+    await act(async () => new Promise((r) => setTimeout(r, 750)))
+    await act(async () => fireEvent.keyDown(window, { key: "d", repeat: true })) // (a held key: ignored)
+    expect(ipc.approvalsAnswer).not.toHaveBeenCalled()
     await act(async () => fireEvent.keyDown(window, { key: "d" }))
-    expect(ipc.approvalsAnswer).toHaveBeenCalledWith(pane, "w1", "deny")
+    const { dialogSignature } = await import("../lib/remote-protocol")
+    expect(ipc.approvalsAnswer).toHaveBeenCalledWith(
+      pane,
+      "w1",
+      "deny",
+      dialogSignature(dialog),
+      undefined,
+    )
     act(() =>
       useTerminalWaits.setState({
         waits: [

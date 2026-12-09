@@ -5,7 +5,7 @@
 // know is answered in its window. Agent-neutral: agent specifics stay in agents/answers.ts.
 import type { AgentEvent, AgentKind } from "../../src/lib/agent-graph"
 import type { TerminalWait } from "../../src/lib/approvals"
-import { answerKeys, optionFor, parseDialog, type Dialog } from "../agents/answers"
+import { answerKeys, dialogSignature, optionFor, parseDialog, type Dialog } from "../agents/answers"
 import { WaitTracker } from "../remote/waits"
 import { dialogSummary } from "../../src/lib/tui-dialog"
 
@@ -49,7 +49,25 @@ export class TerminalApprovals {
 
   /** Keys typed into a pane at the desktop: an answer key closes its dialog. */
   localInput(pane: string, data: string): void {
-    if (this.waits.any && this.waits.localInput(pane, data)) this.tell()
+    if (!this.waits.any) return
+    const before = this.waits.waits(pane)
+    if (!this.waits.localInput(pane, data)) return
+    // (the dialog a key closed may have a twin event: the same dialog, still listed otherwise)
+    const left = new Set(this.waits.waits(pane).map((w) => w.id))
+    for (const gone of before.filter((w) => !left.has(w.id))) this.closeTwins(pane, gone)
+    this.tell()
+  }
+
+  /** A dialog's twin events (Claude's keyless Notification beside its PermissionRequest): the
+   *  same agent and kind, keyless or the same call. Never another call's dialog. */
+  private closeTwins(pane: string, w: { agent: string; kind: string; key: string }) {
+    for (const x of this.waits.waits(pane))
+      if (
+        x.agent === w.agent &&
+        x.kind === w.kind &&
+        (x.key === "?" || w.key === "?" || x.key === w.key)
+      )
+        this.waits.answered(pane, x.id)
   }
 
   /** A pane closed. */
@@ -66,8 +84,9 @@ export class TerminalApprovals {
     return this.waits.all().flatMap(([paneId, ws]) => {
       const w = ws[0]
       if (!w) return []
-      const tool =
-        w.tool ?? ws.find((x) => x.agent === w.agent && x.kind === w.kind && x.tool)?.tool
+      const twin = ws.find((x) => x.agent === w.agent && x.kind === w.kind && (x.tool || x.exact))
+      const tool = w.tool ?? twin?.tool
+      const exact = w.exact ?? twin?.exact
       return [
         {
           id: w.id,
@@ -76,6 +95,7 @@ export class TerminalApprovals {
           subAgent: w.agent || undefined,
           kind: w.kind,
           ...(tool ? { tool } : {}),
+          ...(exact ? { exact } : {}),
           message: w.message ?? ws.find((x) => x.message)?.message,
           since: w.since,
           cwd: this.cwds.get(paneId),
@@ -97,6 +117,7 @@ export class TerminalApprovals {
     pane: string,
     waitId: string,
     answer: "once" | "session" | "deny",
+    seen: string, // the dialog the user was shown (its dialogSignature): typed only into that one
   ): Promise<AnswerResult> {
     const front = () => this.waits.waits(pane)[0]
     const w = front()
@@ -104,28 +125,33 @@ export class TerminalApprovals {
     const lines = await this.deps.screen(pane)
     if (!lines) return { ok: false, reason: "unsupported" }
     const d = parseDialog(lines)
-    if (!d || d.kind !== "permission") return { ok: false, reason: "changed" }
+    if (!d || d.kind !== "permission" || dialogSignature(d) !== seen)
+      return { ok: false, reason: "changed" }
     const n = optionFor(w.agentKind, d, answer)
     const keys = n === null ? null : answerKeys(w.agentKind, w.kind, n)
     if (!keys) return { ok: false, reason: "unsupported" }
     // (answered at the desktop while the screen was read: never type into the next one)
     if (front()?.id !== waitId) return { ok: false, reason: "stale" }
     if (!this.deps.write(pane, keys)) return { ok: false, reason: "error" }
-    // (the dialog's twin events, a keyless Notification beside its PermissionRequest: one dialog)
-    for (const x of this.waits.waits(pane))
-      if (x.id === waitId || (x.agent === w.agent && x.kind === w.kind))
-        this.waits.answered(pane, x.id)
+    const tool = w.tool ?? this.twinTool(pane, w)
+    this.waits.answered(pane, waitId)
+    this.closeTwins(pane, w)
     this.tell()
     const summary = dialogSummary(d)
     return {
       ok: true,
       answered: {
         agent: w.agentKind,
-        tool: w.tool,
+        tool,
         cwd: this.cwds.get(pane),
         ...(summary ? { summary: summary.slice(0, 300) } : {}),
       },
     }
+  }
+
+  private twinTool(pane: string, w: { agent: string; kind: string }): string | undefined {
+    return this.waits.waits(pane).find((x) => x.agent === w.agent && x.kind === w.kind && x.tool)
+      ?.tool
   }
 
   private tell() {

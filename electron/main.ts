@@ -2005,15 +2005,23 @@ function registerIpc() {
   ipcMain.handle("approvals:dialog", (_e, pane: unknown) =>
     typeof pane === "string" ? terminalApprovals.dialog(pane) : null,
   )
-  ipcMain.handle("approvals:answer", (_e, pane: unknown, waitId: unknown, answer: unknown) =>
-    typeof pane === "string" &&
-    typeof waitId === "string" &&
-    (answer === "once" || answer === "session" || answer === "deny")
-      ? terminalApprovals.answer(pane, waitId, answer).then((r) => {
-          if (r.ok) logAnswer({ ...r.answered, allowed: answer !== "deny" })
-          return r.ok ? { ok: true } : r
-        })
-      : { ok: false, reason: "error" },
+  ipcMain.handle(
+    "approvals:answer",
+    (_e, pane: unknown, waitId: unknown, answer: unknown, seen: unknown, rule: unknown) =>
+      typeof pane === "string" &&
+      typeof waitId === "string" &&
+      typeof seen === "string" &&
+      (answer === "once" || answer === "session" || answer === "deny")
+        ? terminalApprovals.answer(pane, waitId, answer, seen).then((r) => {
+            if (r.ok)
+              logAnswer({
+                ...r.answered,
+                ...(typeof rule === "string" && rule ? { rule: rule.slice(0, 200) } : {}),
+                allowed: answer !== "deny",
+              })
+            return r.ok ? { ok: true } : r
+          })
+        : { ok: false, reason: "error" },
   )
   ipcMain.handle("policy:activity", (_e, days: unknown) =>
     policy().activity(typeof days === "number" && days > 0 && days <= 30 ? days : 30),
@@ -2682,6 +2690,7 @@ app.whenReady().then(async () => {
       const rec = sessions.get(pane)
       if (!rec || pendingSpawns.pending(pane)) return false
       rec.proc.write(data)
+      terminalApprovals.localInput(pane, data) // (a phone's answer closes it here too)
       return true
     },
   })

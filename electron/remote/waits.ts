@@ -30,6 +30,7 @@ export interface Wait {
   kind: "permission" | "question"
   message?: string
   tool?: string // the tool it asks about, when the agent said (PermissionRequest, a question)
+  exact?: { field: "command" | "path"; value: string } // what it asks for, in full (Always)
   since: number
 }
 
@@ -41,6 +42,8 @@ type Ev = Pick<
   | "agentId"
   | "toolKey"
   | "toolName"
+  | "command"
+  | "filePath"
   | "message"
   | "notificationType"
   | "source"
@@ -122,6 +125,11 @@ export class WaitTracker {
           kind: "permission",
           message: ev.message,
           ...(ev.toolName ? { tool: ev.toolName } : {}),
+          ...(ev.command
+            ? { exact: { field: "command" as const, value: ev.command } }
+            : ev.filePath
+              ? { exact: { field: "path" as const, value: ev.filePath } }
+              : {}),
         })
         return
       case "PreToolUse": {

@@ -309,8 +309,21 @@ export function askFor(
     summary: toolSummary(toolName, input),
     ...(opts.title ? { title: opts.title } : {}),
     ...(opts.rule ? { rule: opts.rule } : {}),
+    ...(exactOf(input) ? { exact: exactOf(input)! } : {}),
     always: opts.always !== false,
   }
+}
+
+/** What a call asks for, in full: its command, else the file it touches (Approvals' Always). */
+function exactOf(
+  input: Record<string, unknown>,
+): { field: "command" | "path"; value: string } | null {
+  if (typeof input.command === "string" && input.command)
+    return { field: "command", value: input.command }
+  for (const k of ["file_path", "notebook_path"])
+    if (typeof input[k] === "string" && input[k])
+      return { field: "path", value: input[k] as string }
+  return null
 }
 
 /** The SDK's PermissionResult for the user's answer. */

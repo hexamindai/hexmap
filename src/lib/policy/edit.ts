@@ -61,7 +61,7 @@ export function withAlwaysRule(
   text: string,
   o: {
     tool: string
-    field: "command" | "path" | null
+    field: "command" | "path"
     value: string
     project: string
     projectName: string
@@ -74,9 +74,7 @@ export function withAlwaysRule(
     d.set("rules", rules)
   }
   const short = o.value.length > 48 ? `${o.value.slice(0, 47)}…` : o.value
-  const base = o.field
-    ? `Always ${short} in ${o.projectName}`
-    : `Always ${o.tool} in ${o.projectName}`
+  const base = `Always ${short} in ${o.projectName}`
   const taken = new Set(
     (isSeq(rules) ? rules.items : []).map((r) => (isMap(r) ? r.get("name") : null)),
   )
@@ -89,7 +87,7 @@ export function withAlwaysRule(
     tools: [o.tool],
     projects: [o.project],
   }
-  if (o.field) rule.when = { [o.field]: { equals: o.value } }
+  rule.when = { [o.field]: { equals: o.value } }
   const node = d.createNode(rule)
   for (const k of ["tools", "projects"]) {
     const x = node.get(k, true)

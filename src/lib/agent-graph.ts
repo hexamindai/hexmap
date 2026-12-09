@@ -100,6 +100,8 @@ export interface AgentEvent {
   toolbox?: Toolbox // synthetic "Toolbox" event: the session's MCP servers and skills so far
   context?: ContextBreakdown // synthetic "ContextUsage" event: what fills its context (chats)
   toolUseId?: string // tool_use_id: one tool call (PreToolUse, PolicyDecision)
+  // PermissionRequest of a shell tool: the full command it asks to run (Approvals' "Always")
+  command?: string
   // "PolicyDecision" (the policy gate): what a rule decided for one tool call
   policy?: {
     decision: "allow" | "ask" | "block"
