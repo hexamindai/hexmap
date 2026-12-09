@@ -43,25 +43,20 @@ export function useApprovals(): Approval[] {
 /** What "Always" writes: a rule for this exact action in one project. */
 export interface AlwaysRule {
   tool: string
-  field: "command" | "path" | null
+  field: "command" | "path"
   value: string
   project: string
   projectName: string
 }
 
-/** The rule "Always" would write for an approval (null: it can't name the action). */
-export function alwaysRuleFor(
-  a: Approval,
-  summary: string | undefined,
-  project: string | null,
-): AlwaysRule | null {
-  if (!project || !a.tool) return null
-  const field = a.tool === "Bash" ? "command" : summary && summary.startsWith("/") ? "path" : null
-  if (field && !summary) return null
+/** The rule "Always" would write for an approval: its exact command or path, in one project
+ *  (null: the approval doesn't carry the action in full, so no Always: never a whole tool). */
+export function alwaysRuleFor(a: Approval, project: string | null): AlwaysRule | null {
+  if (!project || !a.tool || !a.exact) return null
   return {
     tool: a.tool,
-    field,
-    value: field ? summary! : "",
+    field: a.exact.field,
+    value: a.exact.value,
     project,
     projectName: project.split(/[\\/]/).filter(Boolean).pop() ?? project,
   }
@@ -78,8 +73,9 @@ const WHY: Record<string, string> = {
 export async function answerApproval(
   a: Approval,
   answer: ApprovalAnswer,
-  rule?: AlwaysRule | null,
+  o: { rule?: AlwaysRule | null; seen?: string } = {},
 ): Promise<string | null> {
+  const rule = o.rule
   if (answer === "rule") {
     if (!rule) return "hexmap can't name this action for a rule: allow it once instead."
     const user = usePolicy.getState().state?.user
@@ -102,7 +98,15 @@ export async function answerApproval(
     )
     return null
   }
-  const r = await ipc.approvalsAnswer(a.paneId, a.waitId, answer === "rule" ? "once" : answer)
+  // (a terminal's: typed only into the dialog the user was shown)
+  if (!o.seen) return "Its dialog isn't read yet: try again in a moment."
+  const r = await ipc.approvalsAnswer(
+    a.paneId,
+    a.waitId,
+    answer === "rule" ? "once" : answer,
+    o.seen,
+    a.rule,
+  )
   return r.ok ? null : (WHY[r.reason] ?? WHY.error!)
 }
 

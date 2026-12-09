@@ -706,3 +706,14 @@ describe("projects and override (PR 6)", () => {
     ).toMatch(/only goes with/)
   })
 })
+
+describe("override is the user's alone", () => {
+  it("a project's file can't carry it", () => {
+    const f = parsePolicy(
+      "rules:\n  - {name: X, decision: allow, override: true, tools: [Bash]}\n",
+      "project",
+    )
+    expect(f.rules).toEqual([])
+    expect(f.errors[0]!.message).toMatch(/only works in your own/)
+  })
+})

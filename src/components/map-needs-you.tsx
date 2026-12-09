@@ -86,7 +86,10 @@ function NeedsCard({ agent: a, repo, ago }: { agent: FleetAgent; repo: FleetRepo
     ? (node.notified?.type === "permission_prompt" && asked) || `Wants to use ${tool ?? "a tool"}`
     : asked || node?.lastMessage || "Waiting for your answer"
   // (its approval, when hexmap can answer it: Allow once / Deny on the card)
-  const approval = useApprovals().find((x) => x.paneId === a.paneId && x.can.includes("once"))
+  // (a chat's only: a terminal's is answered where its dialog shows, in full, on Approvals)
+  const approval = useApprovals().find(
+    (x) => x.via === "chat" && x.paneId === a.paneId && x.can.includes("once"),
+  )
   const [note, setNote] = useState<string | null>(null)
   const answer = (how: "once" | "deny") =>
     approval && void answerApproval(approval, how).then(setNote)

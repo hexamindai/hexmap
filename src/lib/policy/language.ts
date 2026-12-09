@@ -198,6 +198,11 @@ function ruleOf(
       if (val) r.override = true
     }
   }
+  if (r.override && source === "project")
+    throw new Bad(
+      `"override" only works in your own policy.yml (a project's file can't outrank your asks)`,
+      n,
+    )
   if (r.override && r.decision !== "allow")
     throw new Bad(`"override" only goes with "decision: allow" (an allow that wins over asks)`, n)
   if (!r.name) throw new Bad(`a rule needs a "name"`, n)

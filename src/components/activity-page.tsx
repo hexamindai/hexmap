@@ -22,6 +22,10 @@ const time = (t: number) =>
   new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** A logged agent's kind: one this build doesn't know (a newer build's log) reads as Claude's. */
+const kindOf = (a: string | undefined): AgentKind =>
+  a && a in AGENT_KINDS ? (a as AgentKind) : "claude"
+
 function Mark({ kind }: { kind: AgentKind }) {
   const scheme = useStore((s) => activeTheme(s).scheme)
   const Icon = agentIcon(kind)
@@ -162,11 +166,13 @@ export function ActivityPage() {
               return (
                 <div key={i} className="act-row">
                   <span className="act-time">{time(r.at)}</span>
-                  <Mark kind={(r.agent as AgentKind) ?? "claude"} />
+                  <Mark kind={kindOf(r.agent)} />
                   <span className="act-what">
                     <span>
-                      {agentInfo((r.agent as AgentKind) ?? "claude").label} wanted to{" "}
-                      {actionWords(r.tool)}
+                      {r.agent && !(r.agent in AGENT_KINDS)
+                        ? r.agent
+                        : agentInfo(kindOf(r.agent)).label}{" "}
+                      wanted to {actionWords(r.tool)}
                       {r.project ? <span className="faint"> · {base(r.project)}</span> : null}
                     </span>
                     {r.summary && <code title={r.summary}>{shortPath(r.summary, r.project)}</code>}

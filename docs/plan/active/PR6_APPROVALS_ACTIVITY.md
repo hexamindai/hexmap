@@ -68,3 +68,29 @@ outcome), each row with time, agent, action, outcome and decided by; export (JSO
 - Terminal answers for Claude only (others: "answer in the terminal") until PR 7.
 - No batching of similar asks; "Always" is the exact command.
 - Deny with a note: chats only (the SDK's deny message); a terminal's TUI takes no note.
+
+## Built and checked (2026-12-09)
+
+- Real app, on the demo kit (9 checks): the chat's deploy ask and a terminal's dialog listed with
+  the rule that asked and the command; Allow once and the chat goes on; Activity shows it, yours.
+- Shortcut kept: a notification doesn't open the request when clicked (hexmap's notify has no
+  click yet).
+
+## Review rounds
+
+- **Round 1** (4 severe, 3 important, 3 nits; all fixed):
+  - Severe: an answer could be typed into another dialog than the one shown (only the wait's id
+    was checked). The page sends the dialog it shows (its signature, read again every 2 s) and
+    main types only into that one; a key at the desktop or from a phone closes the dialog's twin
+    event too.
+  - Severe: "Always" could write a rule for a whole tool (no exact action named). It's offered
+    only with the action in full: a chat's call input, a terminal's PermissionRequest command
+    (the full one, never the screen's wrapped line).
+  - Severe: a held or doubled key answered the next request. Key repeat is ignored, and keys
+    count only once a request has been on screen a moment.
+  - Severe: a trusted project file could carry `override` and outrank the user's asks. Only
+    the user's own file can.
+  - Fixed: answering one call's dialog left another call's open; the rule that asked is matched
+    by tool; the Map's Allow / Deny for chats only (a terminal's shows its dialog on Approvals);
+    the log's tool and rule for a terminal answer; Activity's reads cached per file, never
+    spread; "today" is the local day; an agent this build doesn't know never blanks Activity.

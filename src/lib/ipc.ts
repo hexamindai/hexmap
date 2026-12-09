@@ -217,6 +217,8 @@ export interface Ipc {
     pane: string,
     waitId: string,
     answer: "once" | "session" | "deny",
+    seen: string, // the dialog shown (dialogSignature): typed only into that one
+    rule?: string, // the rule that asked, for the log
   ) => Promise<{ ok: true } | { ok: false; reason: string }>
   onApprovalsTerminal: (cb: (list: TerminalWait[]) => void) => () => void
   chatClose: (id: string) => Promise<void> // ends its agent (pending asks denied)

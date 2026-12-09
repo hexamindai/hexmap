@@ -17,6 +17,7 @@ export type ChatAsk =
       summary: string // what it runs or touches (a command, a path)
       title?: string // the agent's own sentence for it ("Claude wants to …")
       rule?: string // the hexmap rule that asked (the policy gate)
+      exact?: { field: "command" | "path"; value: string } // what it asks for, in full
       always: boolean // "Always (for this session)" is offered
       since?: number // when it started waiting (the host's clock)
     }

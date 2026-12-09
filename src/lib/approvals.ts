@@ -19,8 +19,15 @@ export interface Approval {
   summary?: string // what it runs or touches, when known (a chat's; a terminal's from its dialog)
   title?: string // the agent's own sentence
   rule?: string // the hexmap rule that asked, when one did
+  exact?: Exact // what it asks for, in full (Always matches it exactly); none: no Always
   since: number
   can: ApprovalAnswer[] // empty: answer it where it waits (a question, an agent we can't type for)
+}
+
+/** An action in full: the command or the path it asks for (never a display summary). */
+export interface Exact {
+  field: "command" | "path"
+  value: string
 }
 
 /** A terminal pane's open dialog, as main tracks it. */
@@ -31,6 +38,7 @@ export interface TerminalWait {
   subAgent?: string
   kind: "permission" | "question"
   tool?: string
+  exact?: Exact
   message?: string
   since: number
   cwd?: string // its agent's folder (its project's, for "Always" and the log)
@@ -43,12 +51,14 @@ const ASKED_WINDOW_MS = 60_000
 export function askedBy(
   decisions: readonly PaneDecision[] | undefined,
   since: number,
+  tool?: string,
   toolUseId?: string,
 ): string | undefined {
   if (!decisions) return undefined
   for (let i = decisions.length - 1; i >= 0; i--) {
     const d = decisions[i]!
     if (d.decision !== "ask") continue
+    if (tool && d.tool && d.tool !== tool) continue // (another tool's ask)
     if (
       toolUseId ? d.toolUseId === toolUseId : d.at <= since + 2000 && since - d.at < ASKED_WINDOW_MS
     )
@@ -76,7 +86,6 @@ export function chatApprovals(
         agent: agentOf(paneId),
         paneId,
         kind: "question",
-        tool: "AskUserQuestion",
         title: ask.questions.map((q) => q.question).join(" · "),
         since,
         can: [], // (its options are answered in the chat)
@@ -92,7 +101,8 @@ export function chatApprovals(
         tool: ask.tool,
         summary: ask.summary,
         title: ask.title,
-        rule: ask.rule ?? askedBy(decisions[paneId], since, ask.id),
+        rule: ask.rule ?? askedBy(decisions[paneId], since, ask.tool, ask.id),
+        ...(ask.exact ? { exact: ask.exact } : {}),
         since,
         can: ["once", ...(ask.always ? (["session"] as const) : []), "rule", "deny"],
       })
@@ -114,7 +124,8 @@ export function terminalApprovals(
     kind: w.kind,
     tool: w.tool,
     title: w.message,
-    rule: askedBy(decisions[w.paneId], w.since),
+    rule: askedBy(decisions[w.paneId], w.since, w.tool),
+    ...(w.exact ? { exact: w.exact } : {}),
     since: w.since,
     // (no "session": a TUI's "always" writes the agent's own settings, never hexmap's)
     can: w.answerable && w.kind === "permission" ? ["once", "rule", "deny"] : [],

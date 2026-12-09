@@ -331,8 +331,14 @@ const api = {
   approvalsTerminal: () => ipcRenderer.invoke("approvals:terminal") as Promise<TerminalWait[]>,
   approvalsDialog: (pane: string) =>
     ipcRenderer.invoke("approvals:dialog", pane) as Promise<Dialog | null>,
-  approvalsAnswer: (pane: string, waitId: string, answer: "once" | "session" | "deny") =>
-    ipcRenderer.invoke("approvals:answer", pane, waitId, answer) as Promise<
+  approvalsAnswer: (
+    pane: string,
+    waitId: string,
+    answer: "once" | "session" | "deny",
+    seen: string,
+    rule?: string,
+  ) =>
+    ipcRenderer.invoke("approvals:answer", pane, waitId, answer, seen, rule) as Promise<
       { ok: true } | { ok: false; reason: string }
     >,
   onApprovalsTerminal: (cb: (list: TerminalWait[]) => void) => {

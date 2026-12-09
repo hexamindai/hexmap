@@ -109,6 +109,10 @@ export function normalizeHookEvent(raw: unknown, paneId?: string): AgentEvent | 
     toolName,
     toolKey: toolName && r.tool_input !== undefined ? toolCallKey(toolName, ti) : undefined,
     filePath,
+    command:
+      r.hook_event_name === "PermissionRequest" && typeof ti.command === "string"
+        ? (ti.command as string).slice(0, 8000)
+        : undefined,
     message: str(r.message) ?? str(r.last_assistant_message),
     notificationType: str(r.notification_type),
     worktreePath: str(r.worktree_path),
