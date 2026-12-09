@@ -62,7 +62,7 @@ describe("TerminalApprovals", () => {
     const off = setup(null).t
     expect(await off.answer("p1", off.list()[0]!.id, "once", SEEN)).toEqual({
       ok: false,
-      reason: "unsupported",
+      reason: "busy", // (its screen not read: try again)
     })
     const changed = setup(["$ ls"]).t
     expect(await changed.answer("p1", changed.list()[0]!.id, "once", SEEN)).toEqual({

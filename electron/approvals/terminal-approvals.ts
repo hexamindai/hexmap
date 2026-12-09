@@ -30,7 +30,7 @@ type Twinish = { agent: string; kind: string; key: string }
 
 export type AnswerResult =
   | { ok: true; answered: Answered }
-  | { ok: false; reason: "stale" | "changed" | "unsupported" | "error" }
+  | { ok: false; reason: "stale" | "changed" | "unsupported" | "busy" | "error" }
 
 export class TerminalApprovals {
   private readonly waits = new WaitTracker()
@@ -127,7 +127,7 @@ export class TerminalApprovals {
     const w = front()
     if (!w || w.id !== waitId) return { ok: false, reason: "stale" }
     const lines = await this.deps.screen(pane)
-    if (!lines) return { ok: false, reason: "unsupported" }
+    if (!lines) return { ok: false, reason: "busy" } // (not read in time: try again)
     const d = parseDialog(lines)
     if (!d || d.kind !== "permission" || dialogSignature(d) !== seen)
       return { ok: false, reason: "changed" }

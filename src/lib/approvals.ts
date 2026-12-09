@@ -124,7 +124,7 @@ export function terminalApprovals(
     kind: w.kind,
     tool: w.tool,
     title: w.message,
-    rule: askedBy(decisions[w.paneId], w.since, w.tool),
+    rule: w.tool ? askedBy(decisions[w.paneId], w.since, w.tool) : undefined, // (no guess)
     ...(w.exact ? { exact: w.exact } : {}),
     since: w.since,
     // (no "session": a TUI's "always" writes the agent's own settings, never hexmap's)
