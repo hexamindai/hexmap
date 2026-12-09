@@ -125,6 +125,8 @@ import { startClaudeChat } from "./agents/claude-headless"
 import { parseChatAnswer, parseChatOpen } from "../src/lib/chat-session"
 import { PolicyHost, type DecisionRecord } from "./policy/policy-host"
 import { GateClient } from "./policy/gate-client"
+import { placeOf } from "../src/lib/policy/resolve"
+import { TerminalApprovals } from "./approvals/terminal-approvals"
 import { copyOut } from "./policy/copy-out"
 
 // This process's profile (a dev build is `dev`): picked before anything reads a path. An
@@ -829,6 +831,7 @@ async function startAgentObservability(): Promise<void> {
       // (a gate's decision is no session's life: never a lead's activity, its name or its tokens)
       const lives = events.filter((ev) => ev.event !== "PolicyDecision")
       remoteControl?.agentEvents(lives) // remote chat view: leads + read the transcripts now
+      terminalApprovals.apply(lives) // (the desktop's Approvals page: terminals' open dialogs)
       // Session-level events locate where each pane's session keeps its name/colour → track
       // it for the pane accent (async + debounced; SessionEnd stops it).
       const plan = planMeta(lives, (ev) => {
@@ -1299,6 +1302,22 @@ const installedAgents = agentInstallLookup({
 })
 // The policy gate's files (docs/plan/done/PR4_POLICY_GATE.md): read and watched in main,
 // compiled for the terminal hook, decided here for chat sessions. Made on first use.
+// Approvals waiting in terminal panes (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): the agents'
+// dialogs from hook events, answered from the desktop's Approvals page by the agent's own keys.
+const terminalApprovals = new TerminalApprovals({
+  screen: (pane) => askScreen(pane),
+  write: (pane, data) => {
+    const rec = sessions.get(pane)
+    if (!rec || pendingSpawns.pending(pane)) return false
+    rec.proc.write(data)
+    return true
+  },
+  changed: (list) => {
+    if (mainWindow && !mainWindow.isDestroyed())
+      mainWindow.webContents.send("approvals:terminal", list)
+  },
+})
+
 let policyHost: PolicyHost | null = null
 // (chats decide in a worker: a rule's regex comes from files anyone can commit)
 const gateClient = new GateClient(() =>
@@ -1325,8 +1344,38 @@ const logDecisions = (events: AgentEvent[]) => {
         decision: ev.policy.decision,
         tool: ev.toolName ?? "",
         session: ev.sessionId,
+        agent: agentOf(ev),
+        ...(ev.policy.summary ? { summary: ev.policy.summary } : {}),
+        by: "rule",
       })
   void policy().record(ds)
+}
+
+/** Your answer to an ask (a chat's card, the Approvals page), into the log. */
+const logAnswer = (o: {
+  agent: AgentKind
+  cwd?: string
+  tool?: string
+  summary?: string
+  rule?: string
+  session?: string
+  allowed: boolean
+}) => {
+  const at = o.cwd ? placeOf(policy().compiled(), o.cwd, fs.realpathSync.native) : null
+  void policy().record([
+    {
+      at: Date.now(),
+      project: at?.project ?? null,
+      rule: o.rule ?? "",
+      decision: "ask",
+      tool: o.tool ?? "",
+      ...(o.session ? { session: o.session } : {}),
+      agent: o.agent,
+      ...(o.summary ? { summary: o.summary.slice(0, 300) } : {}),
+      by: "you",
+      answer: o.allowed ? "allowed" : "denied",
+    },
+  ])
 }
 
 // Headless chat sessions (electron/chat): their updates on the chat channel, their agents'
@@ -1482,6 +1531,7 @@ function registerIpc() {
     if (remoteMachines?.has(id)) return remoteMachines.write(id, data)
     sessions.get(id)?.proc.write(data)
     remoteControl?.localInput(id, data) // an answer key closes the pane's dialogs (O(1) if none)
+    terminalApprovals.localInput(id, data)
   })
   // The desktop's own typing in a pane another machine sizes takes the size back (the renderer
   // says so for real keys: its replies to the program's queries are no one typing).
@@ -1511,6 +1561,7 @@ function registerIpc() {
     releaseChat(id) // its chat's reader too, if it ever showed one
     sessionLedger().drop(id) // closed on purpose — don't resume its Claude session
     remoteControl?.paneGone(id)
+    terminalApprovals.drop(id)
     if (sessions.get(id)?.tapped) remoteControl?.tapReset(id) // a watching device hears it's gone
     pendingSpawns.kill(id) // still preparing: it must not start at all
     remoteMachines?.kill(id)
@@ -1908,7 +1959,19 @@ function registerIpc() {
   })
   ipcMain.on("chat:answer", (_e, id: unknown, askId: unknown, answer: unknown) => {
     const a = parseChatAnswer(answer)
-    if (typeof id === "string" && typeof askId === "string" && a) chatHosts.answer(id, askId, a)
+    if (typeof id !== "string" || typeof askId !== "string" || !a) return
+    const done = chatHosts.answer(id, askId, a)
+    // (your answer to a permission ask, for Activity)
+    if (done?.ask.kind === "permission" && (a.kind === "allow" || a.kind === "deny"))
+      logAnswer({
+        agent: done.agent,
+        cwd: done.cwd,
+        tool: done.ask.tool,
+        summary: done.ask.summary,
+        rule: done.ask.rule,
+        session: done.sessionId,
+        allowed: a.kind === "allow",
+      })
   })
   // A reloaded renderer: the chats still running here (it attaches to each, so a background one
   // waiting on an ask shows on the Map and in the sidebar again).
@@ -1937,6 +2000,24 @@ function registerIpc() {
       : false,
   )
   ipcMain.handle("policy:counts", () => policy().counts(7))
+  // Approvals in terminals (the page's list, the dialog in full, an answer)
+  ipcMain.handle("approvals:terminal", () => terminalApprovals.list())
+  ipcMain.handle("approvals:dialog", (_e, pane: unknown) =>
+    typeof pane === "string" ? terminalApprovals.dialog(pane) : null,
+  )
+  ipcMain.handle("approvals:answer", (_e, pane: unknown, waitId: unknown, answer: unknown) =>
+    typeof pane === "string" &&
+    typeof waitId === "string" &&
+    (answer === "once" || answer === "session" || answer === "deny")
+      ? terminalApprovals.answer(pane, waitId, answer).then((r) => {
+          if (r.ok) logAnswer({ ...r.answered, allowed: answer !== "deny" })
+          return r.ok ? { ok: true } : r
+        })
+      : { ok: false, reason: "error" },
+  )
+  ipcMain.handle("policy:activity", (_e, days: unknown) =>
+    policy().activity(typeof days === "number" && days > 0 && days <= 30 ? days : 30),
+  )
   // (answers once the agent's process is gone: Open in terminal resumes the session only then)
   ipcMain.handle("chat:close", async (_e, id: unknown) => {
     if (typeof id === "string") await chatHosts.close(id)

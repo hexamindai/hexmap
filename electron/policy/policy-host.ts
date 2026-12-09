@@ -11,22 +11,13 @@ import { parsePolicy } from "../../src/lib/policy/language"
 import { COMPILED_VERSION } from "../../src/lib/policy/resolve"
 import type {
   CompiledPolicy,
+  DecisionRecord,
   PolicyFile,
   PolicyFileState,
   PolicyState,
 } from "../../src/lib/policy/types"
 
-export type { PolicyFileState, PolicyState }
-
-/** One decision, as logged. */
-export interface DecisionRecord {
-  at: number
-  project: string | null
-  rule: string
-  decision: string
-  tool: string
-  session?: string
-}
+export type { DecisionRecord, PolicyFileState, PolicyState }
 
 const KEEP_DAYS = 30
 const POLL_MS = 1500
@@ -338,6 +329,11 @@ export class PolicyHost {
     return out
   }
 
+  /** Activity: the log's records, newest first. */
+  activity(days = 30) {
+    return readActivity(this.dir, days)
+  }
+
   dispose() {
     for (const f of this.polled) fs.unwatchFile(f)
     this.polled.clear()
@@ -352,4 +348,46 @@ export function newerPolicyIn(config: string): boolean {
   } catch {
     return false
   }
+}
+
+/** The log's records over the last `days` days, newest first (Activity), at most `max`. */
+export async function readActivity(
+  dir: string,
+  days = 30,
+  max = 5000,
+  now = Date.now(),
+): Promise<DecisionRecord[]> {
+  const logDir = path.join(dir, "log")
+  let files: string[]
+  try {
+    files = (await fsp.readdir(logDir))
+      .filter((f) => f.endsWith(".jsonl"))
+      .sort()
+      .reverse()
+  } catch {
+    return []
+  }
+  const since = day(now - (days - 1) * 86_400_000)
+  const out: DecisionRecord[] = []
+  for (const f of files) {
+    if (f.replace(/\.jsonl$/, "") < since) break
+    let text: string
+    try {
+      text = await fsp.readFile(path.join(logDir, f), "utf8")
+    } catch {
+      continue
+    }
+    const rows: DecisionRecord[] = []
+    for (const line of text.split("\n")) {
+      if (!line) continue
+      try {
+        rows.push(JSON.parse(line) as DecisionRecord)
+      } catch {
+        /* a torn line */
+      }
+    }
+    out.push(...rows.reverse())
+    if (out.length >= max) break
+  }
+  return out.slice(0, max)
 }

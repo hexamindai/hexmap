@@ -15,6 +15,8 @@ import { SettingsPanel } from "./components/settings-panel"
 import { PrDialog } from "./components/pr-dialog"
 import { FleetView } from "./components/fleet-view"
 import { PoliciesPage } from "./components/policies-page"
+import { ApprovalsPage } from "./components/approvals-page"
+import { ActivityPage } from "./components/activity-page"
 import { PolicySync } from "./components/policy-sync"
 import { usePolicy } from "./lib/policy-store"
 import { FilePreview } from "./components/file-preview"
@@ -827,8 +829,12 @@ function App() {
           <div className="content">
             {activeView === "fleet" ? (
               <FleetView />
+            ) : activeView === "approvals" ? (
+              <ApprovalsPage />
             ) : activeView === "policies" ? (
               <PoliciesPage />
+            ) : activeView === "activity" ? (
+              <ActivityPage />
             ) : activeTab ? (
               <PaneLayout key={activeTab.id} node={activeTab.root} tabId={activeTab.id} />
             ) : (

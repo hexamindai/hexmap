@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { setExtends, setPresetRuleOff, setRuleEnabled, withNewRule } from "./edit"
+import { setExtends, setPresetRuleOff, setRuleEnabled, withAlwaysRule, withNewRule } from "./edit"
 import { parsePolicy } from "./language"
 import { categoryOf, describeRule, ruleRows } from "./describe"
 import { PRESET_RULES } from "./presets"
@@ -109,5 +109,35 @@ describe("Add rule's line", () => {
     const t = "rules:\n  - name: A new rule 2\n    decision: ask\n"
     const r = withNewRule(t)
     expect(r.text.split("\n")[r.line - 1]).toMatch(/name: A new rule$/)
+  })
+})
+
+describe("Always, from an approval", () => {
+  it("adds an override allow for the exact command in one project", () => {
+    const r = withAlwaysRule("rules: []\n", {
+      tool: "Bash",
+      field: "command",
+      value: "rm -rf dist",
+      project: "/w/shop",
+      projectName: "shop",
+    })
+    expect(r.name).toBe("Always rm -rf dist in shop")
+    const f = parsePolicy(r.text, "user")
+    expect(f.errors).toEqual([])
+    expect(f.rules[0]).toMatchObject({
+      decision: "allow",
+      override: true,
+      tools: ["Bash"],
+      projects: ["/w/shop"],
+    })
+    expect(
+      withAlwaysRule(r.text, {
+        tool: "Bash",
+        field: "command",
+        value: "rm -rf dist",
+        project: "/w/shop",
+        projectName: "shop",
+      }).name,
+    ).toBe("Always rm -rf dist in shop (2)")
   })
 })

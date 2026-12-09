@@ -29,6 +29,7 @@ export interface Wait {
   key: string // the tool call (toolKey) when known, else "?"
   kind: "permission" | "question"
   message?: string
+  tool?: string // the tool it asks about, when the agent said (PermissionRequest, a question)
   since: number
 }
 
@@ -63,6 +64,11 @@ export class WaitTracker {
   /** The pane's open dialogs, oldest first (step 4's answer cards). */
   waits(pane: string): Wait[] {
     return this.panes.get(pane) ?? []
+  }
+
+  /** Every pane's open dialogs (the desktop's Approvals page). */
+  all(): [string, Wait[]][] {
+    return [...this.panes]
   }
 
   /** Anything open at all: keeps the per-keystroke check to one size test. */
@@ -110,7 +116,13 @@ export class WaitTracker {
         return
       }
       case "PermissionRequest":
-        this.open(pane, { agent, key: ev.toolKey ?? "?", kind: "permission", message: ev.message })
+        this.open(pane, {
+          agent,
+          key: ev.toolKey ?? "?",
+          kind: "permission",
+          message: ev.message,
+          ...(ev.toolName ? { tool: ev.toolName } : {}),
+        })
         return
       case "PreToolUse": {
         const key = ev.toolKey ?? "?"
@@ -121,7 +133,7 @@ export class WaitTracker {
         if (answersSilently(ev.agent))
           this.close(pane, (w) => w.agent === agent && w.key !== key && w.key !== "?")
         if (QUESTION_TOOLS.has(ev.toolName ?? ""))
-          this.open(pane, { agent, key, kind: "question", message: ev.message })
+          this.open(pane, { agent, key, kind: "question", message: ev.message, tool: ev.toolName })
         return
       }
       case "PostToolUse":

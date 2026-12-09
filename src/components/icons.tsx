@@ -59,6 +59,7 @@ import {
   ListChecks as LListChecks,
   ShieldCheck as LShieldCheck,
   Lock as LLock,
+  Activity as LActivity,
   Rows2,
   Scan,
   RotateCcw,
@@ -177,6 +178,7 @@ export const Plus = wrap(LPlus)
 export const ListChecks = wrap(LListChecks)
 export const ShieldCheck = wrap(LShieldCheck)
 export const Lock = wrap(LLock)
+export const Pulse = wrap(LActivity)
 export const PushPin = wrap(Pin)
 export const PushPinSlash = wrap(PinOff)
 export const Rows = wrap(Rows2)

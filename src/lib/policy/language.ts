@@ -69,7 +69,17 @@ export function canBacktrackForever(src: string): boolean {
   }
   return false
 }
-const RULE_KEYS = ["name", "decision", "tools", "agents", "when", "reason", "enabled"]
+const RULE_KEYS = [
+  "name",
+  "decision",
+  "tools",
+  "agents",
+  "projects",
+  "when",
+  "reason",
+  "enabled",
+  "override",
+]
 const TOP_KEYS = ["version", "extends", "disable", "rules"]
 
 class Bad extends Error {
@@ -182,8 +192,14 @@ function ruleOf(
     } else if (k === "enabled") {
       if (typeof val !== "boolean") throw new Bad(`"enabled" is true or false`, v ?? key)
       if (!val) r.enabled = false
+    } else if (k === "projects") r.projects = strings(v, `"projects"`)
+    else if (k === "override") {
+      if (typeof val !== "boolean") throw new Bad(`"override" is true or false`, v ?? key)
+      if (val) r.override = true
     }
   }
+  if (r.override && r.decision !== "allow")
+    throw new Bad(`"override" only goes with "decision: allow" (an allow that wins over asks)`, n)
   if (!r.name) throw new Bad(`a rule needs a "name"`, n)
   if (!r.decision) throw new Bad(`"${r.name}" needs a "decision" (allow, ask or block)`, n)
   return r as Rule

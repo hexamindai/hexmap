@@ -55,6 +55,50 @@ export function setPresetRuleOff(text: string, name: string, off: boolean): stri
   return out(d)
 }
 
+/** "Always" from an approval: an allow that wins over asks, for one project, matching this
+ *  exact action (a command, or a path) — added to the user's file. The rule's name back too. */
+export function withAlwaysRule(
+  text: string,
+  o: {
+    tool: string
+    field: "command" | "path" | null
+    value: string
+    project: string
+    projectName: string
+  },
+): { text: string; name: string } {
+  const d = doc(text || "version: 1\n")
+  let rules = d.get("rules", true)
+  if (!isSeq(rules)) {
+    rules = d.createNode([])
+    d.set("rules", rules)
+  }
+  const short = o.value.length > 48 ? `${o.value.slice(0, 47)}…` : o.value
+  const base = o.field
+    ? `Always ${short} in ${o.projectName}`
+    : `Always ${o.tool} in ${o.projectName}`
+  const taken = new Set(
+    (isSeq(rules) ? rules.items : []).map((r) => (isMap(r) ? r.get("name") : null)),
+  )
+  let name = base
+  for (let i = 2; taken.has(name); i++) name = `${base} (${i})`
+  const rule: Record<string, unknown> = {
+    name,
+    decision: "allow",
+    override: true,
+    tools: [o.tool],
+    projects: [o.project],
+  }
+  if (o.field) rule.when = { [o.field]: { equals: o.value } }
+  const node = d.createNode(rule)
+  for (const k of ["tools", "projects"]) {
+    const x = node.get(k, true)
+    if (isSeq(x)) x.flow = true
+  }
+  ;(rules as { add(x: unknown): void }).add(node)
+  return { text: out(d), name }
+}
+
 /** A new rule's template, added at the end of the file's rules (the page's "Add rule"), and
  *  the line it starts on. */
 export function withNewRule(text: string, name = "A new rule"): { text: string; line: number } {

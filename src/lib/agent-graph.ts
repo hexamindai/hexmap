@@ -101,7 +101,13 @@ export interface AgentEvent {
   context?: ContextBreakdown // synthetic "ContextUsage" event: what fills its context (chats)
   toolUseId?: string // tool_use_id: one tool call (PreToolUse, PolicyDecision)
   // "PolicyDecision" (the policy gate): what a rule decided for one tool call
-  policy?: { decision: "allow" | "ask" | "block"; rule: string; source?: string; project?: string }
+  policy?: {
+    decision: "allow" | "ask" | "block"
+    rule: string
+    source?: string
+    project?: string
+    summary?: string // what the call runs or touches (a command, a path)
+  }
 }
 
 /** What fills an agent's context, by part (Claude's own `/context`): used, free, reserved. */

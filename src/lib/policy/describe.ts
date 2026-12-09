@@ -55,9 +55,13 @@ export function describeRule(r: Rule): string {
   return r.when ? `${tools} · ${describeCond(r.when)}` : tools
 }
 
-/** Who a rule applies to. */
-export const appliesTo = (r: Rule, label: (agent: string) => string): string =>
-  r.agents?.length ? r.agents.map(label).join(", ") : "All agents"
+/** Who a rule applies to (and where, when it's for some projects only). */
+export const appliesTo = (r: Rule, label: (agent: string) => string): string => {
+  const who = r.agents?.length ? r.agents.map(label).join(", ") : "All agents"
+  if (!r.projects?.length) return who
+  const where = r.projects.map((p) => p.split(/[\\/]/).filter(Boolean).pop() ?? p).join(", ")
+  return `${who} · ${where}`
+}
 
 /** One row of the Rules page: every rule, the ones not in force too (and why not). */
 export interface RuleRow {
@@ -96,4 +100,27 @@ export function ruleRows(
   for (const r of PRESET_RULES[preset])
     if (!named.has(r.name)) add(r, off.has(r.name) ? "switched off" : undefined)
   return { rows, preset }
+}
+
+/** What a tool call runs or touches, in a line (the log's and Activity's): its command, path or
+ *  address, capped; never a file's contents. */
+export function actionSummary(input: unknown): string {
+  const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>
+  for (const k of ["command", "file_path", "notebook_path", "path", "url", "pattern"])
+    if (typeof i[k] === "string" && i[k]) return (i[k] as string).replace(/\s+/g, " ").slice(0, 300)
+  return ""
+}
+
+/** What a tool call does, in words ("run a command", "change a file"): the page's title. */
+export function actionWords(tool: string | undefined): string {
+  if (!tool) return "do something"
+  if (/^(Bash|shell|exec|bash)$/i.test(tool)) return "run a command"
+  if (/^(Edit|MultiEdit|Write|NotebookEdit|edit|write|patch|apply_patch)$/.test(tool))
+    return "change a file"
+  if (/^(Read|read)$/.test(tool)) return "read a file"
+  if (/^(Grep|Glob|grep|glob|search)$/i.test(tool)) return "search the files"
+  if (/^(WebFetch|webfetch|fetch)$/i.test(tool)) return "fetch a web page"
+  const mcp = /^mcp__([^_]+(?:_[^_]+)*)__(.+)$/.exec(tool)
+  if (mcp) return `use ${mcp[1]}'s ${(mcp[2] ?? "").replace(/_/g, " ")}`
+  return `use ${tool}`
 }

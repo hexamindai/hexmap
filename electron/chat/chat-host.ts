@@ -190,13 +190,19 @@ export class ChatHosts {
   }
 
   /** The user's answer to ask `askId` (a stale one does nothing). */
-  answer(id: string, askId: string, answer: ChatAnswer): void {
+  /** Answer chat `id`'s ask `askId`: the ask and its session, for the log (null: none). */
+  answer(
+    id: string,
+    askId: string,
+    answer: ChatAnswer,
+  ): { ask: ChatAsk; agent: AgentKind; cwd: string; sessionId: string } | null {
     const h = this.hosts.get(id)
     const i = h?.asks.findIndex((a) => a.ask.id === askId) ?? -1
-    if (!h || i < 0) return
+    if (!h || i < 0) return null
     const [a] = h.asks.splice(i, 1)
     this.update(id, { ask: h.asks[0]?.ask ?? null })
     a!.resolve(answer)
+    return { ask: a!.ask, agent: h.agent, cwd: h.cwd, sessionId: h.sessionId }
   }
 
   /** End chat `id`: resolves once its agent's process is gone (or after a bounded wait). */
@@ -256,9 +262,9 @@ export class ChatHosts {
     // (a call already given up on: its card would hold the chat with nothing to answer)
     if (h.ended || this.hosts.get(id) !== h || signal.aborted) return Promise.resolve(DENY)
     return new Promise<ChatAnswer>((resolve) => {
-      const entry = { ask, resolve }
+      const entry = { ask: { ...ask, since: Date.now() }, resolve }
       h.asks.push(entry)
-      if (h.asks.length === 1) this.update(id, { ask })
+      if (h.asks.length === 1) this.update(id, { ask: entry.ask })
       signal.addEventListener(
         "abort",
         () => {

@@ -1,6 +1,6 @@
 // The Map page's right column (docs/architecture/DESIGN.md, "Map"): the agents waiting on the
-// user, one card each, with what they want and a way into their session. Allow / Deny come with
-// the policy gate (a later PR): here the user answers in the session itself.
+// user, one card each, with what they want and a way into their session. An approval hexmap can
+// answer (docs/plan/active/PR6_APPROVALS_ACTIVITY.md) gets Allow / Deny right here.
 import { useEffect, useRef, useState } from "react"
 import { useStore, activeTheme } from "../store"
 import { titleFor, useSessionView } from "../lib/session-view-store"
@@ -12,6 +12,7 @@ import type { AgentKind } from "../lib/agent-graph"
 import { agentIcon } from "./agent-icon"
 import { openSession } from "./refocus-terminal"
 import { CheckCircle } from "./icons"
+import { answerApproval, useApprovals } from "../lib/approvals-store"
 
 /** An agent's icon on a round chip (the design's avatar). */
 export function MapAvatar({ kind, size = 24 }: { kind: AgentKind; size?: number }) {
@@ -84,6 +85,11 @@ function NeedsCard({ agent: a, repo, ago }: { agent: FleetAgent; repo: FleetRepo
   const wants = node?.waitingFor
     ? (node.notified?.type === "permission_prompt" && asked) || `Wants to use ${tool ?? "a tool"}`
     : asked || node?.lastMessage || "Waiting for your answer"
+  // (its approval, when hexmap can answer it: Allow once / Deny on the card)
+  const approval = useApprovals().find((x) => x.paneId === a.paneId && x.can.includes("once"))
+  const [note, setNote] = useState<string | null>(null)
+  const answer = (how: "once" | "deny") =>
+    approval && void answerApproval(approval, how).then(setNote)
   return (
     <article className="map-need">
       <div className="map-need-who">
@@ -96,6 +102,18 @@ function NeedsCard({ agent: a, repo, ago }: { agent: FleetAgent; repo: FleetRepo
         </div>
       </div>
       <div className="map-need-wants">{wants}</div>
+      {approval?.summary && <code className="map-need-cmd">{approval.summary}</code>}
+      {approval && (
+        <div className="map-need-actions">
+          <button className="map-need-allow" onClick={() => answer("once")}>
+            Allow
+          </button>
+          <button className="map-need-deny" onClick={() => answer("deny")}>
+            Deny
+          </button>
+        </div>
+      )}
+      {note && <div className="map-need-note">{note}</div>}
       <button className="map-need-open" onClick={() => openSession(a.paneId)}>
         Open session
       </button>

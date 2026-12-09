@@ -427,7 +427,7 @@ export function TestAction({ rules, root }: { rules: Rule[]; root: string }) {
         ? evaluate(
             rules,
             { agent: "claude", tool, input: { [spec.field]: asked }, cwd: root, home },
-            { root },
+            { root, project: root },
           )
         : null,
     [rules, tool, asked, spec.field, root, home],
