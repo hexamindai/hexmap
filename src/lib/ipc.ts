@@ -208,7 +208,7 @@ export interface Ipc {
   policyTrust: (root: string, hash: string | null) => Promise<boolean> // hash null: untrust
   policyCounts: () => Promise<Record<string, Record<string, number>>> // project → rule → 7 days
   onPolicyState: (cb: (s: PolicyState) => void) => () => void
-  // Approvals in terminals (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): open dialogs, the one
+  // Approvals in terminals (docs/plan/done/PR6_APPROVALS_ACTIVITY.md): open dialogs, the one
   // on a pane's screen in full, an answer typed by the agent's own keys
   policyActivity: (days?: number) => Promise<DecisionRecord[]> // newest first (Activity)
   approvalsTerminal: () => Promise<TerminalWait[]>

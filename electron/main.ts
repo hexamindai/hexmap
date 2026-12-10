@@ -1302,7 +1302,7 @@ const installedAgents = agentInstallLookup({
 })
 // The policy gate's files (docs/plan/done/PR4_POLICY_GATE.md): read and watched in main,
 // compiled for the terminal hook, decided here for chat sessions. Made on first use.
-// Approvals waiting in terminal panes (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): the agents'
+// Approvals waiting in terminal panes (docs/plan/done/PR6_APPROVALS_ACTIVITY.md): the agents'
 // dialogs from hook events, answered from the desktop's Approvals page by the agent's own keys.
 const terminalApprovals = new TerminalApprovals({
   screen: (pane) => askScreen(pane),

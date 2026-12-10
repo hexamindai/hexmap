@@ -1,9 +1,9 @@
-import { execFile } from "node:child_process"
-import { promisify } from "node:util"
+import { execOff } from "./exec-off"
 import fs from "node:fs"
 import path from "node:path"
 
-const exec = promisify(execFile)
+// (spawned off main's thread: exec-off, for commands that only read; a write keeps execFile)
+const exec = execOff
 
 export type ChangeStatus = "M" | "A" | "D" | "R" | "?"
 

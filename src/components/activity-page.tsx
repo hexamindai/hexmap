@@ -1,4 +1,4 @@
-// The Activity page (docs/plan/active/PR6_APPROVALS_ACTIVITY.md; the canvas's "Activity"): what was
+// The Activity page (docs/plan/done/PR6_APPROVALS_ACTIVITY.md; the canvas's "Activity"): what was
 // decided over the last 30 days, and by whom: a rule (allowed, asked, blocked) or you (allowed or
 // denied an ask). Day by day, filtered by project, agent and outcome; exported as JSON. Commands
 // and paths only, never contents (the log's own rule).
