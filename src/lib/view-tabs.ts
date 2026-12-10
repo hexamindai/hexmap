@@ -5,9 +5,9 @@
 import type { Tab } from "../types"
 import type { AgentGraph } from "./agent-graph"
 
-export type ViewKind = "fleet" | "policies"
+export type ViewKind = "fleet" | "approvals" | "policies" | "activity"
 
-export const VIEW_KINDS: readonly ViewKind[] = ["fleet", "policies"]
+export const VIEW_KINDS: readonly ViewKind[] = ["fleet", "approvals", "policies", "activity"]
 
 export const isViewKind = (v: unknown): v is ViewKind =>
   typeof v === "string" && (VIEW_KINDS as readonly string[]).includes(v)
@@ -47,7 +47,12 @@ export function viewDot(
   return working ? "accent" : ""
 }
 
-export const VIEW_LABEL: Record<ViewKind, string> = { fleet: "Map", policies: "Policies" }
+export const VIEW_LABEL: Record<ViewKind, string> = {
+  fleet: "Map",
+  approvals: "Approvals",
+  policies: "Policies",
+  activity: "Activity",
+}
 
 /** hexmap's home: the Map (fleet) tab is always in the bar, first, and can't be closed. */
 export const HOME_VIEWS: readonly ViewKind[] = ["fleet"]

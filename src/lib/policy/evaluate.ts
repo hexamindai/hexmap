@@ -1,15 +1,18 @@
 // The policy engine's decision (docs/plan/done/PR4_POLICY_GATE.md): which rules match a tool
 // call, and what they decide. Pure and dependency-free: the terminal hook bundles this file.
-import type { Action, Cond, Decision, Rule, RuleResult, Tests, Verdict } from "./types"
+import type { Action, Cond, Rule, RuleResult, Tests, Verdict } from "./types"
 
 /** Where the call happens: its project's root (for `inside: project`), and how to resolve a
  *  path to its real one (the hook passes fs.realpathSync; the page, none). */
 export interface Place {
   root?: string // the checkout the session works in (a worktree's own root)
+  project?: string // the project it belongs to (a worktree's: its main checkout), for `projects:`
   real?: (p: string) => string
 }
 
-const RANK: Record<Decision, number> = { allow: 0, ask: 1, block: 2 }
+/** Block beats an override allow (the user's "Always"), which beats ask, which beats allow. */
+const rank = (r: Rule): number =>
+  r.decision === "block" ? 3 : r.decision === "allow" ? (r.override ? 2 : 0) : 1
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [v])
 const str = (v: unknown): string | null =>
@@ -243,7 +246,9 @@ function runTests(
       const written = absPath(s, a)
       forms = every || real === written ? [real] : [written, real]
     } else if (field === "command") {
-      if (every && NOT_PLAIN.test(s)) return { ok: false }
+      // (an allow never covers redirections and subshells, unless it names this very command)
+      const exact = Object.keys(tests).length === 1 && list(tests.equals).some((i) => str(i) === s)
+      if (every && NOT_PLAIN.test(s) && !exact) return { ok: false }
       parts = commandParts(s)
       forms = every ? (parts.length ? parts : [s]) : [s, ...parts]
     } else forms = [s]
@@ -341,6 +346,12 @@ export function checkRule(rule: Rule, a: Action, place?: Place): RuleResult {
   if (rule.enabled === false) return { rule, matched: false, why: "switched off" }
   if (rule.agents && !rule.agents.includes(a.agent))
     return { rule, matched: false, why: `not for ${a.agent}` }
+  if (rule.projects) {
+    const here = place?.project ?? place?.root
+    const p = here ? normalize(here) : ""
+    if (!p || !rule.projects.some((x) => normalize(absPath(x, a)) === p))
+      return { rule, matched: false, why: "not for this project" }
+  }
   if (rule.tools && !rule.tools.some((t) => nameMatches(t, a.tool)))
     return { rule, matched: false, why: `not for ${a.tool}` }
   if (!rule.when) return { rule, matched: true, why: "matched" }
@@ -356,7 +367,6 @@ export function checkRule(rule: Rule, a: Action, place?: Place): RuleResult {
 export function evaluate(rules: readonly Rule[], a: Action, place?: Place): Verdict {
   const results = rules.map((r) => checkRule(r, a, place))
   let rule: Rule | null = null
-  for (const r of results)
-    if (r.matched && (!rule || RANK[r.rule.decision] > RANK[rule.decision])) rule = r.rule
+  for (const r of results) if (r.matched && (!rule || rank(r.rule) > rank(rule))) rule = r.rule
   return { decision: rule?.decision ?? null, rule, results }
 }

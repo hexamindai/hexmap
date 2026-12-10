@@ -655,3 +655,332 @@
   font-size: 12px;
   color: var(--dim);
 }
+
+/* ── Approvals (the canvas's "Approvals") ── */
+.apv-list {
+  flex: 1 1 320px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.apv-list h2 {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.apv-avatar {
+  flex: none;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--map-avatar-claude);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+}
+.apv-item,
+.apv-done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--map-line);
+  border-radius: 12px;
+  background: var(--map-surface);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.apv-item {
+  cursor: pointer;
+}
+.apv-item.on {
+  padding: 12px 13px;
+  border: 2px solid var(--brand);
+  background: var(--pol-tint); /* (selected, as the Policies page's preset) */
+}
+.apv-done {
+  background: var(--pol-head);
+  padding: 10px 14px;
+}
+.apv-item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.apv-item-text b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.apv-done .apv-item-text b {
+  font-weight: 500;
+}
+.apv-item-text small {
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apv-age {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--map-needs);
+}
+.apv-ok {
+  color: var(--pol-allow);
+}
+.apv-bad {
+  color: var(--pol-block);
+}
+.apv-sel {
+  flex: 999 1 480px;
+  min-width: 0;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.apv-sel h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+.apv-empty {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--dim);
+  min-height: 240px;
+}
+.apv-sel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.apv-sel-title {
+  flex: 1;
+  min-width: 0;
+}
+.apv-sel-title h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.apv-sel-title p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.apv-waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--map-needs);
+  background: var(--map-needs-tint);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.apv-said {
+  font-size: 13px;
+  color: var(--text);
+}
+.apv-code {
+  display: block;
+  font-family: var(--mono-font);
+  font-variant-ligatures: none;
+  font-size: 14px;
+  background: #1e1719;
+  color: #f3efee;
+  border-radius: 10px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  white-space: pre;
+}
+.apv-screen {
+  font-family: var(--mono-font);
+  font-size: 12px;
+  color: var(--dim);
+  background: var(--pol-head);
+  border: 1px solid var(--map-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  margin: 0;
+}
+.apv-why {
+  padding: 12px 14px;
+  border: 1px solid var(--map-line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.apv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.apv-actions button:not(.pol-primary) {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--map-line);
+  border-radius: 9px;
+  background: var(--map-surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.apv-actions button.deny {
+  border-color: var(--pol-block-line);
+  color: var(--pol-block);
+}
+.apv-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.apv-actions kbd {
+  margin-left: 6px;
+  font-family: var(--mono-font);
+  font-size: 11px;
+  opacity: 0.7;
+}
+.apv-rule-note {
+  font-size: 12px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.apv-rule-note code {
+  font-family: var(--mono-font);
+  font-size: 11.5px;
+  background: var(--map-switch);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.apv-open {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--brand);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ── Activity (the canvas's "Activity") ── */
+.act-export {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--map-line);
+  border-radius: 9px;
+  background: var(--map-surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.act-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.act-filters select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--map-line);
+  border-radius: 9px;
+  background: var(--map-surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.act-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.act-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px;
+  background: var(--map-line);
+}
+.act-chip {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--map-line);
+  border-radius: 999px;
+  background: var(--map-surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.act-chip[aria-pressed="true"] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--map-surface);
+  font-weight: 500;
+}
+.act-day {
+  padding: 6px 0;
+}
+.act-day h2 {
+  padding: 10px 18px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.act-row {
+  display: grid;
+  grid-template-columns: 52px 22px minmax(0, 1fr) 70px minmax(0, 220px);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--pol-rowline);
+  font-size: 13px;
+}
+/* (the pill fits its word, as the canvas's: never stretched across its column) */
+.act-row .pol-pill {
+  justify-self: start;
+  text-align: center;
+}
+.act-time {
+  font-family: var(--mono-font);
+  font-size: 12px;
+  color: var(--dim);
+}
+.act-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.act-what code {
+  font-family: var(--mono-font);
+  font-variant-ligatures: none;
+  font-size: 11.5px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.act-by {
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -11,22 +11,13 @@ import { parsePolicy } from "../../src/lib/policy/language"
 import { COMPILED_VERSION } from "../../src/lib/policy/resolve"
 import type {
   CompiledPolicy,
+  DecisionRecord,
   PolicyFile,
   PolicyFileState,
   PolicyState,
 } from "../../src/lib/policy/types"
 
-export type { PolicyFileState, PolicyState }
-
-/** One decision, as logged. */
-export interface DecisionRecord {
-  at: number
-  project: string | null
-  rule: string
-  decision: string
-  tool: string
-  session?: string
-}
+export type { DecisionRecord, PolicyFileState, PolicyState }
 
 const KEEP_DAYS = 30
 const POLL_MS = 1500
@@ -328,6 +319,7 @@ export class PolicyHost {
         if (!line) continue
         try {
           const r = JSON.parse(line) as DecisionRecord
+          if (r.by === "you") continue // (your answers: never a rule's use)
           const p = (out[r.project ?? ""] ??= {})
           p[r.rule] = (p[r.rule] ?? 0) + 1
         } catch {
@@ -336,6 +328,11 @@ export class PolicyHost {
       }
     }
     return out
+  }
+
+  /** Activity: the log's records, newest first. */
+  activity(days = 30) {
+    return readActivity(this.dir, days)
   }
 
   dispose() {
@@ -352,4 +349,76 @@ export function newerPolicyIn(config: string): boolean {
   } catch {
     return false
   }
+}
+
+// Each log file's records, by name, while its size and time are the same (a past day's never
+// change; today's grows): Activity polls, and main never parses the same file twice.
+const parsed = new Map<string, { size: number; mtime: number; rows: DecisionRecord[] }>()
+
+async function readLog(file: string): Promise<DecisionRecord[]> {
+  let st: fs.Stats
+  try {
+    st = await fsp.stat(file)
+  } catch {
+    return []
+  }
+  const hit = parsed.get(file)
+  if (hit && hit.size === st.size && hit.mtime === st.mtimeMs) return hit.rows
+  // (a file that only grew, today's: just its new lines)
+  const from = hit && st.size > hit.size ? hit.size : 0
+  let text: string
+  try {
+    const fh = await fsp.open(file, "r")
+    try {
+      const buf = Buffer.alloc(st.size - from)
+      await fh.read(buf, 0, buf.length, from)
+      text = buf.toString("utf8")
+    } finally {
+      await fh.close()
+    }
+  } catch {
+    return []
+  }
+  // (a line still being written stays for the next read)
+  const end = text.lastIndexOf("\n") + 1
+  const rows: DecisionRecord[] = from ? hit!.rows.slice() : []
+  for (const line of text.slice(0, end).split("\n")) {
+    if (!line) continue
+    try {
+      rows.push(JSON.parse(line) as DecisionRecord)
+    } catch {
+      /* a torn line */
+    }
+  }
+  if (parsed.size > 64) parsed.clear()
+  parsed.set(file, { size: from + Buffer.byteLength(text.slice(0, end)), mtime: st.mtimeMs, rows })
+  return rows
+}
+
+/** The log's records over the last `days` days, newest first (Activity), at most `max`. */
+export async function readActivity(
+  dir: string,
+  days = 30,
+  max = 5000,
+  now = Date.now(),
+): Promise<DecisionRecord[]> {
+  const logDir = path.join(dir, "log")
+  let files: string[]
+  try {
+    files = (await fsp.readdir(logDir))
+      .filter((f) => f.endsWith(".jsonl"))
+      .sort()
+      .reverse()
+  } catch {
+    return []
+  }
+  const since = day(now - days * 86_400_000) // (a day more: the log's days are UTC, yours local)
+  let out: DecisionRecord[] = []
+  for (const f of files) {
+    if (f.replace(/\.jsonl$/, "") < since) break
+    const rows = await readLog(path.join(logDir, f))
+    out = out.concat(rows.slice().reverse())
+    if (out.length >= max) break
+  }
+  return out.filter((r) => r.at >= now - days * 86_400_000).slice(0, max)
 }

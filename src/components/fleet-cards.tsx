@@ -523,6 +523,8 @@ const partTone = (id: string | undefined, i: number) =>
 
 /** The context: used of the window (warn past 75%, full past 90%, never on a guessed window),
  *  by part when the agent said (a chat's `/context`), with its free and reserved space. */
+const base = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p
+
 function ContextBar({ a, big }: { a: FleetAgent; big?: boolean }) {
   const window = contextWindow(a.kind, a.tokens)
   const used = a.context?.total ?? a.tokens?.context
@@ -588,6 +590,18 @@ function ContextBar({ a, big }: { a: FleetAgent; big?: boolean }) {
             <span>Free</span>
             <span className="ap-num">{formatTokens(free ?? Math.max(0, max - used))}</span>
           </div>
+        </div>
+      )}
+      {big && (a.context?.compactAt || a.context?.biggest) && (
+        <div className="faint ap-note">
+          {a.context.compactAt ? `Compacts at ~${formatTokens(a.context.compactAt)}.` : ""}
+          {a.context.compactAt && a.context.biggest ? " " : ""}
+          {a.context.biggest && (
+            <>
+              Biggest file read: <code>{base(a.context.biggest.path)}</code> (
+              {formatTokens(a.context.biggest.tokens)}).
+            </>
+          )}
         </div>
       )}
       {big && !parts.length && (

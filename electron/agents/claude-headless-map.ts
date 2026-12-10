@@ -30,12 +30,26 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "")
 const FILE_KEYS = ["file_path", "notebook_path", "path"] as const
 
 /** Folds the SDK's messages for one chat session. */
+/** A tool result's text length (a string, or its text blocks). */
+function resultChars(c: unknown): number {
+  if (typeof c === "string") return c.length
+  if (!Array.isArray(c)) return 0
+  let n = 0
+  for (const b of c)
+    if (b && typeof b === "object" && typeof (b as Rec).text === "string")
+      n += ((b as Rec).text as string).length
+  return n
+}
+
 export class ClaudeStream {
   readonly log = new ChatLog()
   private draft = ""
   private thinking = 0 // when the current thinking block started (0: none)
   private lineNo = 0
   private tools = new Map<string, string>() // tool_use id → its tool's name
+  private reads = new Map<string, string>() // a Read call's id → its file
+  /** The biggest file this session read (its result's size, ~4 chars a token). */
+  biggest: { path: string; tokens: number } | undefined
   private stopping = false // an interrupt was asked: the turn's end reads "Stopped"
   private said = "" // this turn's error, in plain words (an auth or a rate limit)
   private queued = 0 // messages sent whose turn hasn't ended (one sent mid-turn runs next)
@@ -64,7 +78,7 @@ export class ClaudeStream {
   }
 
   /** A hexmap rule decided a tool call (the policy gate). */
-  policy(toolUseId: string, toolName: string, v: GateVerdict): AgentEvent {
+  policy(toolUseId: string, toolName: string, v: GateVerdict, summary?: string): AgentEvent {
     return this.ev("PolicyDecision", {
       toolName,
       toolUseId,
@@ -73,6 +87,7 @@ export class ClaudeStream {
         rule: v.rule,
         source: v.source,
         project: v.project ?? undefined,
+        ...(summary ? { summary } : {}),
       },
     })
   }
@@ -212,6 +227,7 @@ export class ClaudeStream {
       this.tools.set(id, name)
       const input = rec(b.input)
       const file = FILE_KEYS.map((k) => str(input[k])).find(Boolean)
+      if (name === "Read" && file) this.reads.set(id, file)
       events.push(
         this.ev("PreToolUse", { toolName: name, toolKey: id, ...(file ? { filePath: file } : {}) }),
       )
@@ -239,6 +255,13 @@ export class ClaudeStream {
         const id = str(b.tool_use_id)
         events.push(this.ev("PostToolUse", { toolName: this.tools.get(id) ?? "", toolKey: id }))
         this.tools.delete(id)
+        const path = this.reads.get(id)
+        if (path) {
+          this.reads.delete(id)
+          const tokens = Math.round(resultChars(b.content) / 4)
+          if (b.is_error !== true && tokens > (this.biggest?.tokens ?? 0))
+            this.biggest = { path, tokens }
+        }
       }
     this.line(m)
     const out: StreamOut = { items: this.log.takeChanged() }
@@ -308,8 +331,21 @@ export function askFor(
     summary: toolSummary(toolName, input),
     ...(opts.title ? { title: opts.title } : {}),
     ...(opts.rule ? { rule: opts.rule } : {}),
+    ...(exactOf(input) ? { exact: exactOf(input)! } : {}),
     always: opts.always !== false,
   }
+}
+
+/** What a call asks for, in full: its command, else the file it touches (Approvals' Always). */
+function exactOf(
+  input: Record<string, unknown>,
+): { field: "command" | "path"; value: string } | null {
+  if (typeof input.command === "string" && input.command)
+    return { field: "command", value: input.command }
+  for (const k of ["file_path", "notebook_path"])
+    if (typeof input[k] === "string" && input[k])
+      return { field: "path", value: input[k] as string }
+  return null
 }
 
 /** The SDK's PermissionResult for the user's answer. */

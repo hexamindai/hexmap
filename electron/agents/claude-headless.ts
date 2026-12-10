@@ -17,6 +17,7 @@ import { claudeProjectDirName } from "../../src/lib/claude-project"
 import type { ChatItem } from "../../src/lib/remote-chat"
 import type { ChatDriver, DriverHooks, DriverOpts } from "../chat/chat-host"
 import { claudeChat } from "./claude-chat"
+import { actionSummary } from "../../src/lib/policy/describe"
 import { claudeHome } from "./claude-history"
 import { askFor, ClaudeStream, decide } from "./claude-headless-map"
 
@@ -101,7 +102,9 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
       sessionId: h.session_id || o.sessionId,
     })
     if (!v || closed) return {}
-    hooks.out({ events: [stream.policy(h.tool_use_id, h.tool_name, v)] })
+    hooks.out({
+      events: [stream.policy(h.tool_use_id, h.tool_name, v, actionSummary(h.tool_input))],
+    })
     if (v.decision === "ask") {
       askedBy.set(h.tool_use_id, v.rule)
       if (askedBy.size > 200) askedBy.delete(askedBy.keys().next().value!)
@@ -178,6 +181,10 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
       const context = {
         total: u.totalTokens,
         max: u.maxTokens,
+        ...(u.isAutoCompactEnabled && u.autoCompactThreshold
+          ? { compactAt: u.autoCompactThreshold }
+          : {}),
+        ...(stream.biggest ? { biggest: stream.biggest } : {}),
         parts: u.categories
           .filter((c) => c.tokens > 0)
           .map((c) => ({

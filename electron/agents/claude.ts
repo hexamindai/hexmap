@@ -11,6 +11,7 @@ import { cwdMatchesTranscript } from "../../src/lib/claude-project"
 import type { LedgerEntry } from "../agent-sessions"
 import { tokenEventsForBatch } from "../agent-tokens"
 import { HOOK_WRITER } from "../hook-writer"
+import { actionSummary } from "../../src/lib/policy/describe"
 import { copyOut } from "../policy/copy-out"
 import { newerPolicyIn } from "../policy/policy-host"
 import { TranscriptMeta } from "../transcript-meta"
@@ -108,6 +109,10 @@ export function normalizeHookEvent(raw: unknown, paneId?: string): AgentEvent | 
     toolName,
     toolKey: toolName && r.tool_input !== undefined ? toolCallKey(toolName, ti) : undefined,
     filePath,
+    command:
+      r.hook_event_name === "PermissionRequest" && typeof ti.command === "string"
+        ? (ti.command as string).slice(0, 8000)
+        : undefined,
     message: str(r.message) ?? str(r.last_assistant_message),
     notificationType: str(r.notification_type),
     worktreePath: str(r.worktree_path),
@@ -133,6 +138,7 @@ function policyOf(r: Record<string, unknown>): AgentEvent["policy"] {
     rule: r.rule.slice(0, 200),
     source: typeof r.rule_source === "string" ? r.rule_source : undefined,
     project: typeof r.project === "string" ? r.project : undefined,
+    summary: actionSummary(r.tool_input) || undefined,
   }
 }
 

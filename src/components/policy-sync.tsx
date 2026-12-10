@@ -6,9 +6,11 @@ import { ipc } from "../lib/ipc"
 import { useStore } from "../store"
 import { useNewSession } from "../lib/new-session-store"
 import { usePolicy } from "../lib/policy-store"
+import { useApprovalNotifications, useApprovals, useTerminalWaits } from "../lib/approvals-store"
 import { useProjects } from "./use-projects"
 
 export function PolicySync() {
+  useApprovalNotifications(useApprovals())
   const { projects } = useProjects()
   const worktrees = useNewSession((s) => s.worktrees)
   const roots = useMemo(() => projects.map((p) => p.root), [projects])
@@ -30,6 +32,16 @@ export function PolicySync() {
       }),
     [],
   )
+  // (the terminals' open dialogs, for Approvals: main pushes each change)
+  useEffect(() => {
+    let live = true
+    void ipc.approvalsTerminal().then((w) => live && useTerminalWaits.setState({ waits: w }))
+    const off = ipc.onApprovalsTerminal((w) => useTerminalWaits.setState({ waits: w }))
+    return () => {
+      live = false
+      off()
+    }
+  }, [])
   useEffect(() => {
     let live = true
     void ipc.policyState().then((s) => live && usePolicy.getState().setState(s))

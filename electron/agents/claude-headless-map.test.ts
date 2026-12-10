@@ -259,6 +259,7 @@ describe("askFor / decide", () => {
       tool: "Bash",
       summary: "rm -rf build",
       title: "Claude wants to run",
+      exact: { field: "command", value: "rm -rf build" }, // (in full, for Approvals' Always)
       always: true,
     })
     expect(askFor("Bash", {}, "t", { always: false })).toMatchObject({ always: false })

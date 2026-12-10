@@ -16,14 +16,15 @@ import {
   X,
   Copy,
   CornersIn,
-  SidebarSimple,
   Globe,
   Plugs,
   Desktop,
+  Terminal,
 } from "./icons"
 import { activeTheme, useStore } from "../store"
 import { ipc } from "../lib/ipc"
 import { agentIcon } from "./agent-icon"
+import type { ChatEntry } from "../lib/folder-entries"
 import { AGENT_KINDS, agentColor, launchCommand, type InstalledAgent } from "../lib/agent-kinds"
 import { wslContext } from "../lib/wsl"
 import { allSessionIds } from "../lib/pane-tree"
@@ -146,6 +147,18 @@ export function TopBar() {
       })
     }),
   )
+  // (a tab showing a headless chat: the chat's agent, from its entry)
+  const chatAgentsFlat = useStore(
+    useShallow((s) =>
+      s.tabs.flatMap((t) => {
+        const o = s.objects[t.activeEntryId] as ChatEntry | undefined
+        return o?.kind === "chat" ? [t.id, o.agent] : []
+      }),
+    ),
+  )
+  const chatAgents: Record<string, AgentKind> = {}
+  for (let i = 0; i < chatAgentsFlat.length; i += 2)
+    chatAgents[chatAgentsFlat[i]!] = chatAgentsFlat[i + 1] as AgentKind
   const tabAgents: Record<string, string> = {}
   for (let i = 0; i < agentsFlat.length; i += 2) tabAgents[agentsFlat[i]!] = agentsFlat[i + 1]!
   const agentMeta = useStore((s) => s.agentMeta)
@@ -232,15 +245,6 @@ export function TopBar() {
         isMac && !fullScreen && sidebarCollapsed ? " mac-buttons" : ""
       }`}
     >
-      {sidebarCollapsed && (
-        <button
-          className="iconbtn"
-          title="Show sidebar"
-          onClick={() => useStore.getState().setSidebarCollapsed(false)}
-        >
-          <SidebarSimple size={15} />
-        </button>
-      )}
       <div className="tabs">
         <div className="tab-list" {...tabDrag.listProps}>
           {tabDrag.target && (
@@ -284,38 +288,40 @@ export function TopBar() {
                 // The name only: the live "+N" must not be pinned into a manual title.
                 onDoubleClick={() => rename.start(tab.id, tabTitleParts(tab, sessions, home).base)}
               >
-                {(badge || remote) && (
-                  <span
-                    className={`dot ${dotClass}${pulse ? " pulse" : ""}`}
-                    title={remote === "down" ? "An ssh session here is disconnected" : undefined}
-                  />
-                )}
                 {editingId === tab.id ? (
                   <input className="tab-rename" aria-label="Session name" {...rename.inputProps} />
                 ) : (
                   (() => {
                     const { base, more } = tabTitleParts(tab, sessions, home)
                     // (an agent's tab: its icon and the session's name, as in the sidebar)
-                    const kind = tabAgents[tab.activeSessionId] as AgentKind | undefined
+                    const kind =
+                      chatAgents[tab.id] ??
+                      (tabAgents[tab.activeSessionId] as AgentKind | undefined)
                     const Icon = kind ? agentIcon(kind) : null
-                    const label = kind
-                      ? agentSessionTitle({
-                          name: agentMeta[tab.activeSessionId]?.name,
-                          firstMessage: titleFor(
-                            titles,
-                            tab.activeSessionId,
-                            kind,
-                            paneLeads(useStore.getState().agents)[tab.activeSessionId]?.sessionId,
-                          ),
-                          branch: paneBranch(tab.activeSessionId),
-                          label: AGENT_KINDS[kind].label,
-                        })
-                      : base
+                    // (a chat's tab is titled by the chat already: its base)
+                    const label =
+                      kind && !chatAgents[tab.id]
+                        ? agentSessionTitle({
+                            name: agentMeta[tab.activeSessionId]?.name,
+                            firstMessage: titleFor(
+                              titles,
+                              tab.activeSessionId,
+                              kind,
+                              paneLeads(useStore.getState().agents)[tab.activeSessionId]?.sessionId,
+                            ),
+                            branch: paneBranch(tab.activeSessionId),
+                            label: AGENT_KINDS[kind].label,
+                          })
+                        : base
                     return (
                       <>
-                        {Icon && (
+                        {Icon ? (
                           <span className={`side-agent ${kind}`}>
-                            <Icon size={11} />
+                            <Icon size={12} />
+                          </span>
+                        ) : (
+                          <span className="side-term">
+                            <Terminal size={15} />
                           </span>
                         )}
                         {sessions[tab.activeSessionId]?.peer && (
@@ -325,7 +331,7 @@ export function TopBar() {
                             aria-label={`On ${sessions[tab.activeSessionId]!.peer!.machine}`}
                           />
                         )}
-                        <span className="tab-title">{label}</span>
+                        <span className={`tab-title${Icon ? "" : " mono"}`}>{label}</span>
                         {more && (
                           <span className="tab-more" title="Panes here run on other places too">
                             {more}
@@ -334,6 +340,12 @@ export function TopBar() {
                       </>
                     )
                   })()
+                )}
+                {(badge || remote) && (
+                  <span
+                    className={`dot ${dotClass}${pulse ? " pulse" : ""}`}
+                    title={remote === "down" ? "An ssh session here is disconnected" : undefined}
+                  />
                 )}
                 {ids.length > 1 && <span className="tab-count">{ids.length}</span>}
                 <button

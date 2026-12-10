@@ -167,3 +167,13 @@ export function dialogIsText(d: Dialog, text: string): boolean {
   if (!question || !msg.includes(question)) return false
   return d.options.length > 0 && d.options.every((o) => msg.includes(flat(o.label).slice(0, 20)))
 }
+
+/** What a dialog asks about, in a line: its body's first line past its heading ("Bash command",
+ *  "Edit file"): the command, the file. */
+export function dialogSummary(d: Dialog): string | undefined {
+  const lines = d.body.map((l) => l.trim()).filter(Boolean)
+  const first = lines[0]
+  if (first && lines.length > 1 && /^\S+( \S+)? (command|file|fetch|request)$/i.test(first))
+    return lines[1]
+  return first
+}

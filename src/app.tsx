@@ -5,7 +5,7 @@ import { chatSessions } from "./lib/folder-entries"
 import { ipc } from "./lib/ipc"
 import { installUnsavedGuard } from "./lib/unsaved-guard"
 import { TopBar } from "./components/top-bar"
-import { Sidebar } from "./components/sidebar"
+import { SideRail, Sidebar } from "./components/sidebar"
 import { CommandPalette } from "./components/command-palette"
 import { HostPicker } from "./components/host-picker"
 import { SearchBar } from "./components/search-bar"
@@ -15,6 +15,8 @@ import { SettingsPanel } from "./components/settings-panel"
 import { PrDialog } from "./components/pr-dialog"
 import { FleetView } from "./components/fleet-view"
 import { PoliciesPage } from "./components/policies-page"
+import { ApprovalsPage } from "./components/approvals-page"
+import { ActivityPage } from "./components/activity-page"
 import { PolicySync } from "./components/policy-sync"
 import { usePolicy } from "./lib/policy-store"
 import { FilePreview } from "./components/file-preview"
@@ -820,15 +822,19 @@ function App() {
   return (
     <div className="app">
       <PolicySync />
-      {!sidebarCollapsed && <Sidebar />}
+      {sidebarCollapsed ? <SideRail /> : <Sidebar />}
       <div className="main-col">
         <TopBar />
         <div className="body">
           <div className="content">
             {activeView === "fleet" ? (
               <FleetView />
+            ) : activeView === "approvals" ? (
+              <ApprovalsPage />
             ) : activeView === "policies" ? (
               <PoliciesPage />
+            ) : activeView === "activity" ? (
+              <ActivityPage />
             ) : activeTab ? (
               <PaneLayout key={activeTab.id} node={activeTab.root} tabId={activeTab.id} />
             ) : (

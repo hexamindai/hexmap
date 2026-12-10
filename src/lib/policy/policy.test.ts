@@ -660,3 +660,60 @@ describe("final round", () => {
     expect(Date.now() - t).toBeLessThan(500)
   })
 })
+
+describe("projects and override (PR 6)", () => {
+  const bash = (command: string, cwd = "/w/shop"): Action => ({
+    agent: "claude",
+    tool: "Bash",
+    input: { command },
+    cwd,
+  })
+  it("a rule for some projects applies only there", () => {
+    const r = parsePolicy(
+      "rules:\n  - {name: P, decision: block, tools: [Bash], projects: [/w/shop]}\n",
+      "user",
+    ).rules
+    expect(evaluate(r, bash("ls"), { root: "/w/shop", project: "/w/shop" }).decision).toBe("block")
+    expect(
+      evaluate(r, bash("ls", "/w/api"), { root: "/w/api", project: "/w/api" }).results[0]!.why,
+    ).toBe("not for this project")
+    // a worktree of the project counts as the project
+    expect(
+      evaluate(r, bash("ls", "/wt/shop-1"), { root: "/wt/shop-1", project: "/w/shop" }).decision,
+    ).toBe("block")
+  })
+  it("an override allow beats an ask, never a block", () => {
+    const r = parsePolicy(
+      "rules:\n  - {name: Always, decision: allow, override: true, tools: [Bash], when: {command: {equals: rm -rf dist}}}\n",
+      "user",
+    ).rules
+    const all = [...r, ...PRESET_RULES.balanced]
+    expect(evaluate(all, bash("rm -rf dist")).rule!.name).toBe("Always")
+    expect(evaluate(all, bash("rm -rf dist2")).decision).toBe("ask")
+    const blocked = [
+      ...parsePolicy(
+        "rules:\n  - {name: A, decision: allow, override: true, tools: [Bash]}\n",
+        "user",
+      ).rules,
+      ...PRESET_RULES.balanced,
+    ]
+    expect(evaluate(blocked, bash("sudo ls")).decision).toBe("block")
+  })
+  it("override only goes with allow", () => {
+    expect(
+      parsePolicy("rules:\n  - {name: X, decision: ask, override: true}\n", "user").errors[0]!
+        .message,
+    ).toMatch(/only goes with/)
+  })
+})
+
+describe("override is the user's alone", () => {
+  it("a project's file can't carry it", () => {
+    const f = parsePolicy(
+      "rules:\n  - {name: X, decision: allow, override: true, tools: [Bash]}\n",
+      "project",
+    )
+    expect(f.rules).toEqual([])
+    expect(f.errors[0]!.message).toMatch(/only works in your own/)
+  })
+})

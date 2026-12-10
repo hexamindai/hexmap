@@ -1,8 +1,9 @@
 import type { ChatItem } from "./remote-chat"
 import type { ChatAnswer, ChatOpenOpts, ChatState, ChatUpdate } from "./chat-session"
-import type { PolicyState, PolicyWhich } from "./policy/types"
+import type { DecisionRecord, PolicyState, PolicyWhich } from "./policy/types"
+import type { TerminalWait } from "./approvals"
 import type { FileData, FileStamp, SaveResult } from "./file-tab"
-import type { Permission, RemotePanes } from "./remote-protocol"
+import type { Dialog, Permission, RemotePanes } from "./remote-protocol"
 import type { MachineView } from "./remote-machines"
 import type { ApprovalRequest, RemoteView } from "./remote-view"
 import type { ShellOption, SpawnOpts, SshHost } from "../types"
@@ -207,6 +208,19 @@ export interface Ipc {
   policyTrust: (root: string, hash: string | null) => Promise<boolean> // hash null: untrust
   policyCounts: () => Promise<Record<string, Record<string, number>>> // project → rule → 7 days
   onPolicyState: (cb: (s: PolicyState) => void) => () => void
+  // Approvals in terminals (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): open dialogs, the one
+  // on a pane's screen in full, an answer typed by the agent's own keys
+  policyActivity: (days?: number) => Promise<DecisionRecord[]> // newest first (Activity)
+  approvalsTerminal: () => Promise<TerminalWait[]>
+  approvalsDialog: (pane: string) => Promise<Dialog | null>
+  approvalsAnswer: (
+    pane: string,
+    waitId: string,
+    answer: "once" | "session" | "deny",
+    seen: string, // the dialog shown (dialogSignature): typed only into that one
+    rule?: string, // the rule that asked, for the log
+  ) => Promise<{ ok: true } | { ok: false; reason: string }>
+  onApprovalsTerminal: (cb: (list: TerminalWait[]) => void) => () => void
   chatClose: (id: string) => Promise<void> // ends its agent (pending asks denied)
   onChatUpdate: (cb: (updates: ChatUpdate[]) => void) => () => void
   worktreesDir: () => Promise<string> // where New session's worktrees go (configDir-based)
