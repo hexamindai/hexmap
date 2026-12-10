@@ -735,11 +735,7 @@ function PeerRow({
         onClick={onOpen}
       >
         <span className="tree-icon">
-          <Icon
-            size={14}
-            weight="fill"
-            color={pane.color ?? (active ? "var(--accent)" : "var(--dim)")}
-          />
+          <Icon size={14} color={pane.color ?? (active ? "var(--accent)" : "var(--dim)")} />
         </span>
         <span className="tree-labels">
           <span className="tree-primary">{pane.title || "terminal"}</span>

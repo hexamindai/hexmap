@@ -27,6 +27,7 @@ import {
   CaretDown,
   CaretRight,
   Folder,
+  ProjectIcon,
   FolderPlus,
   GearSix,
   GithubLogo,
@@ -41,11 +42,7 @@ import {
   Sun,
   Terminal,
 } from "./icons"
-import { hexPath } from "../lib/hex-path"
 import brandIcon from "../assets/icon.png"
-
-// a project's state, as the map draws it: a rounded hexagon
-const RING = hexPath(8, 9, 14, 16, 2.5)
 
 const ORDER = Object.keys(AGENT_KINDS) as (keyof typeof AGENT_KINDS)[]
 
@@ -91,7 +88,7 @@ export function SideRail() {
           title={label}
           onClick={() => useStore.getState().openView(view)}
         >
-          <Icon size={18} />
+          <Icon size={18} weight={activeView === view ? "fill" : "regular"} />
           {view === "approvals" && approvals > 0 && (
             <span className="side-rail-badge">{approvals > 9 ? "9+" : approvals}</span>
           )}
@@ -268,14 +265,14 @@ export function Sidebar() {
           className={`side-row side-link${activeView === "fleet" ? " on" : ""}`}
           onClick={() => useStore.getState().openView("fleet")}
         >
-          <MapIcon size={16} />
+          <MapIcon size={16} weight={activeView === "fleet" ? "fill" : "regular"} />
           <span className="side-name">Map</span>
         </button>
         <button
           className={`side-row side-link${activeView === "approvals" ? " on" : ""}`}
           onClick={() => useStore.getState().openView("approvals")}
         >
-          <ShieldCheck size={16} />
+          <ShieldCheck size={16} weight={activeView === "approvals" ? "fill" : "regular"} />
           <span className="side-name">Approvals</span>
           {approvals > 0 && <span className="side-badge">{approvals}</span>}
         </button>
@@ -283,14 +280,14 @@ export function Sidebar() {
           className={`side-row side-link${activeView === "policies" ? " on" : ""}`}
           onClick={() => useStore.getState().openView("policies")}
         >
-          <ListChecks size={16} />
+          <ListChecks size={16} weight={activeView === "policies" ? "fill" : "regular"} />
           <span className="side-name">Policies</span>
         </button>
         <button
           className={`side-row side-link${activeView === "activity" ? " on" : ""}`}
           onClick={() => useStore.getState().openView("activity")}
         >
-          <Pulse size={16} />
+          <Pulse size={16} weight={activeView === "activity" ? "fill" : "regular"} />
           <span className="side-name">Activity</span>
         </button>
       </nav>
@@ -334,9 +331,11 @@ export function Sidebar() {
                     if (first) openSession(first.id)
                   }}
                 >
-                  <svg className={`side-ring ${p.status}`} viewBox="0 0 16 18" aria-hidden="true">
-                    <path d={RING} />
-                  </svg>
+                  <ProjectIcon
+                    size={18}
+                    weight={p.key === activeKey ? "fill" : "duotone"}
+                    className={`side-ring ${p.status}`}
+                  />
                   <span className="side-name">{p.name}</span>
                   <span className="side-count">{p.sessions.length}</span>
                 </button>

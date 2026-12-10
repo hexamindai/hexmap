@@ -348,7 +348,7 @@ describe("TerminalPane — Claude session colour", () => {
     expect(pane).toHaveClass("tinted")
     expect(pane.style.getPropertyValue("--pane-accent")).toMatch(/^#/)
     expect(container.querySelector(".surface-tab svg")).toHaveAttribute(
-      "stroke", // Lucide icons draw with their stroke
+      "fill", // Phosphor icons paint with their fill
       pane.style.getPropertyValue("--pane-accent"),
     )
   })
@@ -516,7 +516,7 @@ describe("TerminalPane — a host colour beats a Claude accent", () => {
     st().setAgentMeta(tab.activeSessionId, { color: "green" } as never)
     renderPane(tab.id)
     const icon = document.querySelector(".surface-tab svg")!
-    expect(icon.getAttribute("stroke")).toContain("var(--red)")
+    expect(icon.getAttribute("fill")).toContain("var(--red)")
   })
 })
 

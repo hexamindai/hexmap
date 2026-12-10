@@ -4,9 +4,9 @@ import { useStore } from "../store"
 import { THEME_FAMILIES, resolveScheme, type Appearance, type Theme } from "../settings/themes"
 
 const APPEARANCES: { value: Appearance; label: string; icon: ReactNode }[] = [
-  { value: "dark", label: "Dark", icon: <Moon size={13} weight="fill" /> },
-  { value: "light", label: "Light", icon: <Sun size={13} weight="fill" /> },
-  { value: "system", label: "System", icon: <CircleHalf size={13} weight="fill" /> },
+  { value: "dark", label: "Dark", icon: <Moon size={13} /> },
+  { value: "light", label: "Light", icon: <Sun size={13} /> },
+  { value: "system", label: "System", icon: <CircleHalf size={13} /> },
 ]
 
 const ANSI = ["red", "green", "yellow", "blue", "magenta", "cyan"] as const

@@ -226,7 +226,7 @@ export function PathInput({
                 complete(name)
               }}
             >
-              <Folder size={13} weight="fill" className="path-suggest-icon" />
+              <Folder size={13} className="path-suggest-icon" />
               <span>
                 <b>{name.slice(0, q.prefix.length)}</b>
                 {name.slice(q.prefix.length)}

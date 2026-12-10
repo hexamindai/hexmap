@@ -365,7 +365,7 @@ export function FolderView({ entryId, tabId }: { entryId: string; tabId: string 
                 onContextMenu={(e) => openFileMenu(e, { abs, rel, isDir: !!f.isDir })}
               >
                 {f.isDir ? (
-                  <Folder size={14} weight="fill" color="var(--blue)" />
+                  <Folder size={14} color="var(--blue)" />
                 ) : (
                   <FileIcon size={14} color={color} />
                 )}
@@ -427,7 +427,7 @@ export function FolderView({ entryId, tabId }: { entryId: string; tabId: string 
                   }
                 >
                   {r.expanded ? <CaretDown size={12} /> : <CaretRight size={12} />}
-                  <Folder size={14} weight="fill" color="var(--blue)" />
+                  <Folder size={14} color="var(--blue)" />
                   <span
                     className="tree-primary"
                     style={st ? { color: statusColor(st) } : undefined}

@@ -222,7 +222,7 @@ function PrCard(props: {
       />
       <div className="pr-gline">
         <span className="pr-gstate" style={{ color: `var(--${ui.color})` }} title={ui.word}>
-          <Icon size={13} weight={row.state === "draft" ? "regular" : "bold"} />
+          <Icon size={13} weight={row.state === "draft" ? "light" : "bold"} />
         </span>
         <span className="pr-num">#{row.number}</span>
         <span className="pr-gtitle">{row.title}</span>

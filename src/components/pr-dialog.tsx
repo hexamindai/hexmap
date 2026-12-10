@@ -1149,7 +1149,7 @@ function StateIcon({ row }: { row: PrRow }) {
   const Icon = row.state === "merged" ? GitMerge : GitPullRequest
   return (
     <span className="pr-state" style={{ color: `var(--${ui.color})` }} title={ui.word}>
-      <Icon size={14} weight={row.state === "draft" ? "regular" : "bold"} />
+      <Icon size={14} weight={row.state === "draft" ? "light" : "bold"} />
     </span>
   )
 }

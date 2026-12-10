@@ -71,7 +71,7 @@ export function RemoteClients() {
       title={`Connected through remote control: ${names.join(", ")}. Manage in Settings.`}
       onClick={() => useStore.getState().setSettingsOpen(true)}
     >
-      <DeviceMobile size={13} weight="fill" color="var(--accent)" />
+      <DeviceMobile size={13} color="var(--accent)" />
       {names.length === 1 ? `${names[0]} connected` : `${names.length} devices connected`}
     </button>
   )
