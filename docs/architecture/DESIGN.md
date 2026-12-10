@@ -92,7 +92,9 @@ One sidebar serves both jobs:
 - top: hexmap, a **+** for a new session, search over chats and projects;
 - control: Map · Approvals (count) · Policies · Activity;
 - **Projects**: one row per project (a small rounded hexagon in its status colour, the name,
-  its session count). A chevron expands it to its sessions: agent chats (agent icon, title,
+  its session count), in the nav icons' column. The hexagon is also the fold control: pointed
+  at, it turns into a caret right; an open project shows a caret down (both in the status
+  colour). Opening it shows its sessions: agent chats (agent icon, title,
   status dot) and terminals (terminal icon, command in monospace), then "New chat or
   terminal". Clicking the project name opens its project map; clicking a session opens it.
 - bottom: connected agents at a glance, Settings.

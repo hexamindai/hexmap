@@ -458,7 +458,7 @@ function SshMachine({
     <div className="machine">
       <div
         className="tree-row remote-row machine-head"
-        style={{ paddingLeft: 12 }}
+        style={{ paddingLeft: 10 }}
         onContextMenu={(e) => {
           e.preventDefault()
           if (!missing) setMenu({ x: e.clientX, y: e.clientY })
@@ -593,7 +593,7 @@ function PeerMachine({
     <div className="machine">
       <div
         className="tree-row remote-row machine-head"
-        style={{ paddingLeft: 12 }}
+        style={{ paddingLeft: 10 }}
         title={machineKey}
       >
         <button

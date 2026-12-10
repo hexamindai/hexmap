@@ -728,7 +728,10 @@ body {
   min-height: 1px;
   padding-bottom: 4px;
 }
+/* in the nav icons' column, like the Remote caret (centred at 18px, labels at 36px) */
 .machine-head .tree-caret {
+  width: 16px;
+  margin-right: 1px;
   border: 0;
   background: none;
   color: var(--faint);
@@ -5886,15 +5889,16 @@ button.fleet-row:not(:disabled):hover {
   padding: 0 0 0 9px;
   flex: none;
 }
-/* folded: the project icon, a caret on hover; open: a caret down */
+/* folded: the project icon, a caret when pointed at; open: a caret down (both carets in the
+   project's status colour) */
 .side-caret-open {
   display: none;
 }
-.side-project-row:hover .side-caret-project,
+.side-caret:hover .side-caret-project,
 .side-caret:focus-visible .side-caret-project {
   display: none;
 }
-.side-project-row:hover .side-caret-open,
+.side-caret:hover .side-caret-open,
 .side-caret:focus-visible .side-caret-open {
   display: block;
 }

@@ -321,7 +321,7 @@ export function Sidebar() {
                   onClick={() => setToggled((t) => ({ ...t, [p.key]: !open }))}
                 >
                   {open ? (
-                    <CaretDown size={14} />
+                    <CaretDown size={14} className={`side-ring ${p.status}`} />
                   ) : (
                     <>
                       <ProjectIcon
@@ -329,7 +329,7 @@ export function Sidebar() {
                         weight={p.key === activeKey ? "fill" : "duotone"}
                         className={`side-ring side-caret-project ${p.status}`}
                       />
-                      <CaretRight size={14} className="side-caret-open" />
+                      <CaretRight size={14} className={`side-ring side-caret-open ${p.status}`} />
                     </>
                   )}
                 </button>
