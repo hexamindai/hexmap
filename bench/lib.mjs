@@ -119,7 +119,7 @@ export async function newChat(s, message, cwd) {
 /** Main-process probes: its event-loop delay (every stall a keystroke would wait behind) and a
  *  forced GC before its heap is read. */
 export async function instrument(s, { probe = false } = {}) {
-  await s.app.evaluate((probe) => {
+  await s.app.evaluate((_, probe) => {
     const { monitorEventLoopDelay } = process.getBuiltinModule("node:perf_hooks")
     const v8 = process.getBuiltinModule("node:v8")
     v8.setFlagsFromString("--expose-gc")
@@ -177,8 +177,9 @@ export async function stopMainProfile(s, file) {
   }, file)
 }
 
-/** A main profile's stalls: each stretch of `minMs` or more without a break back to the loop
- *  (idle), with the functions that took most of it (self time; file:line). */
+// Each stretch of `minMs` or more without a break back to the loop (idle), with the functions
+// that took most of it (self time; file:line).
+/** A main profile's stalls. */
 export function stalls(profile, minMs = 50) {
   const byId = new Map(profile.nodes.map((n) => [n.id, n]))
   const parent = new Map()
@@ -225,8 +226,9 @@ export function stalls(profile, minMs = 50) {
   return out.sort((a, b) => b.ms - a.ms)
 }
 
-/** What main was doing in each stall the probe saw (`instrument`): its window's samples by
- *  function (self time), idle included (time main was free, yet the timer late: not JS). */
+// Its window's samples by function (self time), idle included: main free yet the timer late
+// means the wait wasn't JS.
+/** What main was doing in each stall the probe saw (`instrument`). */
 export function stallWindows(profile, list) {
   const byId = new Map(profile.nodes.map((n) => [n.id, n]))
   const ts = []

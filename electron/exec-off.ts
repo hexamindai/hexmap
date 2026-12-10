@@ -1,7 +1,7 @@
 // Runs a command off main's thread: execFile in a worker thread, the result posted back. Spawning
 // a process blocks the thread that does it (2–3 ms usually, up to 30 ms in a 20-minute soak, and
 // the git and gh polls spawn ~35 a minute): on main, every keystroke and IPC waits behind it.
-// Same results and errors as promisify(execFile); runs on main, as before, if no worker can start.
+// For read-only polls; runs on main, as before, if no worker can start or they keep dying.
 import { execFile } from "node:child_process"
 import { Worker } from "node:worker_threads"
 
@@ -12,7 +12,6 @@ export type ExecOpts = {
   timeout?: number
   maxBuffer?: number
   windowsHide?: boolean
-  input?: string // written to its stdin, which then closes
 }
 
 type Reply = {
@@ -48,17 +47,19 @@ let deaths = 0 // (workers gone in a row with no reply between)
 const MAX_DEATHS = 3
 let nextId = 1
 type Waiting = { resolve: (r: Reply) => void; reject: (e: Error) => void }
-const pending = new Map<number, Waiting>()
+const calls = new WeakMap<Worker, Map<number, Waiting>>() // (each worker's own calls out)
 
 function start(): Worker | null {
   if (worker || broken) return worker
   try {
     const w = new Worker(WORKER, { eval: true })
+    const out = new Map<number, Waiting>()
+    calls.set(w, out)
     w.unref() // (never keeps the app open)
     w.on("message", (r: Reply) => {
       deaths = 0
-      const p = pending.get(r.id)
-      pending.delete(r.id)
+      const p = out.get(r.id)
+      out.delete(r.id)
       p?.resolve(r)
     })
     let ended = false
@@ -67,10 +68,10 @@ function start(): Worker | null {
       ended = true
       if (worker === w) worker = null // the next command starts a fresh one…
       if (++deaths >= MAX_DEATHS) broken = true // …unless they keep dying: main from now on
-      for (const [id, p] of pending) {
-        pending.delete(id)
+      // (failed, never run again: a command may have done its work before the worker went)
+      for (const p of out.values())
         p.reject(Object.assign(new Error(`exec worker exited: ${String(e)}`), { code: "EWORKER" }))
-      }
+      out.clear()
     }
     w.on("error", gone)
     w.on("exit", gone)
@@ -81,32 +82,29 @@ function start(): Worker | null {
   return worker
 }
 
-/** promisify(execFile), its spawning done off main: `{ stdout, stderr }`, or rejects with an error
- *  carrying `code`, `signal`, `killed`, `stdout` and `stderr` as execFile's does. */
+// Results and errors as promisify(execFile): an error carries code, signal, killed, stdout,
+// stderr. A command whose worker died fails (code EWORKER), as a failed lookup does: for polls,
+// whose next turn asks again; anything that writes keeps execFile.
+/** promisify(execFile) with its spawning done off main's thread. */
 export async function execOff(
   file: string,
   args: readonly string[],
   opts: ExecOpts = {},
 ): Promise<{ stdout: string; stderr: string }> {
-  // A write (stdin: a PR comment) stays on main: its error is always its own program's, never a
-  // worker's death while it may still have posted (a retry would post twice).
-  if (opts.input !== undefined) return direct(file, args, opts)
   const w = start()
   if (!w) return direct(file, args, opts)
+  const out = calls.get(w)!
   const id = nextId++
-  let r: Reply
+  const sent = new Promise<Reply>((resolve, reject) => out.set(id, { resolve, reject }))
   try {
-    r = await new Promise<Reply>((resolve, reject) => {
-      pending.set(id, { resolve, reject })
-      // (main's env as it is now: the worker's own copy is from when it started, and main sets
-      // PATH from the login shell later)
-      w.postMessage({ id, file, args: [...args], opts: { ...opts, env: opts.env ?? process.env } })
-    })
-  } catch (e) {
-    // (the worker died under it: a read, so it's run again, on main)
-    if ((e as { code?: string }).code === "EWORKER") return direct(file, args, opts)
-    throw e
+    // (main's env as it is now: the worker's own copy is from when it started, and main sets
+    // PATH from the login shell later)
+    w.postMessage({ id, file, args: [...args], opts: { ...opts, env: opts.env ?? process.env } })
+  } catch {
+    out.delete(id) // (couldn't be sent, so never ran: on main then)
+    return direct(file, args, opts)
   }
+  const r = await sent
   if (r.err)
     throw Object.assign(new Error(r.err.message), {
       code: r.err.code,
@@ -119,25 +117,22 @@ export async function execOff(
   return { stdout: r.stdout, stderr: r.stderr }
 }
 
-/** On main, as before: a write, or no worker. */
+/** On main, as before (no worker). */
 function direct(
   file: string,
   args: readonly string[],
-  { input, ...o }: ExecOpts,
+  o: ExecOpts,
 ): Promise<{ stdout: string; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    const child = execFile(file, [...args], o, (err, stdout, stderr) =>
+  return new Promise((resolve, reject) =>
+    execFile(file, [...args], o, (err, stdout, stderr) =>
       err
         ? reject(Object.assign(err, { stdout, stderr }))
         : resolve({ stdout: String(stdout), stderr: String(stderr) }),
-    )
-    if (input === undefined) return
-    child.stdin?.on("error", () => {})
-    child.stdin?.end(input)
-  })
+    ),
+  )
 }
 
-/** For tests: end the worker (its calls still out are run again on main; the next starts one). */
+/** For tests: end the worker (its calls out fail; the next command starts one). */
 export async function stopExecWorker(): Promise<void> {
   const w = worker
   worker = null

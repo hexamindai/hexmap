@@ -254,6 +254,7 @@ export function ChatView({
             )}
             <ChatPane.Provider value={sessionId}>
               <Rows
+                key={feed && feed !== "none" ? feed.key : ""}
                 rows={rows}
                 head={
                   feed &&

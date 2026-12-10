@@ -70,6 +70,16 @@ describe("a long conversation", () => {
     expect(screen.getByText(`message ${n + 4}`)).toBeInTheDocument()
   })
 
+  it("held, its first row gone from the feed (a tail): shows the rest from the top", () => {
+    const n = ROWS_PAGE + 10
+    const { rerender } = render(<Rows rows={said(n)} />)
+    fireEvent.click(screen.getByRole("button", { name: /Show earlier/ }))
+    rerender(<Rows rows={said(n + 3).slice(3)} />) // (the oldest three left the tail)
+    expect(screen.getByText("message 3")).toBeInTheDocument()
+    expect(screen.getByText(`message ${n + 2}`)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Show earlier/ })).toBeNull()
+  })
+
   it("its head shows over the first row only, once nothing is hidden", () => {
     const head = <p>Older messages are elsewhere.</p>
     render(<Rows rows={said(ROWS_PAGE + 1)} head={head} />)
