@@ -586,11 +586,7 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                 }}
               >
                 {objAt(i).kind === "folder" ? (
-                  <Folder
-                    size={13}
-                    weight="fill"
-                    color={active && focused ? "var(--accent)" : "var(--blue)"}
-                  />
+                  <Folder size={13} color={active && focused ? "var(--accent)" : "var(--blue)"} />
                 ) : objAt(i).kind === "file" ? (
                   <FileText size={13} color={active && focused ? "var(--accent)" : "var(--dim)"} />
                 ) : (
@@ -600,7 +596,6 @@ export function TerminalPane({ pane, tabId }: { pane: PaneLeaf; tabId: string })
                     return (
                       <Icon
                         size={13}
-                        weight="fill"
                         // The session's colour when it has one (the tab "dot"), else focus/dim.
                         // A host's colour (a safety cue) beats an agent's /color accent.
                         color={

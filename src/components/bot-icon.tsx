@@ -1,5 +1,6 @@
 // hexmap's generic agent icon: Lucide's bot shape drawn on Phosphor's 256 grid, in its weights
-// (agents with a logo keep their LobeHub icon; this one marks agents in general).
+// (agents with a logo keep their LobeHub icon; this one marks one agent of no known kind, e.g.
+// a subagent. agent-marks' AgentsIcon is a different thing: the agents panel, a list of them).
 import { useId } from "react"
 import { PHOSPHOR_STROKE, shownWeight, type IconProps } from "../lib/icon-weight"
 
@@ -12,7 +13,7 @@ export function BotIcon({
   style,
   ...rest
 }: IconProps) {
-  const mask = `hx-bot${useId().replace(/:/g, "")}`
+  const mask = `hx-bot${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
   const w = shownWeight(weight, size)
   const sw = PHOSPHOR_STROKE[w]
   const eyes = <path d="M100 134V162M156 134V162" fill="none" strokeWidth={sw + 4} />

@@ -15,7 +15,7 @@ export function ProjectIcon({
   style,
   ...rest
 }: IconProps) {
-  const mask = `hx-project${useId().replace(/:/g, "")}`
+  const mask = `hx-project${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
   const w = shownWeight(weight, size)
   const sw = PHOSPHOR_STROKE[w]
   const core = <circle cx="128" cy="128" r={sw * 0.6 + 14} stroke="none" />

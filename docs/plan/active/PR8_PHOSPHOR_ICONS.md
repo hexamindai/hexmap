@@ -20,7 +20,15 @@
 - The LobeHub agent logos (Claude Code, Codex, OpenCode) stay: `Robot` is only the generic
   agent icon.
 - No rename: the app is still hexmap here.
+- The Map's project node keeps its folder icon: the node is already drawn as a hexagon, so a
+  Core hexagon inside it would say the same twice.
+- Sidebar project icons are 18 px, as on the canvas (the old hexagon was 16 x 18).
 
 ## Review rounds
 
-(logged here as they run)
+1. Round 1: 0 severe, 7 other. Fixed: fill on tab, folder, tree and phone icons that carry no
+   state (they drew as solid shapes under Phosphor); draft PRs drawn Light so they still differ
+   from open ones (Regular turns Bold at 14 px and under); mask ids keep only url-safe
+   characters (React 19.1's «r0» ids); public/icon.png is the Tiles favicon; a comment tells
+   the Calm robot from the agents panel's icon. Kept, with the reason above: the Map's folder
+   node and the 18 px sidebar icon. No severe issue, so the rounds end here.
