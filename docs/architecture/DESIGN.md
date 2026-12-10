@@ -38,7 +38,7 @@ a PM or a developer who doesn't live in tmux can open and understand in a minute
 | Words            | PR, ctx 113k, opus-5-5, SessionEnd | Pull request, "Needs you", "Working", model in a tooltip   |
 | Agents armed     | only in panes minmux opens         | every session on the machine, once you connect an agent    |
 | Hooks            | observe only (async file drops)    | observe **and** decide (synchronous gate)                  |
-| Icons            | Phosphor                           | Lucide                                                     |
+| Icons            | Phosphor, outline                  | Phosphor; fill only for state, our own agent icon          |
 
 ## Goals (prototype)
 
@@ -194,7 +194,10 @@ avatar, action summary, outcome, decided by (rule name, you, or "timed out → a
 - **Agents**: each agent's own icon from [LobeHub icons](https://github.com/lobehub/lobe-icons)
   (`@lobehub/icons-static-svg`: `claudecode-color`, `codex-color`, `opencode`), in a small
   round badge.
-- **Icons**: Lucide, 16 px in lists, 18 px in the sidebar, stroke 2 (1.75 at 16 px).
+- **Icons**: Phosphor (`@phosphor-icons/react`, behind `src/components/icons.tsx`), 16 px in
+  lists, 18 px in the sidebar; Regular, Bold at 14 px and under. Fill only for state (the
+  current page or project, Done, Blocked, Needs you), never on check, x, plus, carets or arrows.
+  Our own: the agent icon (Calm robot), the project icon (Core hexagon) and the app icon (Tiles).
 - **Words**: no jargon on the first level. "ctx 113k · opus-5-5" moves into a details
   tooltip; "needs input" becomes "Needs you"; hook names never appear.
 

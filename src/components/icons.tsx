@@ -1,201 +1,186 @@
-// The app's icons: Lucide, behind the names the code used with Phosphor (minmux's set), so a
-// call site keeps `<GitBranch size={14} weight="bold" />`. `weight` maps to Lucide's stroke:
-// regular 1.75, bold and fill 2.25. Lucide draws its inner marks (✓, ✕, !) with the same
-// stroke, so a solid fill would swallow them: "fill" is a bolder outline, never a filled shape.
-import type { CSSProperties, AriaAttributes } from "react"
+// The app's icons: Phosphor, behind one seam so a call site keeps `<GitBranch size={14} />`.
+// Outline by default (Regular, drawn Bold at 14 px and under so thin strokes stay legible);
+// `weight="fill"` marks state only: the page you're on, done, blocked, needs you, pinned.
+// The generic agent icon (`Robot`) is our own: Lucide's bot shape drawn on Phosphor's grid.
+import type { ComponentType } from "react"
+import { shownWeight, type IconProps } from "../lib/icon-weight"
+import { BotIcon } from "./bot-icon"
+import { ProjectIcon as ProjectSvg } from "./project-icon"
 import {
-  AppWindow,
-  ArrowLeft as LArrowLeft,
-  ArrowRight as LArrowRight,
-  ArrowUp as LArrowUp,
-  Bell as LBell,
-  Bot,
-  Check as LCheck,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  CircleAlert,
-  CircleCheck,
-  CircleDashed as LCircleDashed,
-  CircleMinus,
-  CircleX,
-  Columns2,
-  Contrast,
-  Copy as LCopy,
-  Ellipsis,
-  ExternalLink,
-  File as LFile,
-  FileCode as LFileCode,
-  FileText as LFileText,
-  Folder as LFolder,
-  FolderOpen as LFolderOpen,
-  FolderPlus as LFolderPlus,
-  FolderGit2,
-  GitBranch as LGitBranch,
-  GitMerge as LGitMerge,
-  GitPullRequest as LGitPullRequest,
-  Github,
-  Globe as LGlobe,
-  HardDrive,
-  LayoutGrid,
-  List,
-  Map as LMap,
-  Maximize2,
-  MessageCircle,
-  MessageSquareText,
-  Minimize2,
-  Minus as LMinus,
-  Monitor,
-  MonitorSmartphone,
-  Moon as LMoon,
-  Network,
-  Palette as LPalette,
-  PanelLeft,
-  Pencil,
-  Pin,
-  PinOff,
-  Plug,
-  Plus as LPlus,
-  ListChecks as LListChecks,
-  ShieldCheck as LShieldCheck,
-  Lock as LLock,
-  Activity as LActivity,
-  Rows2,
-  Scan,
-  RotateCcw,
-  RotateCw,
-  Search,
-  Settings,
-  ShieldAlert,
-  Smartphone,
-  Square as LSquare,
-  SquareTerminal,
-  Sun as LSun,
-  Terminal as LTerminal,
-  TriangleAlert,
-  Type,
-  Users,
-  Wrench as LWrench,
-  X as LX,
-  Zap,
-  ZoomIn as LZoomIn,
-  ZoomOut as LZoomOut,
-  type LucideIcon,
-} from "lucide-react"
+  ArrowClockwise as PArrowClockwise,
+  ArrowCounterClockwise as PArrowCounterClockwise,
+  ArrowLeft as PArrowLeft,
+  ArrowRight as PArrowRight,
+  ArrowSquareOut as PArrowSquareOut,
+  ArrowUp as PArrowUp,
+  Bell as PBell,
+  Browser as PBrowser,
+  CaretDown as PCaretDown,
+  CaretRight as PCaretRight,
+  CaretUp as PCaretUp,
+  ChatCircle as PChatCircle,
+  ChatText as PChatText,
+  Check as PCheck,
+  CheckCircle as PCheckCircle,
+  CircleDashed as PCircleDashed,
+  CircleHalf as PCircleHalf,
+  Columns as PColumns,
+  Copy as PCopy,
+  CornersIn as PCornersIn,
+  CornersOut as PCornersOut,
+  Desktop as PDesktop,
+  DeviceMobile as PDeviceMobile,
+  Devices as PDevices,
+  DotsThree as PDotsThree,
+  File as PFile,
+  FileCode as PFileCode,
+  FileText as PFileText,
+  Folder as PFolder,
+  FolderOpen as PFolderOpen,
+  FolderPlus as PFolderPlus,
+  FolderSimple as PFolderSimple,
+  GearSix as PGearSix,
+  GitBranch as PGitBranch,
+  GitMerge as PGitMerge,
+  GitPullRequest as PGitPullRequest,
+  GithubLogo as PGithubLogo,
+  Globe as PGlobe,
+  Graph as PGraph,
+  HardDrives as PHardDrives,
+  Lightning as PLightning,
+  ListBullets as PListBullets,
+  ListChecks as PListChecks,
+  Lock as PLock,
+  MagnifyingGlass as PMagnifyingGlass,
+  MagnifyingGlassMinus as PMagnifyingGlassMinus,
+  MagnifyingGlassPlus as PMagnifyingGlassPlus,
+  MapTrifold as PMapTrifold,
+  Minus as PMinus,
+  MinusCircle as PMinusCircle,
+  Moon as PMoon,
+  Palette as PPalette,
+  PencilSimple as PPencilSimple,
+  Plugs as PPlugs,
+  Plus as PPlus,
+  Pulse as PPulse,
+  PushPin as PPushPin,
+  PushPinSlash as PPushPinSlash,
+  Rows as PRows,
+  Scan as PScan,
+  ShieldCheck as PShieldCheck,
+  ShieldWarning as PShieldWarning,
+  SidebarSimple as PSidebarSimple,
+  Square as PSquare,
+  SquaresFour as PSquaresFour,
+  Sun as PSun,
+  Terminal as PTerminal,
+  TerminalWindow as PTerminalWindow,
+  TextAa as PTextAa,
+  UsersThree as PUsersThree,
+  Warning as PWarning,
+  WarningCircle as PWarningCircle,
+  Wrench as PWrench,
+  X as PX,
+  XCircle as PXCircle,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react"
 
-export type IconWeight = "thin" | "light" | "regular" | "bold" | "fill" | "duotone"
+export type { IconWeight, IconProps } from "../lib/icon-weight"
 
-export interface IconProps extends AriaAttributes {
-  size?: number | string
-  weight?: IconWeight
-  color?: string
-  className?: string
-  style?: CSSProperties
-  mirrored?: boolean
-  role?: string
-}
-
-const STROKE: Record<IconWeight, number> = {
-  thin: 1.25,
-  light: 1.5,
-  regular: 1.75,
-  bold: 2.25,
-  fill: 2.25,
-  duotone: 1.75,
-}
-
-function wrap(L: LucideIcon) {
-  function Icon({ size = 16, weight = "regular", color, mirrored, style, ...rest }: IconProps) {
+function wrap(P: PhosphorIcon | (ComponentType<IconProps> & { displayName?: string })) {
+  function Icon({ size = 16, weight = "regular", color, ...rest }: IconProps) {
     return (
-      <L
+      <P
         size={size}
+        weight={shownWeight(weight, size)}
         color={color ?? "currentColor"}
-        strokeWidth={STROKE[weight]}
-        fill="none"
         aria-hidden={rest["aria-label"] ? undefined : true}
-        style={mirrored ? { transform: "scaleX(-1)", ...style } : style}
         {...rest}
       />
     )
   }
-  Icon.displayName = L.displayName
+  Icon.displayName = P.displayName
   return Icon
 }
 
-export const ArrowClockwise = wrap(RotateCw)
-export const ArrowCounterClockwise = wrap(RotateCcw)
-export const ArrowLeft = wrap(LArrowLeft)
-export const ArrowRight = wrap(LArrowRight)
-export const ArrowUp = wrap(LArrowUp)
-export const ArrowSquareOut = wrap(ExternalLink)
-export const Bell = wrap(LBell)
-export const Robot = wrap(Bot)
-export const Browser = wrap(AppWindow)
-export const CaretDown = wrap(ChevronDown)
-export const CaretRight = wrap(ChevronRight)
-export const CaretUp = wrap(ChevronUp)
-export const ChatCircle = wrap(MessageCircle)
-export const ChatText = wrap(MessageSquareText)
-export const Check = wrap(LCheck)
-export const CheckCircle = wrap(CircleCheck)
-export const CircleDashed = wrap(LCircleDashed)
-export const CircleHalf = wrap(Contrast)
-export const Columns = wrap(Columns2)
-export const Copy = wrap(LCopy)
-export const CornersIn = wrap(Minimize2)
-export const CornersOut = wrap(Maximize2)
-export const Desktop = wrap(Monitor)
-export const DeviceMobile = wrap(Smartphone)
-export const Devices = wrap(MonitorSmartphone)
-export const DotsThree = wrap(Ellipsis)
-export const File = wrap(LFile)
-export const FileCode = wrap(LFileCode)
-export const FileText = wrap(LFileText)
-export const Folder = wrap(LFolder)
-export const FolderOpen = wrap(LFolderOpen)
-export const FolderPlus = wrap(LFolderPlus)
-export const FolderGit = wrap(FolderGit2)
-export const FolderSimple = wrap(LFolder)
-export const GearSix = wrap(Settings)
-export const GitBranch = wrap(LGitBranch)
-export const GitMerge = wrap(LGitMerge)
-export const GitPullRequest = wrap(LGitPullRequest)
-export const GithubLogo = wrap(Github)
-export const Globe = wrap(LGlobe)
-export const Graph = wrap(Network)
-export const HardDrives = wrap(HardDrive)
-export const Lightning = wrap(Zap)
-export const MapIcon = wrap(LMap)
-export const ListBullets = wrap(List)
-export const MagnifyingGlass = wrap(Search)
-export const Minus = wrap(LMinus)
-export const MinusCircle = wrap(CircleMinus)
-export const Moon = wrap(LMoon)
-export const Palette = wrap(LPalette)
-export const PencilSimple = wrap(Pencil)
-export const Plugs = wrap(Plug)
-export const Plus = wrap(LPlus)
-export const ListChecks = wrap(LListChecks)
-export const ShieldCheck = wrap(LShieldCheck)
-export const Lock = wrap(LLock)
-export const Pulse = wrap(LActivity)
-export const PushPin = wrap(Pin)
-export const PushPinSlash = wrap(PinOff)
-export const Rows = wrap(Rows2)
-export const SidebarSimple = wrap(PanelLeft)
-export const Square = wrap(LSquare)
-export const SquaresFour = wrap(LayoutGrid)
-export const ShieldWarning = wrap(ShieldAlert)
-export const Sun = wrap(LSun)
-export const Terminal = wrap(LTerminal)
-export const TerminalWindow = wrap(SquareTerminal)
-export const TextAa = wrap(Type)
-export const UsersThree = wrap(Users)
-export const Warning = wrap(TriangleAlert)
-export const WarningCircle = wrap(CircleAlert)
-export const Wrench = wrap(LWrench)
-export const X = wrap(LX)
-export const XCircle = wrap(CircleX)
-export const ZoomIn = wrap(LZoomIn)
-export const ZoomOut = wrap(LZoomOut)
-export const ZoomFit = wrap(Scan)
+// our own agent icon (Phosphor's Robot looks menacing)
+export const Robot = wrap(BotIcon)
+// our own project icon: the map's hexagon with a dot at its centre
+export const ProjectIcon = wrap(ProjectSvg)
+export const ArrowClockwise = wrap(PArrowClockwise)
+export const ArrowCounterClockwise = wrap(PArrowCounterClockwise)
+export const ArrowLeft = wrap(PArrowLeft)
+export const ArrowRight = wrap(PArrowRight)
+export const ArrowUp = wrap(PArrowUp)
+export const ArrowSquareOut = wrap(PArrowSquareOut)
+export const Bell = wrap(PBell)
+export const Browser = wrap(PBrowser)
+export const CaretDown = wrap(PCaretDown)
+export const CaretRight = wrap(PCaretRight)
+export const CaretUp = wrap(PCaretUp)
+export const ChatCircle = wrap(PChatCircle)
+export const ChatText = wrap(PChatText)
+export const Check = wrap(PCheck)
+export const CheckCircle = wrap(PCheckCircle)
+export const CircleDashed = wrap(PCircleDashed)
+export const CircleHalf = wrap(PCircleHalf)
+export const Columns = wrap(PColumns)
+export const Copy = wrap(PCopy)
+export const CornersIn = wrap(PCornersIn)
+export const CornersOut = wrap(PCornersOut)
+export const Desktop = wrap(PDesktop)
+export const DeviceMobile = wrap(PDeviceMobile)
+export const Devices = wrap(PDevices)
+export const DotsThree = wrap(PDotsThree)
+export const File = wrap(PFile)
+export const FileCode = wrap(PFileCode)
+export const FileText = wrap(PFileText)
+export const Folder = wrap(PFolder)
+export const FolderOpen = wrap(PFolderOpen)
+export const FolderPlus = wrap(PFolderPlus)
+// Phosphor has no folder-with-git; a repo root is a plain folder
+export const FolderGit = wrap(PFolderSimple)
+export const FolderSimple = wrap(PFolderSimple)
+export const GearSix = wrap(PGearSix)
+export const GitBranch = wrap(PGitBranch)
+export const GitMerge = wrap(PGitMerge)
+export const GitPullRequest = wrap(PGitPullRequest)
+export const GithubLogo = wrap(PGithubLogo)
+export const Globe = wrap(PGlobe)
+export const Graph = wrap(PGraph)
+export const HardDrives = wrap(PHardDrives)
+export const Lightning = wrap(PLightning)
+export const MapIcon = wrap(PMapTrifold)
+export const ListBullets = wrap(PListBullets)
+export const MagnifyingGlass = wrap(PMagnifyingGlass)
+export const Minus = wrap(PMinus)
+export const MinusCircle = wrap(PMinusCircle)
+export const Moon = wrap(PMoon)
+export const Palette = wrap(PPalette)
+export const PencilSimple = wrap(PPencilSimple)
+export const Plugs = wrap(PPlugs)
+export const Plus = wrap(PPlus)
+export const ListChecks = wrap(PListChecks)
+export const ShieldCheck = wrap(PShieldCheck)
+export const Lock = wrap(PLock)
+export const Pulse = wrap(PPulse)
+export const PushPin = wrap(PPushPin)
+export const PushPinSlash = wrap(PPushPinSlash)
+export const Rows = wrap(PRows)
+export const SidebarSimple = wrap(PSidebarSimple)
+export const Square = wrap(PSquare)
+export const SquaresFour = wrap(PSquaresFour)
+export const ShieldWarning = wrap(PShieldWarning)
+export const Sun = wrap(PSun)
+export const Terminal = wrap(PTerminal)
+export const TerminalWindow = wrap(PTerminalWindow)
+export const TextAa = wrap(PTextAa)
+export const UsersThree = wrap(PUsersThree)
+export const Warning = wrap(PWarning)
+export const WarningCircle = wrap(PWarningCircle)
+export const Wrench = wrap(PWrench)
+export const X = wrap(PX)
+export const XCircle = wrap(PXCircle)
+export const ZoomIn = wrap(PMagnifyingGlassPlus)
+export const ZoomOut = wrap(PMagnifyingGlassMinus)
+export const ZoomFit = wrap(PScan)

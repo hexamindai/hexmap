@@ -5902,22 +5902,16 @@ button.fleet-row:not(:disabled):hover {
   color: var(--faint);
   font-weight: 400;
 }
-/* a project's state: the map's rounded hexagon, small */
+/* a project's state is the colour of its icon (filled when you're in it) */
 .side-ring {
   flex: none;
-  width: 16px;
-  height: 18px;
-  fill: color-mix(in srgb, var(--faint) 14%, transparent);
-  stroke: var(--faint);
-  stroke-width: 2;
+  color: var(--faint);
 }
 .side-ring.needs {
-  fill: #fde68a;
-  stroke: #e0a106;
+  color: #e0a106;
 }
 .side-ring.working {
-  fill: #dcfce7;
-  stroke: #22c55e;
+  color: #22c55e;
 }
 .side-children {
   display: flex;
