@@ -6030,10 +6030,12 @@ button.fleet-row:not(:disabled):hover {
 }
 
 /* the project's tabs, over its panes (the Map has none on macOS: its own header is the drag area) */
+/* (the tabs fill the bar under its top padding, so its buttons, centred in the same box, line up
+   with the tabs' titles; the centre, ~21.5px, is macOS's window buttons' too) */
 .topbar {
-  height: 42px;
+  height: 38px;
   gap: 8px;
-  padding: 0 10px 0 8px;
+  padding: 6px 10px 0 8px;
   background: var(--bg);
 }
 .topbar.on-view {
@@ -6139,13 +6141,13 @@ button.fleet-row:not(:disabled):hover {
 
 /* the strip's tabs: the design's session tabs (agent icon, name, status dot) */
 .topbar .tab {
-  height: 34px;
-  padding: 0 12px;
+  height: 31px;
+  padding: 0 12px 1px; /* (balances the 1px top border: its content centred with the buttons) */
   gap: 8px;
   border-radius: 9px 9px 0 0; /* (folder tabs: square at the bar's edge, no shadow) */
 }
 .topbar .tab.active {
-  height: 35px; /* (1px over the bar's border: joins its pane) */
+  height: 32px; /* (1px over the bar's border: joins its pane) */
   background: var(--panel);
   border-color: var(--border2);
   box-shadow: none;
