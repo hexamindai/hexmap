@@ -201,12 +201,6 @@ export function FleetView() {
       const { tx, ty, z } = origin(el.clientWidth, el.clientHeight)
       if (layer.current)
         layer.current.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${z})`
-      // (the card's dots move with the world: a pan reads as one)
-      const card = el.parentElement
-      if (card) {
-        card.style.backgroundPosition = `${tx}px ${ty}px`
-        card.style.backgroundSize = `${22 * z}px ${22 * z}px`
-      }
       drawRef.current()
     })
   }, [])
