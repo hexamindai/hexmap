@@ -4,6 +4,7 @@ import { Rows, ROWS_PAGE } from "./chat-cards"
 import { ChatWaiting } from "./chat-pane"
 import { Activity } from "./chat-activity"
 import type { ChatRow } from "../lib/chat-fold"
+import type { ChatItem } from "../lib/remote-chat"
 
 const tool = (id: string, extra: Record<string, unknown> = {}): ChatRow => ({
   kind: "item",
@@ -114,7 +115,7 @@ describe("a long conversation", () => {
   })
 
   it("held at a fold of reads that regroups (one errs): holds on, from its item", () => {
-    const read = (id: string, extra = {}): ChatRow["item"] =>
+    const read = (id: string, extra = {}): ChatItem =>
       ({ id, kind: "tool", name: "Read", summary: id, done: 1, result: "", ...extra }) as never
     const fold = (...ids: string[]): ChatRow => ({
       kind: "tools",
