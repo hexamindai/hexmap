@@ -1,7 +1,15 @@
 // The chat's cards (docs/architecture/DESIGN.md, "Session: Chat and Terminal"): a conversation's
 // items as the chat views draw them, quiet tool calls folded to one line. Shared by the
 // terminal session's chat (chat-view) and the headless one (headless-chat-view).
-import { useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { useStore } from "../store"
 import { ChatPane, ChatWaiting } from "./chat-pane"
 import { usePolicy } from "../lib/policy-store"
@@ -12,6 +20,7 @@ import type { ChatItem } from "../lib/remote-chat"
 import { toolKind, type ToolKind } from "../lib/agent-kinds"
 import { toolOutcome, type Outcome } from "../lib/chat-outcome"
 import {
+  CaretUp,
   ChatCircle,
   Check,
   FileCode,
@@ -41,8 +50,40 @@ function useBlockedBy(id: string): string | undefined {
 
 /** Rows as the chat draws them: tool calls (and questions) in a row make one timeline, a
  *  circle per call joined by a line (the canvas's "Session: Chat"); text and messages between. */
-export function Rows({ rows }: { rows: ChatRow[] }) {
+/** A conversation shows its latest rows, this many more for each "Show earlier". */
+export const ROWS_PAGE = 60
+
+// A long conversation keeps its page small: the latest rows, "Show earlier" for the rest (the
+// scroll stays on what the user was reading).
+export function Rows({ rows: all }: { rows: ChatRow[] }) {
+  const [shown, setShown] = useState(ROWS_PAGE)
+  const more = useRef<HTMLButtonElement>(null)
+  // (the scroller and the distance to its bottom, before showing more: kept after)
+  const anchor = useRef<{ el: Element; fromBottom: number } | null>(null)
+  useLayoutEffect(() => {
+    const a = anchor.current
+    if (!a) return
+    a.el.scrollTop = a.el.scrollHeight - a.fromBottom
+    anchor.current = null
+  }, [shown])
+  const hidden = Math.max(0, all.length - shown)
+  const rows = hidden ? all.slice(hidden) : all
   const out: ReactNode[] = []
+  if (hidden)
+    out.push(
+      <button
+        key="earlier"
+        ref={more}
+        className="chat-earlier"
+        onClick={() => {
+          const el = more.current?.closest(".chat-scroll")
+          if (el) anchor.current = { el, fromBottom: el.scrollHeight - el.scrollTop }
+          setShown((n) => n + ROWS_PAGE)
+        }}
+      >
+        <CaretUp size={14} /> Show earlier
+      </button>,
+    )
   let steps: ChatRow[] = []
   const flush = () => {
     if (!steps.length) return

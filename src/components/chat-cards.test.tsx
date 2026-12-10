@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
-import { render, screen, act } from "@testing-library/react"
-import { Rows } from "./chat-cards"
+import { render, screen, act, fireEvent } from "@testing-library/react"
+import { Rows, ROWS_PAGE } from "./chat-cards"
 import { ChatWaiting } from "./chat-pane"
 import { Activity } from "./chat-activity"
 import type { ChatRow } from "../lib/chat-fold"
@@ -33,6 +33,34 @@ describe("the chat's timeline", () => {
     expect(container.querySelector(".chat-step.running")).not.toBeNull()
     expect(container.querySelector(".chat-step.waiting")).not.toBeNull()
     expect(screen.getByText("Waiting for you")).toBeInTheDocument()
+  })
+})
+
+describe("a long conversation", () => {
+  const said = (n: number): ChatRow[] =>
+    Array.from({ length: n }, (_, i) => ({
+      kind: "item",
+      item: { id: `m${i}`, kind: i % 2 ? "assistant" : "user", text: `message ${i}` },
+    }))
+
+  it("shows its latest rows; Show earlier adds a page each time, then goes", () => {
+    const n = ROWS_PAGE * 2 + 5
+    render(<Rows rows={said(n)} />)
+    expect(screen.queryByText("message 0")).toBeNull()
+    expect(screen.getByText(`message ${n - ROWS_PAGE}`)).toBeInTheDocument()
+    expect(screen.queryByText(`message ${n - ROWS_PAGE - 1}`)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /Show earlier/ }))
+    expect(screen.getByText(`message ${n - 2 * ROWS_PAGE}`)).toBeInTheDocument()
+    expect(screen.queryByText("message 0")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /Show earlier/ }))
+    expect(screen.getByText("message 0")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Show earlier/ })).toBeNull()
+  })
+
+  it("a short one shows whole, with no button", () => {
+    render(<Rows rows={said(5)} />)
+    expect(screen.getByText("message 0")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Show earlier/ })).toBeNull()
   })
 })
 
