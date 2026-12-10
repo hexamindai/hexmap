@@ -7,6 +7,7 @@ import globals from "globals"
 export default tseslint.config(
   {
     ignores: [
+      "demo/**", // (the untracked demo kit and its runs: throwaway homes with generated hooks)
       "bench/.runs/**", // (the benches' run output: copied bundles, logs)
       "dist/**",
       "out/**", // electron-vite build output
