@@ -29,7 +29,6 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "")
 
 const FILE_KEYS = ["file_path", "notebook_path", "path"] as const
 
-/** Folds the SDK's messages for one chat session. */
 /** A tool result's text length (a string, or its text blocks). */
 function resultChars(c: unknown): number {
   if (typeof c === "string") return c.length
@@ -41,6 +40,7 @@ function resultChars(c: unknown): number {
   return n
 }
 
+/** Folds the SDK's messages for one chat session. */
 export class ClaudeStream {
   readonly log = new ChatLog()
   private draft = ""
@@ -175,6 +175,12 @@ export class ClaudeStream {
   }
 
   private system(m: Rec): StreamOut {
+    // (a compaction: what was read is summarised away, so is the biggest read)
+    if (m.subtype === "compact_boundary") {
+      this.biggest = undefined
+      this.reads.clear()
+      return {}
+    }
     if (m.subtype !== "init") return {}
     const out: StreamOut = {}
     const id = str(m.session_id)

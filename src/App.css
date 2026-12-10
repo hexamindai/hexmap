@@ -241,9 +241,10 @@ body {
   border-radius: 4px;
   display: inline-flex;
 }
-/* (the canvas's tabs carry no ×: it shows on the tab under the pointer) */
-.tab:not(:hover) .tab-close {
-  visibility: hidden;
+/* (the canvas's tabs carry no ×: it shows on the tab under the pointer, the active one, and to
+   the keyboard; faded, never hidden, so Tab still reaches it) */
+.tab:not(:hover, .active, :focus-within) .tab-close {
+  opacity: 0;
 }
 .tab-close:hover {
   background: var(--border2);
@@ -5818,8 +5819,11 @@ button.fleet-row:not(:disabled):hover {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  margin: 0 -4px;
-  padding: 0 4px;
+  /* (its scrollbar's 9px always kept, in the sidebar's right padding: the rows' right column
+     lines up with the badge and icons above whether the list scrolls or not) */
+  scrollbar-gutter: stable;
+  margin: 0 -10px 0 -4px;
+  padding: 0 1px 0 4px;
 }
 .side-head {
   display: flex;

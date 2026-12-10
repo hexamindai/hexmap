@@ -7,6 +7,7 @@ import globals from "globals"
 export default tseslint.config(
   {
     ignores: [
+      "bench/.runs/**", // (the benches' run output: copied bundles, logs)
       "dist/**",
       "out/**", // electron-vite build output
       "coverage/**",
@@ -43,6 +44,7 @@ export default tseslint.config(
       "build/**",
       "scripts/**",
       ".claude/**", // agent skills' driver scripts
+      "bench/**", // the benches (docs/plan/active/PR7_BENCH_SOAK.md)
     ],
     languageOptions: { globals: { ...globals.node } },
   },

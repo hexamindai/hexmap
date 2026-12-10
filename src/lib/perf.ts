@@ -326,4 +326,8 @@ export async function runPerfSuite() {
 // Expose for manual runs from devtools.
 if (typeof window !== "undefined") {
   ;(window as unknown as { __hexmapPerf: () => Promise<unknown> }).__hexmapPerf = runPerfSuite
+  // (a typing probe on its own: bench/soak.mjs measures typing while the app is under load)
+  ;(window as unknown as { __hexmapTyping: (keys: number) => Promise<unknown> }).__hexmapTyping = (
+    keys: number,
+  ) => measureInput(keys, false)
 }

@@ -369,7 +369,7 @@ const api = {
   readLayout: () => ipcRenderer.invoke("layout:read") as Promise<string>,
 
   appMetrics: () => ipcRenderer.invoke("app:metrics"),
-  perfMode: () => ipcRenderer.invoke("app:perf-mode") as Promise<boolean>,
+  perfMode: () => ipcRenderer.invoke("app:perf-mode") as Promise<boolean | "probe">,
 }
 
 contextBridge.exposeInMainWorld("hexmap", api)

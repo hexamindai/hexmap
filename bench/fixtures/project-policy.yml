@@ -1,0 +1,46 @@
+# checkout-web's rules: commit this file to share them with the team.
+version: 1
+extends: balanced
+
+rules:
+  - name: Block force pushes
+    decision: block
+    tools: [Bash]
+    when:
+      command: { contains: --force }
+    reason: A force push rewrites shared history.
+
+  - name: Ask before deploying
+    decision: ask
+    tools: [Bash]
+    when:
+      command: { starts_with: [pnpm deploy, vercel deploy, vercel --prod] }
+
+  - name: Ask before touching payments code
+    decision: ask
+    tools: [Edit, Write]
+    when:
+      path: { glob: ["**/payments/**", "**/stripe*"] }
+    reason: Payments changes need a second look.
+
+  - name: Never edit the migrations by hand
+    decision: block
+    tools: [Edit, Write]
+    when:
+      path: { glob: "**/migrations/**" }
+    reason: Migrations are generated; run pnpm db:generate instead.
+
+  - name: Allow tests, linters and builds
+    decision: allow
+    tools: [Bash]
+    when:
+      command: { starts_with: [pnpm test, pnpm lint, pnpm build, pnpm typecheck] }
+
+  - name: Allow edits inside the project
+    decision: allow
+    tools: [Edit, Write]
+    when:
+      all:
+        - path: { inside: project }
+        - not:
+            path: { glob: ["**/payments/**", "**/migrations/**"] }

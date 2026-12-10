@@ -61,8 +61,12 @@ export function SideRail() {
   const activeView = useStore((s) => s.activeView)
   const [fullScreen, setFullScreen] = useState(false)
   useEffect(() => {
-    void ipc.isFullScreen().then(setFullScreen)
-    return ipc.onFullScreenChange(setFullScreen)
+    let pushed = false // (a change pushed before the first read answers wins over it)
+    void ipc.isFullScreen().then((f) => !pushed && setFullScreen(f))
+    return ipc.onFullScreenChange((f) => {
+      pushed = true
+      setFullScreen(f)
+    })
   }, [])
   const approvals = useApprovals().length
   const unfold = () => useStore.getState().setSidebarCollapsed(false)

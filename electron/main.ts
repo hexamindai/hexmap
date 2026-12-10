@@ -2064,7 +2064,9 @@ function registerIpc() {
       memoryKB: m.memory?.workingSetSize ?? 0,
     })),
   )
-  ipcMain.handle("app:perf-mode", async () => process.env.HEXMAP_PERF === "1")
+  ipcMain.handle("app:perf-mode", async () =>
+    process.env.HEXMAP_PERF === "probe" ? "probe" : process.env.HEXMAP_PERF === "1",
+  )
 
   // Version + best-effort update check for the status-bar badge (off any hot path).
   ipcMain.handle("app:version", async () => app.getVersion())

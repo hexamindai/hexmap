@@ -929,9 +929,10 @@
   cursor: pointer;
 }
 .act-chip[aria-pressed="true"] {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--map-surface);
+  /* (selected = violet tint, brand text: solid violet is for the one action, dark for code) */
+  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
+  background: color-mix(in srgb, var(--brand) 11%, transparent);
+  color: var(--brand);
   font-weight: 500;
 }
 .act-day {
@@ -983,4 +984,24 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* (a quiet link under the list: no box until hovered) */
+.act-more {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--brand);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.act-more:hover {
+  background: var(--pol-tint);
 }

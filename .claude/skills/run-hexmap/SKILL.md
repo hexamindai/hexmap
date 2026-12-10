@@ -1,6 +1,6 @@
 ---
 name: run-hexmap
-description: Launch and drive the real hexmap Electron app (Playwright) to verify a change end-to-end — terminals, panes/surfaces, drag & drop, themes, sidebar, Claude hook/transcript features. Use when asked to run/screenshot the app or confirm a change works beyond Vitest.
+description: Launch and drive the real hexmap Electron app (Playwright) to verify a change end-to-end (terminals, chats, the Map, Approvals, Policies, Activity, the policy gate, Claude hook/transcript features), start the demo for the user to test, or measure it. Use when asked to run/screenshot the app, relaunch the demo, or confirm a change works beyond Vitest.
 ---
 
 # Drive the real hexmap app
@@ -37,6 +37,29 @@ try {
   await s.quit()
 }
 ```
+
+## hexmap habits
+
+- **Always your own profile:** `launch({ profile: "claude-verify" })` (benches use `bench`), on
+  top of the throwaway HOME: the user keeps their own hexmap (and the demo) open.
+- **The user tests on the demo:** `demo/start-demo.sh` (build first: it runs `out/`). It seeds
+  four projects, terminal agents (fake hook events, `demo/tui.sh` screens), chats run by the
+  demo's `claude` (`demo/demo-claude.mjs`: the Agent SDK's stream-json protocol, its
+  `can_use_tool` and hook callbacks, `get_context_usage`), real PRs (`gh`), and rules
+  (`demo/user-policy.yml`, `demo/project-policy.yml`). Never `cd` into the user's real repos
+  except read-only as the demo does.
+- **One instance at a time, and close what you start.** Note the Electron pid before and after;
+  stop yours by pid (`kill <pid>`). Never `pkill -f <pattern>` inside a command that contains
+  the pattern: it matches its own shell and kills it, leaving the app running.
+- **Chats in a script:** put `demo/bin` first on `PATH` so the chat host runs the demo's
+  `claude` (see `bench/lib.mjs`: `launchApp`, `newTerminal`, `newChat`, `instrument`, `sample`).
+- **Hook events hexmap reads beyond Claude's own:** `PolicyDecision` (`tool_use_id`,
+  `tool_name`, `decision`, `rule`, `rule_source`) as the gate drops it; `PermissionRequest` +
+  a keyless `Notification` (`notification_type: "permission_prompt"`) make one approval.
+- **Measuring:** `s.app.evaluate(({ app }) => app.getAppMetrics())` for memory/CPU per process;
+  a CDP session on `s.page` for the renderer's heap (`HeapProfiler.collectGarbage`,
+  `Runtime.getHeapUsage`) and DOM size (`Memory.getDOMCounters`); main's stalls with
+  `monitorEventLoopDelay({ resolution: 1 })` (10 ms resolution reads ~10 ms when idle).
 
 ## Traps (why the driver looks the way it does)
 

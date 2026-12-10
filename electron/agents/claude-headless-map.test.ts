@@ -357,3 +357,29 @@ describe("the chat's transcript", () => {
     expect(s.ev("PreToolUse").transcriptPath).toBeUndefined()
   })
 })
+
+describe("the biggest file read (the context's note)", () => {
+  it("the largest Read result, ~4 chars a token; gone after a compaction", () => {
+    const s = new ClaudeStream(PANE, SID)
+    const read = (id: string, file: string, chars: number) => {
+      s.take({
+        type: "assistant",
+        uuid: `a-${id}`,
+        message: { content: [{ type: "tool_use", id, name: "Read", input: { file_path: file } }] },
+      })
+      s.take({
+        type: "user",
+        uuid: `u-${id}`,
+        message: {
+          content: [{ type: "tool_result", tool_use_id: id, content: "x".repeat(chars) }],
+        },
+      })
+    }
+    read("r1", "/w/a.ts", 4000)
+    read("r2", "/w/big.ts", 40_000)
+    read("r3", "/w/b.ts", 8000)
+    expect(s.biggest).toEqual({ path: "/w/big.ts", tokens: 10_000 })
+    s.take({ type: "system", subtype: "compact_boundary", uuid: "c1" })
+    expect(s.biggest).toBeUndefined()
+  })
+})

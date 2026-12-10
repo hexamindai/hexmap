@@ -261,7 +261,8 @@ export interface Ipc {
   writeWorkspace: (contents: string, layout?: string) => void // layout: layout.json, written first
   readLayout: () => Promise<string> // layout.json ("" when there's none)
   appMetrics: () => Promise<ProcMetric[]>
-  perfMode: () => Promise<boolean>
+  // (HEXMAP_PERF: "1" runs the suite at launch; "probe" only loads it, for bench/soak.mjs)
+  perfMode: () => Promise<boolean | "probe">
   appVersion: () => Promise<string>
   checkUpdate: () => Promise<UpdateStatus>
 }
