@@ -1,5 +1,5 @@
 /* The Map page (docs/architecture/DESIGN.md, "Map"): its header, filter chips, the honeycomb in a
-   dotted card and the "Needs you" column. The graph's own pieces (fleet-*) are in App.css; the
+   plain card and the "Needs you" column. The graph's own pieces (fleet-*) are in App.css; the
    rules here sit under .map-page to win over them. */
 
 /* Status colours: the theme's own (dark, and any theme), the design's exact ones in light. */
@@ -7,7 +7,6 @@
   --map-surface: var(--panel);
   --map-on-brand: var(--bg);
   --map-line: var(--border2);
-  --map-dot: color-mix(in srgb, var(--text) 14%, transparent);
   --map-switch: var(--elev);
   --map-needs: var(--amber);
   --map-working: var(--accent);
@@ -44,7 +43,6 @@
   --map-surface: #ffffff;
   --map-on-brand: #ffffff;
   --map-line: #e7e0de;
-  --map-dot: #ddd5d3;
   --map-switch: #eee8e7;
   --map-needs: #92400e;
   --map-working: #15803d;
@@ -220,8 +218,6 @@
   border-radius: 16px;
   overflow: hidden;
   background-color: var(--map-surface);
-  background-image: radial-gradient(var(--map-dot) 1px, transparent 1px);
-  background-size: 22px 22px;
 }
 .map-page .fleet-panel {
   flex: 0 0 320px;
