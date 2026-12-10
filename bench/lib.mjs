@@ -118,8 +118,8 @@ export async function newChat(s, message, cwd) {
 
 /** Main-process probes: its event-loop delay (every stall a keystroke would wait behind) and a
  *  forced GC before its heap is read. */
-export async function instrument(s) {
-  await s.app.evaluate(() => {
+export async function instrument(s, { probe = false } = {}) {
+  await s.app.evaluate((probe) => {
     const { monitorEventLoopDelay } = process.getBuiltinModule("node:perf_hooks")
     const v8 = process.getBuiltinModule("node:v8")
     v8.setFlagsFromString("--expose-gc")
@@ -128,16 +128,18 @@ export async function instrument(s) {
     const h = monitorEventLoopDelay({ resolution: 1 })
     h.enable()
     globalThis.__benchLoop = h
-    // Each stall with its time (µs on the clock V8's profiles use), to read what main was doing
+    // `probe`: each stall with its time (µs on the clock V8's profiles use), to read what main
+    // was doing (with a profile). A 5 ms timer: off otherwise, it would count in main's CPU.
+    if (!probe) return
     const stalls = (globalThis.__benchStalls = [])
     let last = process.hrtime.bigint()
-    setInterval(() => {
+    globalThis.__benchProbe = setInterval(() => {
       const now = process.hrtime.bigint()
       const lag = Number(now - last) / 1e6 - 5
       if (lag >= 30) stalls.push({ endUs: Number(now / 1000n), ms: Math.round(lag) })
       last = now
     }, 5).unref()
-  })
+  }, probe)
   const cdp = await s.page.context().newCDPSession(s.page)
   await cdp.send("HeapProfiler.enable")
   return cdp

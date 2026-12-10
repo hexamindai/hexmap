@@ -252,11 +252,17 @@ export function ChatView({
                 .
               </p>
             )}
-            {feed && feed !== "none" && feed.more && (
-              <p className="chat-empty">Older messages are in the terminal&apos;s history.</p>
-            )}
             <ChatPane.Provider value={sessionId}>
-              <Rows rows={rows} />
+              <Rows
+                rows={rows}
+                head={
+                  feed &&
+                  feed !== "none" &&
+                  feed.more && (
+                    <p className="chat-empty">Older messages are in the terminal&apos;s history.</p>
+                  )
+                }
+              />
             </ChatPane.Provider>
             {status === "working" && !waiting && (
               <p className="chat-working">

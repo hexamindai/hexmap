@@ -27,10 +27,8 @@ const WORKER = `
 const { parentPort } = require("node:worker_threads")
 const { execFile } = require("node:child_process")
 parentPort.on("message", ({ id, file, args, opts }) => {
-  const { input, ...o } = opts
-  let child
   try {
-    child = execFile(file, args, o, (err, stdout, stderr) =>
+    execFile(file, args, opts, (err, stdout, stderr) =>
       parentPort.postMessage({
         id,
         stdout: String(stdout ?? ""),
@@ -41,17 +39,16 @@ parentPort.on("message", ({ id, file, args, opts }) => {
   } catch (e) {
     return parentPort.postMessage({ id, stdout: "", stderr: "", err: { message: String(e?.message ?? e), code: e?.code } })
   }
-  if (input !== undefined) {
-    child.stdin?.on("error", () => {})
-    child.stdin?.end(input)
-  }
 })
 `
 
 let worker: Worker | null = null
-let broken = false // (no worker here: run on main, as before)
+let broken = false // (no worker here, or it keeps dying: run on main, as before)
+let deaths = 0 // (workers gone in a row with no reply between)
+const MAX_DEATHS = 3
 let nextId = 1
-const pending = new Map<number, { resolve: (r: Reply) => void; reject: (e: Error) => void }>()
+type Waiting = { resolve: (r: Reply) => void; reject: (e: Error) => void }
+const pending = new Map<number, Waiting>()
 
 function start(): Worker | null {
   if (worker || broken) return worker
@@ -59,13 +56,17 @@ function start(): Worker | null {
     const w = new Worker(WORKER, { eval: true })
     w.unref() // (never keeps the app open)
     w.on("message", (r: Reply) => {
+      deaths = 0
       const p = pending.get(r.id)
       pending.delete(r.id)
       p?.resolve(r)
     })
+    let ended = false
     const gone = (e: unknown) => {
-      if (worker !== w) return
-      worker = null // the next command starts a fresh one
+      if (ended) return
+      ended = true
+      if (worker === w) worker = null // the next command starts a fresh one…
+      if (++deaths >= MAX_DEATHS) broken = true // …unless they keep dying: main from now on
       for (const [id, p] of pending) {
         pending.delete(id)
         p.reject(Object.assign(new Error(`exec worker exited: ${String(e)}`), { code: "EWORKER" }))
@@ -87,15 +88,25 @@ export async function execOff(
   args: readonly string[],
   opts: ExecOpts = {},
 ): Promise<{ stdout: string; stderr: string }> {
+  // A write (stdin: a PR comment) stays on main: its error is always its own program's, never a
+  // worker's death while it may still have posted (a retry would post twice).
+  if (opts.input !== undefined) return direct(file, args, opts)
   const w = start()
   if (!w) return direct(file, args, opts)
   const id = nextId++
-  const r = await new Promise<Reply>((resolve, reject) => {
-    pending.set(id, { resolve, reject })
-    // (main's env as it is now: the worker's own copy is from when it started, and main sets
-    // PATH from the login shell later)
-    w.postMessage({ id, file, args: [...args], opts: { ...opts, env: opts.env ?? process.env } })
-  })
+  let r: Reply
+  try {
+    r = await new Promise<Reply>((resolve, reject) => {
+      pending.set(id, { resolve, reject })
+      // (main's env as it is now: the worker's own copy is from when it started, and main sets
+      // PATH from the login shell later)
+      w.postMessage({ id, file, args: [...args], opts: { ...opts, env: opts.env ?? process.env } })
+    })
+  } catch (e) {
+    // (the worker died under it: a read, so it's run again, on main)
+    if ((e as { code?: string }).code === "EWORKER") return direct(file, args, opts)
+    throw e
+  }
   if (r.err)
     throw Object.assign(new Error(r.err.message), {
       code: r.err.code,
@@ -108,7 +119,7 @@ export async function execOff(
   return { stdout: r.stdout, stderr: r.stderr }
 }
 
-/** On main, as before (no worker could start). */
+/** On main, as before: a write, or no worker. */
 function direct(
   file: string,
   args: readonly string[],
@@ -126,9 +137,10 @@ function direct(
   })
 }
 
-/** For tests: drop the worker (the next command starts another). */
+/** For tests: end the worker (its calls still out are run again on main; the next starts one). */
 export async function stopExecWorker(): Promise<void> {
   const w = worker
   worker = null
   await w?.terminate()
+  deaths = 0
 }

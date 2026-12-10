@@ -48,15 +48,17 @@ function useBlockedBy(id: string): string | undefined {
   })
 }
 
-/** Rows as the chat draws them: tool calls (and questions) in a row make one timeline, a
- *  circle per call joined by a line (the canvas's "Session: Chat"); text and messages between. */
 /** A conversation shows its latest rows, this many more for each "Show earlier". */
 export const ROWS_PAGE = 60
 
-// A long conversation keeps its page small: the latest rows, "Show earlier" for the rest (the
-// scroll stays on what the user was reading).
-export function Rows({ rows: all }: { rows: ChatRow[] }) {
-  const [shown, setShown] = useState(ROWS_PAGE)
+/** Rows as the chat draws them: tool calls (and questions) in a row make one timeline, a
+ *  circle per call joined by a line (the canvas's "Session: Chat"); text and messages between. */
+// A long conversation keeps its page small: the latest ROWS_PAGE rows, following new ones, and
+// "Show earlier" for the rest. Once shown, earlier rows stay (the window starts at a row, not a
+// count) and the scroll stays on what the user was reading. `head` shows over the first row,
+// once nothing is hidden.
+export function Rows({ rows: all, head }: { rows: ChatRow[]; head?: ReactNode }) {
+  const [from, setFrom] = useState<string | null>(null) // (the first row shown; null: follow)
   const more = useRef<HTMLButtonElement>(null)
   // (the scroller and the distance to its bottom, before showing more: kept after)
   const anchor = useRef<{ el: Element; fromBottom: number } | null>(null)
@@ -65,11 +67,13 @@ export function Rows({ rows: all }: { rows: ChatRow[] }) {
     if (!a) return
     a.el.scrollTop = a.el.scrollHeight - a.fromBottom
     anchor.current = null
-  }, [shown])
-  const hidden = Math.max(0, all.length - shown)
-  const rows = hidden ? all.slice(hidden) : all
+  }, [from])
+  const at = from === null ? -1 : all.findIndex((r) => keyOf(r) === from)
+  // (its row gone, another conversation: following again)
+  const start = at >= 0 ? at : Math.max(0, all.length - ROWS_PAGE)
+  const rows = start ? all.slice(start) : all
   const out: ReactNode[] = []
-  if (hidden)
+  if (start)
     out.push(
       <button
         key="earlier"
@@ -78,12 +82,13 @@ export function Rows({ rows: all }: { rows: ChatRow[] }) {
         onClick={() => {
           const el = more.current?.closest(".chat-scroll")
           if (el) anchor.current = { el, fromBottom: el.scrollHeight - el.scrollTop }
-          setShown((n) => n + ROWS_PAGE)
+          setFrom(keyOf(all[Math.max(0, start - ROWS_PAGE)]!))
         }}
       >
         <CaretUp size={14} /> Show earlier
       </button>,
     )
+  else if (head) out.push(<div key="head">{head}</div>)
   let steps: ChatRow[] = []
   const flush = () => {
     if (!steps.length) return

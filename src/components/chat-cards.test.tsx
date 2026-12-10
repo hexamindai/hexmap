@@ -57,6 +57,27 @@ describe("a long conversation", () => {
     expect(screen.queryByRole("button", { name: /Show earlier/ })).toBeNull()
   })
 
+  it("follows new rows; once earlier rows are shown, they stay as more arrive", () => {
+    const n = ROWS_PAGE + 10
+    const { rerender } = render(<Rows rows={said(n)} />)
+    rerender(<Rows rows={said(n + 1)} />) // (following: the window slides)
+    expect(screen.queryByText("message 10")).toBeNull()
+    expect(screen.getByText("message 11")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /Show earlier/ }))
+    expect(screen.getByText("message 0")).toBeInTheDocument()
+    rerender(<Rows rows={said(n + 5)} />)
+    expect(screen.getByText("message 0")).toBeInTheDocument()
+    expect(screen.getByText(`message ${n + 4}`)).toBeInTheDocument()
+  })
+
+  it("its head shows over the first row only, once nothing is hidden", () => {
+    const head = <p>Older messages are elsewhere.</p>
+    render(<Rows rows={said(ROWS_PAGE + 1)} head={head} />)
+    expect(screen.queryByText("Older messages are elsewhere.")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /Show earlier/ }))
+    expect(screen.getByText("Older messages are elsewhere.")).toBeInTheDocument()
+  })
+
   it("a short one shows whole, with no button", () => {
     render(<Rows rows={said(5)} />)
     expect(screen.getByText("message 0")).toBeInTheDocument()
