@@ -80,6 +80,66 @@ describe("a long conversation", () => {
     expect(screen.queryByRole("button", { name: /Show earlier/ })).toBeNull()
   })
 
+  it("scrolled up, the window holds; back at the bottom, it follows again", () => {
+    const n = ROWS_PAGE + 5
+    let top = 0 // (the scroller: 1000 px of rows in a 100 px view)
+    const box = (rows: ChatRow[]) => (
+      <div
+        className="chat-scroll"
+        ref={(el) => {
+          if (!el) return
+          Object.defineProperty(el, "scrollHeight", { configurable: true, get: () => 1000 })
+          Object.defineProperty(el, "clientHeight", { configurable: true, get: () => 100 })
+          Object.defineProperty(el, "scrollTop", {
+            configurable: true,
+            get: () => top,
+            set: (v) => (top = v),
+          })
+        }}
+      >
+        <Rows rows={rows} />
+      </div>
+    )
+    const { rerender, container } = render(box(said(n)))
+    // (up at the top from the start: held at its first row as rows arrive)
+    rerender(box(said(n + 3)))
+    expect(screen.getByText("message 5")).toBeInTheDocument()
+    top = 900
+    act(() => {
+      container.querySelector(".chat-scroll")!.dispatchEvent(new Event("scroll"))
+    })
+    rerender(box(said(n + 4)))
+    expect(screen.queryByText("message 5")).toBeNull()
+    expect(screen.getByText("message 9")).toBeInTheDocument()
+  })
+
+  it("held at a fold of reads that regroups (one errs): holds on, from its item", () => {
+    const read = (id: string, extra = {}): ChatRow["item"] =>
+      ({ id, kind: "tool", name: "Read", summary: id, done: 1, result: "", ...extra }) as never
+    const fold = (...ids: string[]): ChatRow => ({
+      kind: "tools",
+      id: ids[0]!,
+      name: "Read",
+      items: ids.map((i) => read(i)) as never,
+    })
+    const tail = said(ROWS_PAGE + 5)
+    const { rerender } = render(<Rows rows={[fold("r1", "r2"), ...tail]} />)
+    fireEvent.click(screen.getByRole("button", { name: /Show earlier/ }))
+    // (r1 erred: it's its own row now, r2 a fold of one)
+    rerender(
+      <Rows
+        rows={[
+          { kind: "item", item: read("r1", { error: true }) },
+          fold("r2"),
+          ...tail,
+          ...said(0),
+        ]}
+      />,
+    )
+    expect(screen.queryByRole("button", { name: /Show earlier/ })).toBeNull()
+    expect(screen.getByText(`message ${ROWS_PAGE + 4}`)).toBeInTheDocument()
+  })
+
   it("its head shows over the first row only, once nothing is hidden", () => {
     const head = <p>Older messages are elsewhere.</p>
     render(<Rows rows={said(ROWS_PAGE + 1)} head={head} />)

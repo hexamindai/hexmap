@@ -53,11 +53,11 @@ describe("execOff (execFile in a worker thread)", () => {
     expect(rs.map((r) => r.stdout)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"])
   })
 
-  it("a call out when its worker goes fails (EWORKER), never run twice", async () => {
-    const call = execOff(node, ["-e", "setTimeout(() => {}, 300)"]).catch((e) => e)
+  it("a read out when its worker goes still gets its answer (run again, on main)", async () => {
+    const call = execOff(node, ["-e", "setTimeout(() => process.stdout.write('late'), 300)"])
     await new Promise((r) => setTimeout(r, 50))
     await stopExecWorker()
-    expect((await call).code).toBe("EWORKER")
+    expect((await call).stdout).toBe("late")
   })
 
   it("options that can't cross to the worker: run on main", async () => {

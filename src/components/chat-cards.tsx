@@ -54,12 +54,12 @@ export const ROWS_PAGE = 60
 /** Rows as the chat draws them: calls in a row make one timeline, with text and messages between. */
 // (a circle per call joined by a line: the canvas's "Session: Chat")
 // A long conversation keeps its page small: the latest ROWS_PAGE rows, following new ones, and
-// "Show earlier" for the rest. The window stops at a row once the user reads up (scrolled up, or
-// earlier rows shown), so nothing they read moves; at the bottom again, it follows. `head` shows
-// over the first row once nothing is hidden. Keyed by its conversation: another one starts anew.
+// "Show earlier" for the rest. Away from the bottom (scrolled up, or earlier rows shown) the
+// window holds at its first row, so nothing being read moves; back at the bottom, it follows.
+// `head` shows over the first row once nothing is hidden. Keyed by its conversation.
 export function Rows({ rows: all, head }: { rows: ChatRow[]; head?: ReactNode }) {
-  // (the first row shown; null: follow the latest. `byScroll`: held only while scrolled up)
-  const [from, setFrom] = useState<{ key: string; byScroll: boolean } | null>(null)
+  // (held: the first row's items, and how many rows showed; null: following the latest)
+  const [hold, setHold] = useState<{ ids: string[]; count: number } | null>(null)
   const mark = useRef<HTMLSpanElement>(null)
   // (the scroller and the distance to its bottom, before showing more: kept after)
   const anchor = useRef<{ el: Element; fromBottom: number } | null>(null)
@@ -68,25 +68,31 @@ export function Rows({ rows: all, head }: { rows: ChatRow[]; head?: ReactNode })
     if (!a) return
     a.el.scrollTop = a.el.scrollHeight - a.fromBottom
     anchor.current = null
-  }, [from])
-  const at = from ? all.findIndex((r) => keyOf(r) === from.key) : -1
-  // (held, but its row left the feed, a terminal chat's tail: everything there is, from the top)
-  const start = from ? Math.max(0, at) : Math.max(0, all.length - ROWS_PAGE)
+  }, [hold])
+  // Held: from the row holding its first item (a fold regroups rows, never items); that item
+  // gone from the feed (a terminal chat's tail): as many rows as showed.
+  const at = hold ? all.findIndex((r) => idsOf(r).some((id) => hold.ids.includes(id))) : -1
+  const start = !hold
+    ? Math.max(0, all.length - ROWS_PAGE)
+    : at >= 0
+      ? at
+      : Math.max(0, all.length - hold.count)
   const rows = start ? all.slice(start) : all
-  const first = useRef<string | null>(null)
-  first.current = rows[0] ? keyOf(rows[0]) : null
-  const sliding = !from && all.length > ROWS_PAGE
+  const now = useRef({ ids: [] as string[], count: 0 })
+  now.current = { ids: rows[0] ? idsOf(rows[0]) : [], count: rows.length }
+  const sliding = !hold && all.length > ROWS_PAGE
   useEffect(() => {
     const el = mark.current?.closest(".chat-scroll")
     if (!el) return
-    const onScroll = () => {
+    const check = () => {
       const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40
-      if (!bottom && sliding && first.current) setFrom({ key: first.current, byScroll: true })
-      else if (bottom && from?.byScroll) setFrom(null)
+      if (!bottom && sliding) setHold({ ...now.current })
+      else if (bottom && hold) setHold(null)
     }
-    el.addEventListener("scroll", onScroll, { passive: true })
-    return () => el.removeEventListener("scroll", onScroll)
-  }, [sliding, from])
+    check() // (already up when it starts sliding, or when held: no scroll event says so)
+    el.addEventListener("scroll", check, { passive: true })
+    return () => el.removeEventListener("scroll", check)
+  }, [sliding, hold])
   const out: ReactNode[] = [<span key="mark" ref={mark} hidden />]
   if (start)
     out.push(
@@ -96,18 +102,25 @@ export function Rows({ rows: all, head }: { rows: ChatRow[]; head?: ReactNode })
         onClick={() => {
           const el = mark.current?.closest(".chat-scroll")
           if (el) anchor.current = { el, fromBottom: el.scrollHeight - el.scrollTop }
-          setFrom({ key: keyOf(all[Math.max(0, start - ROWS_PAGE)]!), byScroll: false })
+          const to = Math.max(0, start - ROWS_PAGE)
+          setHold({ ids: idsOf(all[to]!), count: all.length - to })
         }}
       >
         <CaretUp size={14} /> Show earlier
       </button>,
     )
   else if (head) out.push(<div key="head">{head}</div>)
+  // (a timeline cut by the window keeps the key of its run's first step: no remount as it slides)
+  let runStart = start
+  while (runStart > 0 && isStep(all[runStart - 1]!) && isStep(all[start]!)) runStart--
   let steps: ChatRow[] = []
+  let firstGroup = true
   const flush = () => {
     if (!steps.length) return
+    const lead = firstGroup && steps[0] === rows[0] ? all[runStart]! : steps[0]!
+    firstGroup = false
     out.push(
-      <div key={`s:${keyOf(steps[0]!)}`} className="chat-steps">
+      <div key={`s:${keyOf(lead)}`} className="chat-steps">
         {steps.map((r) => (
           <Row key={keyOf(r)} row={r} />
         ))}
@@ -126,6 +139,7 @@ export function Rows({ rows: all, head }: { rows: ChatRow[]; head?: ReactNode })
   return <>{out}</>
 }
 
+const idsOf = (r: ChatRow) => (r.kind === "tools" ? r.items.map((t) => t.id) : [r.item.id])
 const keyOf = (r: ChatRow) => (r.kind === "tools" ? `t:${r.id}` : r.item.id)
 const isStep = (r: ChatRow) =>
   r.kind === "tools" || r.item.kind === "tool" || r.item.kind === "question"

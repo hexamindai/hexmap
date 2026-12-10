@@ -8,7 +8,7 @@ import { execOff } from "./exec-off"
 import type { PaneGitInfo, PaneGitRequest, PrInfo, PrState } from "../src/lib/pane-git"
 import { wslArgs } from "./git"
 
-// (spawned off main's thread: exec-off)
+// (spawned off main's thread: exec-off, for commands that only read; a write keeps execFile)
 const exec = execOff
 
 const headFile = (gitDir: string) => `${gitDir}/HEAD`

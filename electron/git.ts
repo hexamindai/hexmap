@@ -2,7 +2,7 @@ import { execOff } from "./exec-off"
 import fs from "node:fs"
 import path from "node:path"
 
-// (spawned off main's thread: exec-off)
+// (spawned off main's thread: exec-off, for commands that only read; a write keeps execFile)
 const exec = execOff
 
 export type ChangeStatus = "M" | "A" | "D" | "R" | "?"

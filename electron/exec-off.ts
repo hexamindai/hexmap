@@ -1,7 +1,7 @@
 // Runs a command off main's thread: execFile in a worker thread, the result posted back. Spawning
 // a process blocks the thread that does it (2–3 ms usually, up to 30 ms in a 20-minute soak, and
 // the git and gh polls spawn ~35 a minute): on main, every keystroke and IPC waits behind it.
-// For read-only polls; runs on main, as before, if no worker can start or they keep dying.
+// Read-only polls only; runs on main, as before, if no worker can start or they keep dying.
 import { execFile } from "node:child_process"
 import { Worker } from "node:worker_threads"
 
@@ -68,13 +68,13 @@ function start(): Worker | null {
       ended = true
       if (worker === w) worker = null // the next command starts a fresh one…
       if (++deaths >= MAX_DEATHS) broken = true // …unless they keep dying: main from now on
-      // (failed, never run again: a command may have done its work before the worker went)
       for (const p of out.values())
         p.reject(Object.assign(new Error(`exec worker exited: ${String(e)}`), { code: "EWORKER" }))
       out.clear()
     }
     w.on("error", gone)
     w.on("exit", gone)
+    w.on("messageerror", gone) // (a reply that can't be read: as lost as the worker)
     worker = w
   } catch {
     broken = true
@@ -83,8 +83,9 @@ function start(): Worker | null {
 }
 
 // Results and errors as promisify(execFile): an error carries code, signal, killed, stdout,
-// stderr. A command whose worker died fails (code EWORKER), as a failed lookup does: for polls,
-// whose next turn asks again; anything that writes keeps execFile.
+// stderr. Only for commands that read (git status, diff, rev-parse, gh pr view…): one whose
+// worker died is run again, on main. Anything that writes keeps execFile (a write run twice
+// could post twice).
 /** promisify(execFile) with its spawning done off main's thread. */
 export async function execOff(
   file: string,
@@ -104,7 +105,12 @@ export async function execOff(
     out.delete(id) // (couldn't be sent, so never ran: on main then)
     return direct(file, args, opts)
   }
-  const r = await sent
+  let r: Reply
+  try {
+    r = await sent
+  } catch {
+    return direct(file, args, opts) // (its worker went: a read, so run again, on main)
+  }
   if (r.err)
     throw Object.assign(new Error(r.err.message), {
       code: r.err.code,
@@ -132,7 +138,7 @@ function direct(
   )
 }
 
-/** For tests: end the worker (its calls out fail; the next command starts one). */
+/** For tests: end the worker (its calls out run again on main; the next command starts one). */
 export async function stopExecWorker(): Promise<void> {
   const w = worker
   worker = null

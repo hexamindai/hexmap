@@ -23,7 +23,7 @@ import {
   type PrLocalResult,
 } from "../src/lib/pr-local"
 
-// (spawned off main's thread: exec-off)
+// (spawned off main's thread: exec-off, for commands that only read; a write keeps execFile)
 const exec = execOff
 
 /** Runs git in a folder; resolves with its stdout. */

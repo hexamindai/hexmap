@@ -190,10 +190,16 @@ export function stalls(profile, minMs = 50) {
     const f = byId.get(id).callFrame
     return `${f.functionName || "(anon)"} ${f.url.split("/").pop()}:${f.lineNumber + 1}`
   }
+  const stacks = new Map() // (per node: its top 8 frames, joined once)
   const stack = (id) => {
-    const out = []
-    for (let x = id; x !== undefined; x = parent.get(x)) out.push(frame(x))
-    return out
+    let st = stacks.get(id)
+    if (st === undefined) {
+      const out = []
+      for (let x = id; x !== undefined; x = parent.get(x)) out.push(frame(x))
+      st = out.slice(0, 8).reverse().join(" > ")
+      stacks.set(id, st)
+    }
+    return st
   }
   const out = []
   let t = profile.startTime
@@ -219,7 +225,7 @@ export function stalls(profile, minMs = 50) {
     run.ms += dt / 1000
     const f = frame(id)
     run.self.set(f, (run.self.get(f) ?? 0) + dt)
-    const st = stack(id).slice(0, 8).reverse().join(" > ")
+    const st = stack(id)
     run.tops.set(st, (run.tops.get(st) ?? 0) + dt)
   })
   close()
@@ -239,12 +245,18 @@ export function stallWindows(profile, list) {
     const endUs = hrEnd + shift
     const from = endUs - (ms + 5) * 1000
     const agg = new Map()
-    profile.samples.forEach((id, i) => {
-      if (ts[i] < from || ts[i] > endUs) return
+    let lo = 0 // (the window's first sample: a binary search, not a scan)
+    for (let hi = ts.length; lo < hi;) {
+      const mid = (lo + hi) >> 1
+      if (ts[mid] < from) lo = mid + 1
+      else hi = mid
+    }
+    for (let i = lo; i < ts.length && ts[i] <= endUs; i++) {
+      const id = profile.samples[i]
       const f = byId.get(id).callFrame
       const k = `${f.functionName || "(anon)"} ${f.url.split("/").pop()}:${f.lineNumber + 1}`
       agg.set(k, (agg.get(k) ?? 0) + (profile.timeDeltas[i] ?? 0))
-    })
+    }
     const top = [...agg].sort((a, b) => b[1] - a[1]).slice(0, 4)
     return {
       atMin: Math.round(((endUs - profile.startTime) / 6e7) * 100) / 100,
