@@ -5222,35 +5222,6 @@ body.resizing-col {
   margin: 0;
   min-width: 0;
 }
-/* The agent panel's context: a label row, then a bar of how full the window is. */
-.fleet-context {
-  margin: 12px 0 4px;
-}
-.fleet-context-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  margin-bottom: 6px;
-}
-.fleet-meter {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--elev);
-  overflow: hidden;
-}
-.fleet-meter > span {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--dim);
-}
-.fleet-meter > span.warn {
-  background: var(--amber);
-}
-.fleet-meter > span.bad {
-  background: var(--red);
-}
 /* An agent card's third line: folder, context, model. */
 .fleet-facts-line {
   font-size: 11px;

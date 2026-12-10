@@ -1,4 +1,4 @@
-// Chat hosts (docs/plan/active/PR3_HEADLESS_CHAT.md): one per headless chat session, keyed by its
+// Chat hosts (docs/plan/done/PR3_HEADLESS_CHAT.md): one per headless chat session, keyed by its
 // chat entry's id. A host runs its agent's driver (electron/agents/*-headless.ts), keeps what
 // the chat shows, holds the asks the agent waits on until the user answers, and pushes changes
 // on the chat channel, coalesced per tick, never through terminal data. Agent-neutral; main
@@ -69,7 +69,7 @@ export interface HostDeps {
   emit(updates: ChatUpdate[], events: AgentEvent[]): void
   newId(): string
   flushMs?: number
-  /** The policy gate: hexmap's rules for a tool call (docs/plan/active/PR4_POLICY_GATE.md). */
+  /** The policy gate: hexmap's rules for a tool call (docs/plan/done/PR4_POLICY_GATE.md). */
   gate?: Gate
 }
 
@@ -83,6 +83,7 @@ interface Host {
   agent: AgentKind
   cwd: string
   ended: boolean
+  context?: AgentEvent["context"] // the last context breakdown the agent gave
 }
 
 export class ChatHosts {
@@ -233,6 +234,8 @@ export class ChatHosts {
 
   private fromDriver(id: string, h: Host, out: StreamOut & { reset?: true }): void {
     if (this.hosts.get(id) !== h) return
+    for (const ev of out.events ?? [])
+      if (ev.event === "ContextUsage" && ev.context) h.context = ev.context
     if (out.events?.length) this.queueEvents(out.events)
     if (out.sessionId) h.sessionId = out.sessionId
     const u: ChatUpdate = { id }
@@ -305,5 +308,7 @@ function replay(id: string, h: Host): AgentEvent[] {
   if (h.state.phase === "working") out.push({ ...base, event: "UserPromptSubmit" })
   const ask = h.asks[0]?.ask
   if (ask) out.push({ ...base, event: "PermissionRequest", toolKey: ask.id })
+  // (its last context breakdown: a reloaded renderer's panel shows it before the next turn)
+  if (h.context) out.push({ ...base, event: "ContextUsage", context: h.context })
   return out
 }

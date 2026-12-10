@@ -1,4 +1,4 @@
-// The policy files, in main (docs/plan/active/PR4_POLICY_GATE.md): the user's
+// The policy files, in main (docs/plan/done/PR4_POLICY_GATE.md): the user's
 // (`<config>/policy.yml`) and each known project's (`<root>/.hexmap/policy.yml`), read and
 // watched; compiled into `<config>/policy/compiled.json` for the terminal hook; the project
 // files the user trusts (by hash); the decisions log (one JSONL per day) and its counts.

@@ -195,8 +195,9 @@ describe("FleetView: camera, edges, panel", () => {
     expect(screen.getAllByText("draft").length).toBeGreaterThan(0)
     // An agent: its context and sub-agents.
     fireEvent.click(screen.getByRole("button", { name: /^Claude agent/ }))
+    expect(screen.getAllByText(/170k of 200k/).length).toBeGreaterThan(0)
+    fireEvent.click(await screen.findByRole("button", { name: "Session" }))
     expect(await screen.findByText("Sub-agents · 1")).toBeInTheDocument()
-    expect(screen.getByText(/170k \/ 200k/)).toBeInTheDocument()
     // Its MCP servers and skills: used, failed, unused, and the rest folded.
     expect(within(panel()).getByText("used 1 / 3")).toBeInTheDocument()
     expect(within(panel()).getByText("· 3 calls")).toBeInTheDocument()

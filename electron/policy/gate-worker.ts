@@ -1,4 +1,4 @@
-// The chat sessions' policy gate, off the main thread (docs/plan/active/PR4_POLICY_GATE.md): a
+// The chat sessions' policy gate, off the main thread (docs/plan/done/PR4_POLICY_GATE.md): a
 // rule's regex comes from a file anyone can commit, and one that backtracks forever must never
 // stall main (every terminal draws through it). Main posts the compiled rules and each call; a
 // call past its budget gets no decision and the worker is replaced (gate-client).

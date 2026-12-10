@@ -1,4 +1,4 @@
-// A headless chat session (docs/plan/active/PR3_HEADLESS_CHAT.md): the agent runs with no terminal,
+// A headless chat session (docs/plan/done/PR3_HEADLESS_CHAT.md): the agent runs with no terminal,
 // driven by main's chat host (electron/chat), and the renderer draws the conversation. The wire
 // shapes shared by main, the preload and the renderer, and the pure fold of updates. Pure.
 import { AGENT_KINDS } from "./agent-kinds"

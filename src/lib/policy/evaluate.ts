@@ -1,4 +1,4 @@
-// The policy engine's decision (docs/plan/active/PR4_POLICY_GATE.md): which rules match a tool
+// The policy engine's decision (docs/plan/done/PR4_POLICY_GATE.md): which rules match a tool
 // call, and what they decide. Pure and dependency-free: the terminal hook bundles this file.
 import type { Action, Cond, Decision, Rule, RuleResult, Tests, Verdict } from "./types"
 

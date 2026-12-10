@@ -64,6 +64,7 @@ export type AgentEventName =
   | "SessionTitle"
   | "Toolbox"
   | "PolicyDecision"
+  | "ContextUsage"
 
 /** The agent an event (or ledger entry) belongs to: absent means Claude's. */
 export const agentOf = (x: { agent?: AgentKind }): AgentKind => x.agent ?? "claude"
@@ -97,9 +98,23 @@ export interface AgentEvent {
   permissionMode?: string // permission_mode (default | acceptEdits | plan | bypassPermissions …)
   title?: string // SessionTitle: the session's name as the agent reports it
   toolbox?: Toolbox // synthetic "Toolbox" event: the session's MCP servers and skills so far
+  context?: ContextBreakdown // synthetic "ContextUsage" event: what fills its context (chats)
   toolUseId?: string // tool_use_id: one tool call (PreToolUse, PolicyDecision)
   // "PolicyDecision" (the policy gate): what a rule decided for one tool call
   policy?: { decision: "allow" | "ask" | "block"; rule: string; source?: string; project?: string }
+}
+
+/** What fills an agent's context, by part (Claude's own `/context`): used, free, reserved. */
+export interface ContextBreakdown {
+  total: number // tokens used
+  max: number // the window
+  // (`id`: the agent's stable name for the part, when it gives one: colours key on it)
+  parts: {
+    id?: string
+    name: string
+    tokens: number
+    kind: "used" | "free" | "buffer" | "deferred"
+  }[]
 }
 
 /** A git worktree an agent created (WorktreeCreate), for the "open a terminal here" chip. */
@@ -129,6 +144,7 @@ export interface AgentNode {
   lastMessage?: string
   tokens?: TokenUsage // cumulative token usage (session root or sub-agent), off-band via hooks
   toolbox?: Toolbox // root: its MCP servers and skills (main's "Toolbox" events)
+  context?: ContextBreakdown // root: what fills its context, by part (a chat's, after each turn)
   parentId?: string // undefined for a root; the root or (explicit parent) a sub-agent
   childIds: string[] // direct sub-agents, in order of appearance
 }
@@ -179,6 +195,13 @@ export function reduceAgentEvent(graph: AgentGraph, ev: AgentEvent): AgentGraph 
     const node = graph.nodes[id]
     if (!node || !ev.tokens) return graph
     return { ...graph, nodes: { ...graph.nodes, [id]: { ...node, tokens: ev.tokens } } }
+  }
+  // What fills its context (a chat's, asked of the agent after each turn): on its root only.
+  if (ev.event === "ContextUsage") {
+    const id = rootId(ev.sessionId)
+    const node = graph.nodes[id]
+    if (!node || !ev.context) return graph
+    return { ...graph, nodes: { ...graph.nodes, [id]: { ...node, context: ev.context } } }
   }
   // The session's MCP servers and skills, the same way: on its existing root only.
   if (ev.event === "Toolbox") {

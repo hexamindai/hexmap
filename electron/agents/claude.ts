@@ -57,7 +57,7 @@ export function buildHookSettings(gate?: string): string {
   const hooks: Record<string, unknown[]> = {}
   for (const e of EVENTS)
     hooks[e] = [TOOL_EVENTS.has(e) ? { matcher: "", hooks: [hook] } : { hooks: [hook] }]
-  // The policy gate (docs/plan/active/PR4_POLICY_GATE.md): synchronous, since Claude waits for
+  // The policy gate (docs/plan/done/PR4_POLICY_GATE.md): synchronous, since Claude waits for
   // its answer; it fails open on its own, the timeout is a backstop.
   if (gate)
     hooks.PreToolUse!.push({

@@ -215,7 +215,8 @@ describe("FleetPanel", () => {
       branches: [{ name: "fix", agents: [], linked: [a], dirs: [] }],
     })
     panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: r, agent: a }) })
-    expect(screen.getByText("also")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Session" }))
+    expect(screen.getByText("Also")).toBeInTheDocument()
     expect(screen.getByText("#9 · fix")).toBeInTheDocument()
     expect(screen.getByText("/w/r-wt")).toBeInTheDocument()
     expect(screen.getByText("r-x · r-y")).toBeInTheDocument()
@@ -224,6 +225,7 @@ describe("FleetPanel", () => {
   it("an agent with no PR, sub-agents or tokens", () => {
     const a = agent({ status: "done" })
     panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: repo(), agent: a }) })
+    fireEvent.click(screen.getByRole("button", { name: "Session" }))
     expect(screen.getByText("Sub-agents · 0")).toBeInTheDocument()
     expect(screen.getAllByText("none").length).toBeGreaterThan(0)
   })
@@ -231,7 +233,12 @@ describe("FleetPanel", () => {
   it("an agent's MCP servers and skills: unsupported, none, none seen, failed only", () => {
     const show = (toolbox: FleetAgent["toolbox"]) => {
       const a = agent({ kind: "codex", toolbox })
-      return panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: repo(), agent: a }) })
+      const r = panel({
+        sel: { kind: "agent", id: "a" },
+        agentOf: () => ({ repo: repo(), agent: a }),
+      })
+      fireEvent.click(screen.getByRole("button", { name: "Session" }))
+      return r
     }
     let r = show({ mcp: {}, mcpFailed: { echo: 2 }, mcpLoaded: ["echo"], skills: null })
     expect(screen.getByText("not supported yet")).toBeInTheDocument()
@@ -246,7 +253,49 @@ describe("FleetPanel", () => {
 
   it("an agent before its first turn ends", () => {
     panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: repo(), agent: agent() }) })
+    fireEvent.click(screen.getByRole("button", { name: "Session" }))
     expect(screen.getAllByText("after its first turn").length).toBe(2)
+  })
+
+  it("a chat's context by part: its legend, Claude's reserved and free rows", () => {
+    const a = agent({
+      id: "a",
+      paneId: "chat-1",
+      context: {
+        total: 60_000,
+        max: 200_000,
+        parts: [
+          { id: "messages", name: "Messages", tokens: 40_000, kind: "used" },
+          { id: "system_tools", name: "System tools", tokens: 20_000, kind: "used" },
+          { id: "autocompact_buffer", name: "Autocompact buffer", tokens: 33_000, kind: "buffer" },
+          { id: "free_space", name: "Free space", tokens: 107_000, kind: "free" },
+        ],
+      },
+    })
+    panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: repo(), agent: a }) })
+    expect(screen.getByText("60k of 200k · 30%")).toBeInTheDocument()
+    expect(screen.getByText("Chat session", { exact: false })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Session" }))
+    expect(screen.getByText("Messages")).toBeInTheDocument()
+    expect(screen.getByText("Reserved")).toBeInTheDocument()
+    expect(screen.getByText("107k")).toBeInTheDocument() // Claude's own free row
+  })
+
+  it("a full context warns; one with no known window still shows what's used", () => {
+    const full = agent({
+      id: "a",
+      tokens: { context: 185_000, output: 1, window: 200_000 },
+    })
+    const r = panel({
+      sel: { kind: "agent", id: "a" },
+      agentOf: () => ({ repo: repo(), agent: full }),
+    })
+    expect(document.querySelector(".ap-bar.bad")).not.toBeNull()
+    r.unmount()
+    const oc = agent({ id: "a", kind: "opencode", tokens: { context: 11_790, output: 40 } })
+    panel({ sel: { kind: "agent", id: "a" }, agentOf: () => ({ repo: repo(), agent: oc }) })
+    expect(document.querySelector(".ap-context")).not.toBeNull()
+    expect(document.querySelector(".ap-bar")).toBeNull()
   })
 
   it("a repo with no open PR; its GitHub link", () => {

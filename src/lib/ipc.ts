@@ -199,7 +199,7 @@ export interface Ipc {
   chatSend: (id: string, text: string) => Promise<boolean> // false: it can't take one now
   chatInterrupt: (id: string) => void // Stop: ends the running turn
   chatAnswer: (id: string, askId: string, answer: ChatAnswer) => void
-  // The policy gate's page (docs/plan/active/PR4_POLICY_GATE.md)
+  // The policy gate's page (docs/plan/done/PR4_POLICY_GATE.md)
   policyState: () => Promise<PolicyState>
   policyProjects: (roots: string[], worktrees: Record<string, string>) => void // the known projects
   // null: saved; else why not (`base`: the hash it was edited from; changed since: refused)

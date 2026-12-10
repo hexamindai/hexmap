@@ -1,4 +1,4 @@
-// A headless Claude chat session (docs/plan/active/PR3_HEADLESS_CHAT.md): the user's own `claude`
+// A headless Claude chat session (docs/plan/done/PR3_HEADLESS_CHAT.md): the user's own `claude`
 // driven through the Agent SDK in streaming-input mode, one query per chat. The stream goes
 // through ClaudeStream (claude-headless-map) to the neutral chat host (electron/chat), which
 // owns the wire. Everything Claude-specific about a chat session lives here.
@@ -83,7 +83,7 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
   let closed = false
   let q: Query | null = null
 
-  // The policy gate (docs/plan/active/PR4_POLICY_GATE.md): before every tool call, whatever
+  // The policy gate (docs/plan/done/PR4_POLICY_GATE.md): before every tool call, whatever
   // the user's own allow rules say. An ask comes back through canUseTool: the rule that asked
   // is kept by the call's id for its card.
   const askedBy = new Map<string, string>()
@@ -159,7 +159,38 @@ export function startClaudeChat(o: DriverOpts, hooks: DriverHooks): ChatDriver {
     })
     hooks.out({ phase: "idle" })
     if (o.message) send(o.message)
-    for await (const m of q) hooks.out(stream.take(m))
+    for await (const m of q) {
+      hooks.out(stream.take(m))
+      // (a turn over: what fills its context now, the agent panel's breakdown; best-effort)
+      if ((m as { type?: string }).type === "result") void contextNow()
+    }
+  }
+
+  // (asked after each turn; an answer older than one already sent is dropped)
+  let contextAsked = 0
+  let contextSent = 0
+  const contextNow = async () => {
+    const n = ++contextAsked
+    try {
+      const u = await q?.getContextUsage({ detail: "summary" })
+      if (!u || closed || n < contextSent) return
+      contextSent = n
+      const context = {
+        total: u.totalTokens,
+        max: u.maxTokens,
+        parts: u.categories
+          .filter((c) => c.tokens > 0)
+          .map((c) => ({
+            ...(c.id ? { id: c.id } : {}),
+            name: c.name,
+            tokens: c.tokens,
+            kind: c.kind,
+          })),
+      }
+      hooks.out({ events: [stream.ev("ContextUsage", { context })] })
+    } catch {
+      /* an older claude: no breakdown */
+    }
   }
 
   const send = (text: string) => {

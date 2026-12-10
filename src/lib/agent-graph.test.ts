@@ -690,3 +690,18 @@ describe("dropPaneSessions keeps what ended", () => {
     expect(after.ended?.map((e) => `${e.sessionId}@${e.paneId}`)).toEqual(["c@p3", "a@p1"])
   })
 })
+
+describe("ContextUsage", () => {
+  it("sets a root's context breakdown; ignored with no root", () => {
+    const context = {
+      total: 10,
+      max: 100,
+      parts: [{ name: "Messages", tokens: 10, kind: "used" as const }],
+    }
+    const g0 = reduceAgentEvent(emptyGraph, { event: "ContextUsage", sessionId: "s", context })
+    expect(g0).toBe(emptyGraph)
+    const g1 = reduceAgentEvent(emptyGraph, { event: "SessionStart", sessionId: "s", cwd: "/w" })
+    const g2 = reduceAgentEvent(g1, { event: "ContextUsage", sessionId: "s", context })
+    expect(g2.nodes["root:s"]!.context).toEqual(context)
+  })
+})

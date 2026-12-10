@@ -108,7 +108,11 @@ describe("addWorktree (real git)", () => {
     const dir = repo()
     execFileSync("git", ["-C", dir, "branch", "Feature"])
     const r = await addWorktree(dir, "feature", base())
-    expect(r.ok).toBe(false)
+    // (on a case-insensitive disk, macOS's, the two names clash and the start fails; on a
+    // case-sensitive one, Linux CI's, they're two branches and it succeeds: either way,
+    // "Feature" stays)
+    const insensitive = fs.existsSync(path.join(dir, ".GIT"))
+    if (insensitive) expect(r.ok).toBe(false)
     const heads = execFileSync("git", ["-C", dir, "branch", "--format=%(refname:short)"], {
       encoding: "utf8",
     })

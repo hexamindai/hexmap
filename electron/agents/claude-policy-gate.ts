@@ -1,4 +1,4 @@
-// The terminal sessions' policy gate (docs/plan/active/PR4_POLICY_GATE.md): Claude's PreToolUse
+// The terminal sessions' policy gate (docs/plan/done/PR4_POLICY_GATE.md): Claude's PreToolUse
 // command hook in hexmap's panes. Bundled alone (esbuild, electron.vite.config.ts) into
 // `policy-gate.cjs`, copied to the config dir and run by the user's `node`, so it works with
 // hexmap closed. Reads the compiled rules main writes beside it, answers on stdout, and drops a

@@ -1,4 +1,4 @@
-// Which rules apply to a tool call, from the compiled policy (docs/plan/active/PR4_POLICY_GATE.md).
+// Which rules apply to a tool call, from the compiled policy (docs/plan/done/PR4_POLICY_GATE.md).
 // Pure and dependency-free: the terminal hook bundles this file.
 import { evaluate, normalize, type Place } from "./evaluate"
 import { PRESET_RULES, stricter } from "./presets"
