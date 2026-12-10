@@ -320,7 +320,18 @@ export function Sidebar() {
                   aria-expanded={open}
                   onClick={() => setToggled((t) => ({ ...t, [p.key]: !open }))}
                 >
-                  {open ? <CaretDown size={14} /> : <CaretRight size={14} />}
+                  {open ? (
+                    <CaretDown size={14} />
+                  ) : (
+                    <>
+                      <ProjectIcon
+                        size={18}
+                        weight={p.key === activeKey ? "fill" : "duotone"}
+                        className={`side-ring side-caret-project ${p.status}`}
+                      />
+                      <CaretRight size={14} className="side-caret-open" />
+                    </>
+                  )}
                 </button>
                 <button
                   className="side-project-name"
@@ -331,11 +342,6 @@ export function Sidebar() {
                     if (first) openSession(first.id)
                   }}
                 >
-                  <ProjectIcon
-                    size={18}
-                    weight={p.key === activeKey ? "fill" : "duotone"}
-                    className={`side-ring ${p.status}`}
-                  />
                   <span className="side-name">{p.name}</span>
                   <span className="side-count">{p.sessions.length}</span>
                 </button>

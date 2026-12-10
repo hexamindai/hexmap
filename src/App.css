@@ -688,14 +688,17 @@ body {
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  padding: 7px 8px 7px 12px;
+  padding: 7px 8px 7px 10px;
   background: var(--panel);
   border-top: 1px solid var(--border);
 }
 .remote-head.stuck {
   box-shadow: 0 -12px 18px -8px var(--shadow);
 }
+/* in the nav icons' column (centred at 18px), its label where the names start */
 .remote-head .tree-caret {
+  width: 16px;
+  margin-right: 4px;
   border: 0;
   background: none;
   color: var(--faint);
@@ -5869,8 +5872,9 @@ button.fleet-row:not(:disabled):hover {
 .side-project-row:hover {
   background: var(--elev);
 }
+/* one column with the nav icons above: centred at 18px, names at 36px */
 .side-caret {
-  width: 24px;
+  width: 27px;
   height: 30px;
   border: 0;
   background: transparent;
@@ -5879,8 +5883,20 @@ button.fleet-row:not(:disabled):hover {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  padding: 0;
+  padding: 0 0 0 9px;
   flex: none;
+}
+/* folded: the project icon, a caret on hover; open: a caret down */
+.side-caret-open {
+  display: none;
+}
+.side-project-row:hover .side-caret-project,
+.side-caret:focus-visible .side-caret-project {
+  display: none;
+}
+.side-project-row:hover .side-caret-open,
+.side-caret:focus-visible .side-caret-open {
+  display: block;
 }
 .side-project-name {
   flex: 1;
@@ -5888,7 +5904,7 @@ button.fleet-row:not(:disabled):hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px 6px 2px;
+  padding: 6px 8px 6px 7px;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -5920,8 +5936,8 @@ button.fleet-row:not(:disabled):hover {
   margin-bottom: 4px;
 }
 .side-session {
-  margin-left: 26px;
-  width: calc(100% - 26px);
+  margin-left: 30px;
+  width: calc(100% - 30px);
   gap: 8px;
   padding: 5px 10px 5px 6px;
   border-radius: 7px;
