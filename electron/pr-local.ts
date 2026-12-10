@@ -5,10 +5,9 @@
 // it's shown (at the dialog's cadence, when the tab opens, and on a change of the panes' roots;
 // docs/architecture/features/FLEET_GRAPH.md). git runs async with a timeout and a small concurrency limit,
 // nowhere near the PTY path.
-import { execFile } from "node:child_process"
 import { access } from "node:fs/promises"
 import path from "node:path"
-import { promisify } from "node:util"
+import { execOff } from "./exec-off"
 import { Limiter } from "./pane-git"
 import { remoteFromRemotes } from "./pr-dashboard"
 import {
@@ -24,7 +23,8 @@ import {
   type PrLocalResult,
 } from "../src/lib/pr-local"
 
-const exec = promisify(execFile)
+// (spawned off main's thread: exec-off)
+const exec = execOff
 
 /** Runs git in a folder; resolves with its stdout. */
 export type GitRunner = (args: string[], cwd: string) => Promise<string>

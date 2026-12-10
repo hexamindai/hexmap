@@ -3,13 +3,13 @@
 // PTY → renderer path. PRs come from the GitHub CLI (`gh`, the user's own login — hexmap
 // stores no token); if gh is missing / logged out / there's no PR, the line just stays hidden.
 
-import { execFile } from "node:child_process"
 import { access, readFile, realpath } from "node:fs/promises"
-import { promisify } from "node:util"
+import { execOff } from "./exec-off"
 import type { PaneGitInfo, PaneGitRequest, PrInfo, PrState } from "../src/lib/pane-git"
 import { wslArgs } from "./git"
 
-const exec = promisify(execFile)
+// (spawned off main's thread: exec-off)
+const exec = execOff
 
 const headFile = (gitDir: string) => `${gitDir}/HEAD`
 

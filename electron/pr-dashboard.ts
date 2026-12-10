@@ -1,10 +1,9 @@
 // The pull requests dialog's data (docs/architecture/features/PR_DASHBOARD.md): one `gh api graphql` query per
 // refresh, in the focused pane's environment (host, or its WSL distro). Async and on its own
 // IPC channel: nowhere near the PTY → renderer path. The user's own gh login; no token here.
-import { execFile } from "node:child_process"
 import { access } from "node:fs/promises"
 import os from "node:os"
-import { promisify } from "node:util"
+import { execOff } from "./exec-off"
 import { wslArgs } from "./git"
 import { Limiter } from "./pane-git"
 import {
@@ -71,7 +70,8 @@ import {
   type PrWriteResult,
 } from "../src/lib/pr-write"
 
-const exec = promisify(execFile)
+// (spawned off main's thread: exec-off)
+const exec = execOff
 
 /** Runs gh / git in `cwd` (host, or inside a WSL distro) → stdout; rejects with execFile's error. */
 // `token`: gh runs as that account (GH_TOKEN), never by switching gh's active one.
@@ -103,17 +103,11 @@ const defaultRunner: PrRunner = async (cmd, args, cwd, wsl, token, input) => {
     if (wsl) return (await exec("wsl.exe", wslArgs(wsl.distro, cwd, cmd, args, true), opts)).stdout
     return (await exec(cmd, args, { ...opts, cwd })).stdout
   }
-  // With stdin (a write): execFile's own callback (its error carries stdout / stderr). A write
-  // gets far longer before it's killed: killed after GitHub took it, a retry would post twice.
+  // With stdin (a write). A write gets far longer before it's killed: killed after GitHub took
+  // it, a retry would post twice.
   const [file, argv] = wsl ? ["wsl.exe", wslArgs(wsl.distro, cwd, cmd, args, true)] : [cmd, args]
-  const wopts = { ...opts, timeout: WRITE_TIMEOUT }
-  return new Promise((resolve, reject) => {
-    const child = execFile(file, argv, wsl ? wopts : { ...wopts, cwd }, (err, stdout, stderr) =>
-      err ? reject(Object.assign(err, { stdout, stderr })) : resolve(String(stdout)),
-    )
-    child.stdin?.on("error", () => {}) // gh gone before reading: its own error says why
-    child.stdin?.end(input)
-  })
+  const wopts = { ...opts, timeout: WRITE_TIMEOUT, input }
+  return (await exec(file, argv, wsl ? wopts : { ...wopts, cwd })).stdout
 }
 
 /** `gh auth status --json hosts` → github.com's accounts (none: not an answer). */
