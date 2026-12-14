@@ -297,8 +297,8 @@ export function Sidebar() {
           <span>Projects</span>
           <button
             className="side-icon"
-            aria-label="New project"
-            data-tip="New project in a folder"
+            aria-label="New session in a folder"
+            data-tip="New session in a folder"
             onClick={() => openNewSession("")}
           >
             <ProjectAddIcon size={15} />
