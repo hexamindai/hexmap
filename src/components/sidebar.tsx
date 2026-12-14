@@ -27,8 +27,8 @@ import {
   CaretDown,
   CaretRight,
   Folder,
+  ProjectAddIcon,
   ProjectIcon,
-  FolderPlus,
   GearSix,
   GithubLogo,
   MagnifyingGlass,
@@ -297,11 +297,11 @@ export function Sidebar() {
           <span>Projects</span>
           <button
             className="side-icon"
-            aria-label="New session in another folder"
-            data-tip="New session in a folder"
+            aria-label="New project"
+            data-tip="New project in a folder"
             onClick={() => openNewSession("")}
           >
-            <FolderPlus size={15} />
+            <ProjectAddIcon size={15} />
           </button>
         </div>
         {projects.length === 0 && (

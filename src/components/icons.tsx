@@ -5,7 +5,7 @@
 import type { ComponentType } from "react"
 import { shownWeight, type IconProps } from "../lib/icon-weight"
 import { BotIcon } from "./bot-icon"
-import { ProjectIcon as ProjectSvg } from "./project-icon"
+import { ProjectAddIcon as ProjectAddSvg, ProjectIcon as ProjectSvg } from "./project-icon"
 import {
   ArrowClockwise as PArrowClockwise,
   ArrowCounterClockwise as PArrowCounterClockwise,
@@ -107,6 +107,8 @@ function wrap(P: PhosphorIcon | (ComponentType<IconProps> & { displayName?: stri
 export const Robot = wrap(BotIcon)
 // our own project icon: the map's hexagon with a dot at its centre
 export const ProjectIcon = wrap(ProjectSvg)
+// …and its "new project" form: a plus where the dot is
+export const ProjectAddIcon = wrap(ProjectAddSvg)
 export const ArrowClockwise = wrap(PArrowClockwise)
 export const ArrowCounterClockwise = wrap(PArrowCounterClockwise)
 export const ArrowLeft = wrap(PArrowLeft)
