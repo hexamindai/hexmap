@@ -33,7 +33,7 @@ a PM or a developer who doesn't live in tmux can open and understand in a minute
 | ---------------- | ---------------------------------- | ---------------------------------------------------------- |
 | Main surface     | terminal panes                     | sidebar of projects → chats and terminals; the map as home |
 | An agent session | a terminal pane                    | a chat, or its terminal (one toggle)                       |
-| Type             | monospace everywhere               | Inter (UI), monospace only for commands and paths          |
+| Type             | monospace everywhere               | Hanken Grotesk (UI), monospace only for commands and paths |
 | Default theme    | dark                               | light, dark available                                      |
 | Words            | PR, ctx 113k, opus-5-5, SessionEnd | Pull request, "Needs you", "Working", model in a tooltip   |
 | Agents armed     | only in panes minmux opens         | every session on the machine, once you connect an agent    |
@@ -182,7 +182,7 @@ avatar, action summary, outcome, decided by (rule name, you, or "timed out → a
 
 ## Visual language
 
-- **Type**: Inter for UI (14 px body, 13 px secondary, 600 for titles), JetBrains Mono only
+- **Type**: Hanken Grotesk for UI (14 px body, 13 px secondary, 600 for titles), JetBrains Mono only
   for commands, paths and branch names.
 - **Colour**: the light theme is tinted violet-brown (about 70% brown, 30% violet). Accent
   `#7A4E63` (text on light `#6A4255`, selected nav `#F3ECEE`); neutrals warmed toward the

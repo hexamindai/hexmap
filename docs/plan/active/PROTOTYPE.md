@@ -137,15 +137,15 @@ Three short experiments. Their answers change later steps.
 
 ## Step 2: reskin
 
-**Goal**: minmux looks like the canvas: light theme first, violet-brown tint, Inter for the
-interface, Phosphor icons (fill only for state), rounded nested hexagons, agent icons from LobeHub.
+**Goal**: minmux looks like the canvas: light theme first, violet-brown tint, Hanken Grotesk
+for the interface (Inter until PR 11), Phosphor icons (fill only for state), rounded nested hexagons, agent icons from LobeHub.
 
 - From minmux: settings schema and themes (`settings/themes`), `activeTheme`, the pre-paint
   script.
 - Prototype shortcut:
   - a new theme family as the default;
   - icons: Phosphor again (Lucide for a while, back on 2026-12-09 for its fill weights);
-  - chrome font: Geist Mono → Inter;
+  - chrome font: Geist Mono → Inter (→ Hanken Grotesk in PR 11);
   - terminal fonts unchanged;
   - dark mode: minmux's dark theme, retinted.
 - Final: design tokens shared by every component, a dark theme designed on its own, a check
