@@ -29,6 +29,11 @@ asarUnpack:
 files:
   - "**/*"
   - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+  # Dev-only folders stay out: the benches' and the demo's runs (throwaway homes, written to
+  # while a demo runs: a file changing mid-pack breaks the asar's index and the app can't
+  # start), the demo kit, recordings, docs and the build's own output.
+  - "!{bench,demo,demo-video,docs,release,coverage,scripts}/**"
+  - "!**/.runs/**"
 
 mac:
   category: public.app-category.developer-tools
