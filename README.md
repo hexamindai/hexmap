@@ -94,6 +94,3 @@ make run       # the app in dev mode
 
 `make help` lists every target. Design: [docs/architecture/DESIGN.md](docs/architecture/DESIGN.md).
 Plan: [docs/plan/active/PROTOTYPE.md](docs/plan/active/PROTOTYPE.md).
-
-hexmap started as a fork of [minmux](https://github.com/vcmf/minmux), and reuses its terminal and
-agent integrations.
