@@ -1,4 +1,4 @@
-// Approvals (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): an agent waiting on the user for one
+// Approvals (docs/plan/done/PR6_APPROVALS_ACTIVITY.md): an agent waiting on the user for one
 // action, whatever the agent and however it runs. The page never knows which: each kind of
 // session says what it waits for and what it can take. Pure.
 import type { AgentKind } from "./agent-graph"

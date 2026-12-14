@@ -1,11 +1,14 @@
 // The soak (docs/plan/active/PR7_BENCH_SOAK.md): hexmap under a working day's load for a while,
 // sampled every minute. Does memory grow? Does main stall? Does typing slow down?
-//   node bench/soak.mjs [--minutes 60] [--every 60] [--agents 12] [--chats 3]
+//   node bench/soak.mjs [--minutes 60] [--every 60] [--agents 12] [--chats 3] [--profile 1]
+// --profile 1: a CPU profile of main for the whole run (main.cpuprofile) and its stalls' stacks.
+// --nap 0: macOS's App Nap kept off (a window not in front gets its timers delayed: stalls that
+// aren't hexmap's).
 import fs from "node:fs"
 import path from "node:path"
 import * as L from "./lib.mjs"
 
-const o = L.args({ minutes: 60, every: 60, agents: 12, chats: 3, typing: 5 })
+const o = L.args({ minutes: 60, every: 60, agents: 12, chats: 3, typing: 5, profile: 0, nap: 1 })
 const dir = L.runDir("soak")
 const projects = L.makeProjects(dir, ["checkout-web", "billing-api", "mobile-app", "data-pipeline"])
 const { s, cfg } = await L.launchApp(dir)
@@ -107,7 +110,10 @@ const VIEWS = ["Map", "Approvals", "Activity", "Policies"]
 
 try {
   await s.sleep(2500)
-  const cdp = await L.instrument(s)
+  const cdp = await L.instrument(s, { probe: !!o.profile })
+  if (o.profile) await L.startMainProfile(s)
+  if (!o.nap)
+    await s.app.evaluate(({ powerSaveBlocker }) => powerSaveBlocker.start("prevent-app-suspension"))
   const t0 = Date.now()
   const until = t0 + o.minutes * 60_000
   log(`soak: ${o.agents} terminal agents, ${o.chats} chats, ${o.minutes} min → ${dir}`)
@@ -130,7 +136,17 @@ try {
 
   const samples = []
   const typing = []
+  // (always on the Map: each view holds its own DOM, so a sample elsewhere skews the slopes)
+  const onMap = async () => {
+    await s.page
+      .locator(".side-link", { hasText: "Map" })
+      .first()
+      .click({ timeout: 5000 })
+      .catch(() => {})
+    await s.sleep(1500)
+  }
   const take = async () => {
+    await onMap()
     const x = await L.sample(s, cdp, t0)
     samples.push(x)
     log(
@@ -189,6 +205,25 @@ try {
   await take()
   await typingProbe()
   await Promise.race([Promise.all(agents), s.sleep(5000)])
+  let stalls = null
+  if (o.profile) {
+    // (stopped, and the probe with it, before the idle minute: their own CPU isn't hexmap's)
+    const file = path.join(dir, "main.cpuprofile")
+    await L.stopMainProfile(s, file)
+    await s.app.evaluate(() => clearInterval(globalThis.__benchProbe))
+    stalls = L.stalls(JSON.parse(fs.readFileSync(file, "utf8")), 40)
+    fs.writeFileSync(path.join(dir, "stalls.json"), JSON.stringify(stalls, null, 1))
+    log(`main stalls ≥ 40 ms: ${stalls.length} (stalls.json, main.cpuprofile)`)
+    for (const x of stalls.slice(0, 8)) log(`  ${x.ms} ms at ${x.atMin} min: ${x.self[0]}`)
+    // the probe's stalls (timer late ≥ 30 ms), each with what main ran meanwhile
+    const seen = await s.app.evaluate(() => globalThis.__benchStalls ?? [])
+    const windows = L.stallWindows(JSON.parse(fs.readFileSync(file, "utf8")), seen)
+    fs.writeFileSync(path.join(dir, "stall-windows.json"), JSON.stringify(windows, null, 1))
+    log(`timer stalls ≥ 30 ms: ${windows.length} (stall-windows.json)`)
+    for (const x of [...windows].sort((a, b) => b.ms - a.ms).slice(0, 8))
+      log(`  ${x.ms} ms at ${x.atMin} min: ${x.what.join(" · ")}`)
+  }
+
   // idle: the agents stopped, the Map shown, nothing moving for a minute (CPU over that minute)
   await s.page
     .locator(".side-link", { hasText: "Map" })

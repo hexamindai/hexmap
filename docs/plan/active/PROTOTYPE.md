@@ -14,10 +14,10 @@ https://claude.ai/artifact/RYbkiSjAw6H9kqugqCSR9X
 | 5 chat view                        | done as headless Chat sessions (#4), Claude                                             |
 | 6 new session dialog               | done (Chat or Terminal)                                                                 |
 | 7 gate, Allow and Block            | done for Claude (#5): YAML rules, PreToolUse in chats and terminals                     |
-| 8 Ask, approvals, notifications    | Ask works (chat card, the TUI's prompt, Needs you); Approvals page next (PR 6)          |
-| 9 Policies and Activity            | Policies done (#5); Activity next (PR 6)                                                |
+| 8 Ask, approvals, notifications    | done (#9): Approvals page (chats and terminals), notifications, "Needs you"             |
+| 9 Policies and Activity            | done (#5, #9); then PR 7: bench and soak (#8), stability follow-ups                     |
 | 10 sessions started outside hexmap | to design with the user first (a CLI: `hexmap register`…)                               |
-| 11 Codex and OpenCode              | after PR 6, with every feature (gate, headless chat, approvals)                         |
+| 11 Codex and OpenCode              | after PR 7, with every feature (gate, headless chat, approvals)                         |
 
 The user's order: PR 5 (the canvas's session views) → PR 6 (Approvals and Activity, agent-neutral)
 → Codex and OpenCode → step 10, designed together.

@@ -1,4 +1,4 @@
-// Activity's outcomes (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): what a logged decision says
+// Activity's outcomes (docs/plan/done/PR6_APPROVALS_ACTIVITY.md): what a logged decision says
 // happened, and by whom. Pure.
 import type { DecisionRecord } from "./policy/types"
 

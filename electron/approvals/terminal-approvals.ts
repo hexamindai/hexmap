@@ -1,4 +1,4 @@
-// Approvals in Terminal sessions (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): which pane's agent
+// Approvals in Terminal sessions (docs/plan/done/PR6_APPROVALS_ACTIVITY.md): which pane's agent
 // shows a permission dialog right now (WaitTracker, from hook events as they land, every agent),
 // and answering one from the desktop's Approvals page. An answer is typed only when its option
 // is on screen now, by the agent's own keys (agents/answers.ts); an agent whose dialog we don't

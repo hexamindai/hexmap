@@ -1,4 +1,4 @@
-// Approvals in the renderer (docs/plan/active/PR6_APPROVALS_ACTIVITY.md): the terminals' open
+// Approvals in the renderer (docs/plan/done/PR6_APPROVALS_ACTIVITY.md): the terminals' open
 // dialogs (main's, pushed), merged with the chats' asks into one list; and answering any of
 // them, whichever way its session takes an answer.
 import { useEffect, useMemo, useRef } from "react"

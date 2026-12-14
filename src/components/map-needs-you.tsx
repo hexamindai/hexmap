@@ -1,6 +1,6 @@
 // The Map page's right column (docs/architecture/DESIGN.md, "Map"): the agents waiting on the
 // user, one card each, with what they want and a way into their session. An approval hexmap can
-// answer (docs/plan/active/PR6_APPROVALS_ACTIVITY.md) gets Allow / Deny right here.
+// answer (docs/plan/done/PR6_APPROVALS_ACTIVITY.md) gets Allow / Deny right here.
 import { useEffect, useRef, useState } from "react"
 import { useStore, activeTheme } from "../store"
 import { titleFor, useSessionView } from "../lib/session-view-store"

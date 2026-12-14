@@ -1,4 +1,4 @@
-// The Approvals page (docs/plan/active/PR6_APPROVALS_ACTIVITY.md; the canvas's "Approvals"): every
+// The Approvals page (docs/plan/done/PR6_APPROVALS_ACTIVITY.md; the canvas's "Approvals"): every
 // agent waiting on you, whatever the agent and however it runs. The list on the left (waiting,
 // then answered today); the selected request on the right, in words and in full, the rule that
 // asked, and its answers. Keys: A allow once, S for the session, R always (a rule), D deny, ↑↓.

@@ -93,3 +93,51 @@ the main thread.
 3. **Idle is already fine** — no action; keep it that way as features add timers.
 4. **Not yet measured** (add scenarios as needed): N-busy-panes CPU/RSS scaling,
    huge-repo git-poll cost, and React re-render counts under high-frequency status updates.
+
+## hexmap baselines (2026-12-10, PR 7)
+
+hexmap's own benches drive the built app in the `bench` profile: `node bench/<name>.mjs`
+(`docs/plan/active/PR7_BENCH_SOAK.md` says what each answers). Apple Silicon MacBook Pro.
+
+**minmux's suite on hexmap** (`bench/suite.mjs`): the terminals are as fast as minmux's.
+
+| Metric                     | hexmap             | minmux baseline above  |
+| -------------------------- | ------------------ | ---------------------- |
+| Renderer throughput        | 47.6 MB/s          | ~49 MB/s               |
+| Input p50 / p95 / max      | 5.4 / 13.3 / 47 ms | 5.8–6.1 / 13.9–15.2 ms |
+| Input under load p50 / p95 | 4.1 / 6.5 ms       | 4.9–5.3 / 8.7–10.3 ms  |
+| Idle CPU (main / renderer) | 0% / 0%            | 0% / 0%                |
+| RSS main / renderer / GPU  | 161 / 359 / 81 MB  | ~140 / 250 / 80 MB     |
+
+The renderer is ~100 MB heavier than minmux's: the Map, chats and Policies pages.
+
+**The soak** (`bench/soak.mjs`: 12 terminal agents' hook events, 3 chats looping turns, views
+switched every 15 s; sampled each minute on the Map):
+
+| Metric                        | 60 min (12-09)   | 20 min, profiled (12-10) | Pass      |
+| ----------------------------- | ---------------- | ------------------------ | --------- |
+| Renderer / main heap after GC | +1.9 / +1.8 MB/h | +2.8 / +2.3 MB/h         | < 5 MB/h  |
+| Main loop p99 (worst minute)  | 6 ms             | 4.4 ms                   | < 20 ms   |
+| Typing p95 (worst probe)      | 10.4 ms          | 9.7 ms                   | < 2× idle |
+| CPU main / renderer (mean)    | 1% / 0.4%        | 1% / 0.3%                | —         |
+| Idle CPU, Map shown           | 1.1%             | 0.9%                     | < 2%      |
+
+**Main's stalls.** `--profile 1` profiles main and matches each event-loop stall (≥ 30 ms) to
+what main ran meanwhile. Its JS stalled only on spawns: the git and gh polls start ~35 processes
+a minute, each blocking main 2.6 ms at p50, 12.6 ms at p99, 29 ms at worst (2.3 s in 22 min).
+They now spawn in a worker thread (`electron/exec-off.ts`): 1 ms of spawning left on main, main
+16% less busy. The stalls that remain (30–100 ms, about one a minute) come with main's JS idle:
+native work on Chromium's UI thread, and macOS's App Nap delaying timers of a window not in
+front (with App Nap off, `--nap 0`: 18 → 13 in 10 minutes, worst 105 → 77 ms). Typing doesn't
+feel them (p95 5–10 ms all along).
+
+**The Map's graph, panning and pinching fast** (in-page frame times and a Chrome trace; CPU
+throttled 4× to stand in for a busy machine; "mixed" = pans and zooms in turn, 3 s):
+
+| mixed phase           | paint  | raster | GPU busy | dropped frames | GPU stalls |
+| --------------------- | ------ | ------ | -------- | -------------- | ---------- |
+| dot grid as CSS (was) | 380 ms | 172 ms | 41%      | 14             | 19–38 ms   |
+| no dot grid (#11)     | 120 ms | 43 ms  | 17%      | 0              | none       |
+
+The card's dot background repainted the whole card on every pan and zoom step; it's gone. A
+blur glow on the open project made no measurable difference.

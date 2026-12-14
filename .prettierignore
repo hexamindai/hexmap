@@ -10,3 +10,6 @@ src-tauri/Cargo.lock
 *.icns
 *.svg
 CHANGELOG.md
+# run output and the untracked demo kit
+bench/.runs
+demo

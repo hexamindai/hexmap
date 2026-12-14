@@ -118,8 +118,8 @@ export async function newChat(s, message, cwd) {
 
 /** Main-process probes: its event-loop delay (every stall a keystroke would wait behind) and a
  *  forced GC before its heap is read. */
-export async function instrument(s) {
-  await s.app.evaluate(() => {
+export async function instrument(s, { probe = false } = {}) {
+  await s.app.evaluate((_, probe) => {
     const { monitorEventLoopDelay } = process.getBuiltinModule("node:perf_hooks")
     const v8 = process.getBuiltinModule("node:v8")
     v8.setFlagsFromString("--expose-gc")
@@ -128,10 +128,142 @@ export async function instrument(s) {
     const h = monitorEventLoopDelay({ resolution: 1 })
     h.enable()
     globalThis.__benchLoop = h
-  })
+    // `probe`: each stall with its time (µs on the clock V8's profiles use), to read what main
+    // was doing (with a profile). A 5 ms timer: off otherwise, it would count in main's CPU.
+    if (!probe) return
+    const stalls = (globalThis.__benchStalls = [])
+    let last = process.hrtime.bigint()
+    globalThis.__benchProbe = setInterval(() => {
+      const now = process.hrtime.bigint()
+      const lag = Number(now - last) / 1e6 - 5
+      if (lag >= 30) stalls.push({ endUs: Number(now / 1000n), ms: Math.round(lag) })
+      last = now
+    }, 5).unref()
+  }, probe)
   const cdp = await s.page.context().newCDPSession(s.page)
   await cdp.send("HeapProfiler.enable")
   return cdp
+}
+
+/** Starts a CPU profile of main (its own inspector, sampling every `ms`): the stalls' stacks. */
+export async function startMainProfile(s, ms = 1) {
+  await s.app.evaluate(async (_, us) => {
+    const { Session } = process.getBuiltinModule("node:inspector")
+    const session = new Session()
+    session.connect()
+    const post = (m, p) =>
+      new Promise((res, rej) => session.post(m, p, (e, r) => (e ? rej(e) : res(r))))
+    await post("Profiler.enable")
+    await post("Profiler.setSamplingInterval", { interval: us })
+    await post("Profiler.start")
+    // (the stall probe's clock when the profile started: its times map onto the profile's)
+    globalThis.__benchProfile = {
+      session,
+      post,
+      hrStartUs: Number(process.hrtime.bigint() / 1000n),
+    }
+  }, ms * 1000)
+}
+
+/** Stops main's profile and writes it (a .cpuprofile, for DevTools) to `file`. */
+export async function stopMainProfile(s, file) {
+  await s.app.evaluate(async (_, file) => {
+    const p = globalThis.__benchProfile
+    if (!p) return
+    const { profile } = await p.post("Profiler.stop")
+    profile.hrStartUs = p.hrStartUs
+    process.getBuiltinModule("node:fs").writeFileSync(file, JSON.stringify(profile))
+    p.session.disconnect()
+  }, file)
+}
+
+// Each stretch of `minMs` or more without a break back to the loop (idle), with the functions
+// that took most of it (self time; file:line).
+/** A main profile's stalls. */
+export function stalls(profile, minMs = 50) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]))
+  const parent = new Map()
+  for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id)
+  // (only "(idle)" is the loop waiting: "(program)" is native work, GC a pause, both stall it)
+  const idle = (id) => byId.get(id).callFrame.functionName === "(idle)"
+  const frame = (id) => {
+    const f = byId.get(id).callFrame
+    return `${f.functionName || "(anon)"} ${f.url.split("/").pop()}:${f.lineNumber + 1}`
+  }
+  const stacks = new Map() // (per node: its top 8 frames, joined once)
+  const stack = (id) => {
+    let st = stacks.get(id)
+    if (st === undefined) {
+      const out = []
+      for (let x = id; x !== undefined; x = parent.get(x)) out.push(frame(x))
+      st = out.slice(0, 8).reverse().join(" > ")
+      stacks.set(id, st)
+    }
+    return st
+  }
+  const out = []
+  let t = profile.startTime
+  let run = null
+  const close = () => {
+    if (run && run.ms >= minMs) {
+      const self = [...run.self].sort((a, b) => b[1] - a[1]).slice(0, 4)
+      const tops = [...run.tops].sort((a, b) => b[1] - a[1]).slice(0, 3)
+      out.push({
+        atMin: Math.round(((run.t0 - profile.startTime) / 6e7) * 100) / 100,
+        ms: Math.round(run.ms),
+        self: self.map(([f, us]) => `${Math.round(us / 1000)} ms ${f}`),
+        stacks: tops.map(([st, us]) => `${Math.round(us / 1000)} ms ${st}`),
+      })
+    }
+    run = null
+  }
+  profile.samples.forEach((id, i) => {
+    const dt = profile.timeDeltas[i] ?? 0
+    t += dt
+    if (idle(id)) return close()
+    run ??= { t0: t, ms: 0, self: new Map(), tops: new Map() }
+    run.ms += dt / 1000
+    const f = frame(id)
+    run.self.set(f, (run.self.get(f) ?? 0) + dt)
+    const st = stack(id)
+    run.tops.set(st, (run.tops.get(st) ?? 0) + dt)
+  })
+  close()
+  return out.sort((a, b) => b.ms - a.ms)
+}
+
+// Its window's samples by function (self time), idle included: main free yet the timer late
+// means the wait wasn't JS.
+/** What main was doing in each stall the probe saw (`instrument`). */
+export function stallWindows(profile, list) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]))
+  const ts = []
+  let t = profile.startTime
+  for (const d of profile.timeDeltas) ts.push((t += d))
+  const shift = profile.hrStartUs ? profile.startTime - profile.hrStartUs : 0
+  return list.map(({ endUs: hrEnd, ms }) => {
+    const endUs = hrEnd + shift
+    const from = endUs - (ms + 5) * 1000
+    const agg = new Map()
+    let lo = 0 // (the window's first sample: a binary search, not a scan)
+    for (let hi = ts.length; lo < hi;) {
+      const mid = (lo + hi) >> 1
+      if (ts[mid] < from) lo = mid + 1
+      else hi = mid
+    }
+    for (let i = lo; i < ts.length && ts[i] <= endUs; i++) {
+      const id = profile.samples[i]
+      const f = byId.get(id).callFrame
+      const k = `${f.functionName || "(anon)"} ${f.url.split("/").pop()}:${f.lineNumber + 1}`
+      agg.set(k, (agg.get(k) ?? 0) + (profile.timeDeltas[i] ?? 0))
+    }
+    const top = [...agg].sort((a, b) => b[1] - a[1]).slice(0, 4)
+    return {
+      atMin: Math.round(((endUs - profile.startTime) / 6e7) * 100) / 100,
+      ms,
+      what: top.map(([k, us]) => `${Math.round(us / 1000)} ms ${k}`),
+    }
+  })
 }
 
 const MB = (kb) => Math.round((kb / 1024) * 10) / 10
