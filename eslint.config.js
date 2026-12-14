@@ -13,6 +13,7 @@ export default tseslint.config(
       "coverage/**",
       "node_modules/**",
       "src-tauri/**", // Rust — linted by clippy, not eslint
+      "site/**", // the landing page: its own Next.js project, typechecked by its own tsc
     ],
   },
   js.configs.recommended,

@@ -10,3 +10,6 @@ src-tauri/Cargo.lock
 *.icns
 *.svg
 CHANGELOG.md
+site/.next
+site/out
+site/next-env.d.ts

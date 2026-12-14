@@ -88,6 +88,12 @@ clean: ## Remove build artifacts
 	rm -rf out dist coverage
 
 .PHONY: help
+site: ## Run the landing page (site/, Next.js) on localhost:3000
+	cd site && npm install && npm run dev
+
+site-build: ## Build the landing page to site/out (static export, what Vercel serves)
+	cd site && npm install && npm run typecheck && npm run build
+
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 		| sort \
