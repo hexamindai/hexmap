@@ -9,7 +9,7 @@ their prose: same code.
 
 hexmap-specific rules on top of minmux's:
 
-- UI: Phosphor icons (fill only for state; our own agent icon), Inter for UI, monospace only for commands/paths, light theme first with a
+- UI: Phosphor icons (fill only for state; our own agent icon), Hanken Grotesk for UI, monospace only for commands/paths, light theme first with a
   violet-brown tint. Agent icons from LobeHub.
 - Never let hexmap and an installed minmux share state: env vars, config/user-data dirs, hook
   markers and drop dirs must be hexmap's own.
@@ -65,7 +65,7 @@ Design canvas: https://claude.ai/artifact/RYbkiSjAw6H9kqugqCSR9X
 
 Electron (Chromium, **frameless**; macOS keeps its own window buttons) · electron-vite · React + TypeScript · Zustand · xterm.js (WebGL
 renderer) · node-pty · react-resizable-panels · Vitest. UI: Phosphor icons (`@phosphor-icons/react`, behind
-`src/components/icons.tsx`), bundled **Inter** (chrome) + FiraCode/JetBrains Mono (terminal). Visual design = `mux` (see
+`src/components/icons.tsx`), bundled **Hanken Grotesk** (chrome) + FiraCode/JetBrains Mono (terminal). Visual design = `mux` (see
 `docs/mux_product_spec.md` + ROADMAP M3.5). (Migrated from Tauri/Rust — see ARCHITECTURE §3.5.)
 
 ## Structure

@@ -37,7 +37,7 @@
     "@codemirror/view": "^6.44.2",
     "@fontsource/geist": "^5.2.8",
     "@fontsource/geist-mono": "^5.2.8",
-    "@fontsource/inter": "5.1.0",
+    "@fontsource/hanken-grotesk": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.2.8",
     "@lezer/highlight": "^1.2.5",
     "@mdit/plugin-katex": "^1.2.1",
