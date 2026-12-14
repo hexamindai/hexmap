@@ -91,7 +91,7 @@ body {
   color: var(--faint);
 }
 
-/* ── Top bar (46px) ──────────────────────────────────── */
+/* ── Top bar (its height: the override further down, 38px) ──────────────────────────────────── */
 .topbar {
   display: flex;
   align-items: center;
@@ -6050,10 +6050,12 @@ button.fleet-row:not(:disabled):hover {
 }
 
 /* the project's tabs, over its panes (the Map has none on macOS: its own header is the drag area) */
+/* (the tabs fill the bar under its top padding, so its buttons, centred in the same box at
+   21.5px, line up with the tabs' titles; macOS's window buttons, at y 16, sit within a px) */
 .topbar {
-  height: 42px;
+  height: 38px;
   gap: 8px;
-  padding: 0 10px 0 8px;
+  padding: 6px 10px 0 8px;
   background: var(--bg);
 }
 .topbar.on-view {
@@ -6159,13 +6161,16 @@ button.fleet-row:not(:disabled):hover {
 
 /* the strip's tabs: the design's session tabs (agent icon, name, status dot) */
 .topbar .tab {
-  height: 34px;
-  padding: 0 12px;
+  height: 31px;
+  /* (the list reaches 1px into the bar's border; with the 1px top border, a bottom padding
+     centres the content with the bar's buttons: 3px here, 2px on the taller active tab) */
+  padding: 0 12px 3px;
   gap: 8px;
   border-radius: 9px 9px 0 0; /* (folder tabs: square at the bar's edge, no shadow) */
 }
 .topbar .tab.active {
-  height: 35px; /* (1px over the bar's border: joins its pane) */
+  height: 32px; /* (1px over the bar's border: joins its pane) */
+  padding-bottom: 2px;
   background: var(--panel);
   border-color: var(--border2);
   box-shadow: none;
