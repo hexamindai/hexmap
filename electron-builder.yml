@@ -29,11 +29,14 @@ asarUnpack:
 files:
   - "**/*"
   - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*/**"
-  # Dev-only folders stay out: the benches' and the demo's runs (throwaway homes, written to
-  # while a demo runs: a file changing mid-pack breaks the asar's index and the app can't
-  # start), the demo kit, recordings, docs and the build's own output.
-  - "!{bench,demo,demo-video,docs,release,coverage,scripts}/**"
-  - "!**/.runs/**"
+  # Dev-only folders stay out, never even walked ({,/**/*}: the folder and what's in it): the
+  # benches' and the demo's runs (throwaway homes, written to while a demo runs: a file
+  # changing mid-pack breaks the asar's index and the app can't start), agents' worktrees
+  # under .claude, the demo kit, recordings, docs, logs and the TypeScript sources (built into
+  # out/). (electron-builder leaves out its own output, release/, itself.)
+  - "!{.claude,.vscode,bench,demo,demo-video,docs,coverage,scripts,logs,src,electron}{,/**/*}"
+  - "!**/.runs{,/**/*}"
+  - "!**/*.log"
 
 mac:
   category: public.app-category.developer-tools
