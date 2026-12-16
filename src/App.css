@@ -100,7 +100,6 @@ body {
   flex: 0 0 auto;
   padding: 0 12px 0 16px;
   background: var(--panel);
-  border-bottom: 1px solid var(--border);
   user-select: none;
   -webkit-app-region: drag;
 }
@@ -293,7 +292,7 @@ body {
   transform: translateX(-50%);
   z-index: 1000;
   padding: 3px 8px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 6px;
   background: var(--elev);
   color: var(--text);
@@ -303,6 +302,7 @@ body {
   white-space: nowrap;
   pointer-events: none;
   visibility: hidden;
+  box-shadow: var(--lift-high);
 }
 .topbar [data-tip]:hover::after {
   visibility: visible;
@@ -364,7 +364,7 @@ body {
   z-index: 41;
   min-width: 190px;
   background: var(--elev);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 9px;
   box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--shadow) 80%, transparent);
   padding: 4px;
@@ -400,7 +400,6 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--faint);
-  border-top: 1px solid var(--border);
   margin-top: 4px;
 }
 .shell-menu-host {
@@ -451,7 +450,7 @@ body {
   align-items: center;
   gap: 7px;
   padding: 5px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   background: var(--bg);
   border-radius: 7px;
   color: var(--dim);
@@ -459,15 +458,16 @@ body {
   cursor: pointer;
 }
 .searchpill:hover {
-  border-color: var(--border2);
+  border-color: transparent;
   color: var(--text);
 }
 .kbd {
   font-size: 10px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 4px;
   padding: 1px 5px;
   color: var(--faint);
+  background: var(--tint);
 }
 
 /* macOS window buttons (inset at x 16, ~52px wide): the bar starts after them. */
@@ -508,7 +508,6 @@ body {
   width: 266px;
   flex: 0 0 auto;
   background: var(--panel);
-  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -520,7 +519,6 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  border-bottom: 1px solid var(--border);
 }
 .section-label {
   font-size: 10px;
@@ -690,7 +688,6 @@ body {
   margin-top: 6px;
   padding: 7px 8px 7px 10px;
   background: var(--panel);
-  border-top: 1px solid var(--border);
 }
 .remote-head.stuck {
   box-shadow: 0 -12px 18px -8px var(--shadow);
@@ -749,8 +746,9 @@ body {
   letter-spacing: 0.04em;
   line-height: 1.5;
   color: var(--dim);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 4px;
+  background: var(--tint);
 }
 .machine-badge.tailscale {
   color: var(--blue);
@@ -859,7 +857,7 @@ body {
   font-size: 11px;
 }
 .remote-empty-btn {
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   background: var(--elev);
   color: var(--text);
   border-radius: 4px;
@@ -869,7 +867,6 @@ body {
 }
 .legend {
   flex: 0 0 auto;
-  border-top: 1px solid var(--border);
   padding: 10px 14px;
   display: flex;
   gap: 14px;
@@ -967,7 +964,6 @@ body {
   align-items: center;
   gap: 8px;
   padding: 0 10px 0 12px;
-  border-bottom: 1px solid var(--border);
 }
 .pane-title {
   font-size: 11.5px;
@@ -988,7 +984,8 @@ body {
   border-radius: 4px;
   padding: 1px 5px;
   color: var(--dim);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
+  background: var(--tint);
 }
 /* An ssh pane row's host, boxed like the shell badge (truncated; the host's colour if set). */
 .host-box {
@@ -996,13 +993,14 @@ body {
   border-radius: 4px;
   padding: 0 5px;
   color: var(--dim);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   max-width: 110px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 0 1 auto;
+  background: var(--tint);
 }
 .host-box.colored {
   color: var(--host);
@@ -1031,9 +1029,10 @@ body {
   white-space: nowrap;
   font-size: 10.5px;
   color: var(--dim);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 4px;
   padding: 1px 6px;
+  background: var(--tint);
 }
 .tab-peer {
   flex: none;
@@ -1122,7 +1121,7 @@ body {
 }
 .surface-tab.multi.active {
   background: var(--elev);
-  box-shadow: inset 0 0 0 1px var(--border2);
+  box-shadow: var(--lift);
 }
 .surface-tab.multi:not(.active) .pane-title {
   color: var(--dim);
@@ -1253,7 +1252,6 @@ body {
   font-size: 11.5px;
   color: var(--dim);
   background: color-mix(in srgb, var(--accent) 7%, var(--panel));
-  border-bottom: 1px solid var(--border);
 }
 .resume-banner b {
   color: var(--text);
@@ -1279,7 +1277,7 @@ body {
 .resume-btn {
   height: 22px;
   padding: 0 9px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 6px;
   background: var(--elev);
   color: var(--text);
@@ -1411,8 +1409,7 @@ body.resizing-col {
 .diffpanel {
   width: 100%;
   flex: 1 1 auto;
-  background: var(--panel);
-  border-left: 1px solid var(--border);
+  background: var(--card); /* (its tone sets it apart: no divider) */
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1424,7 +1421,6 @@ body.resizing-col {
   align-items: center;
   gap: 8px;
   padding: 0 8px 0 12px;
-  border-bottom: 1px solid var(--border);
 }
 .diffpanel .add {
   color: var(--accent);
@@ -1436,7 +1432,6 @@ body.resizing-col {
   flex: 0 0 auto;
   max-height: 186px;
   overflow-y: auto;
-  border-bottom: 1px solid var(--border);
   padding: 4px 0;
 }
 .diff-file {
@@ -1518,7 +1513,7 @@ body.resizing-col {
   display: inline-flex;
   gap: 4px;
   background: none;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 6px;
   font: inherit;
   font-size: 11px;
@@ -1625,7 +1620,6 @@ body.resizing-col {
   padding: 4px 12px;
   font-size: 11px;
   color: var(--dim);
-  border-bottom: 1px solid var(--border);
 }
 /* A file in Edit (file-editor.tsx): CodeMirror in the file tab's font, size and colours. Its
    token colours come from lib/editor-cm (the same variables as highlight.js above). */
@@ -1636,9 +1630,10 @@ body.resizing-col {
   flex-direction: column;
 }
 .file-editor .rootbar-actions .seg-btn {
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 6px;
   margin-left: 4px;
+  background: var(--tint);
 }
 .file-editor .rootbar-actions .seg-btn:disabled {
   opacity: 0.45;
@@ -1724,7 +1719,6 @@ body.resizing-col {
 .file-editor-host .cm-panels {
   background: var(--panel);
   color: var(--text);
-  border-bottom: 1px solid var(--border);
 }
 .file-editor-host .cm-panel.cm-search {
   font-family: var(--chrome-font);
@@ -1735,7 +1729,7 @@ body.resizing-col {
   font: inherit;
   color: var(--text);
   background: var(--elev);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 4px;
 }
 /* A markdown file's Preview (markdown-view.tsx): lib/markdown's HTML, in the theme's colours.
@@ -1923,10 +1917,11 @@ body.resizing-col {
 /* A changed file's Source / Diff switch, in its tab's header. */
 .seg {
   display: inline-flex;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 6px;
   overflow: hidden;
   margin-right: 4px;
+  background: var(--tint);
 }
 .seg-btn {
   background: none;
@@ -2071,7 +2066,7 @@ body.resizing-col {
   align-items: center;
   gap: 2px;
   padding: 0 4px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
   font: inherit;
@@ -2085,7 +2080,6 @@ body.resizing-col {
 /* Live tab: what agents left running after they ended (or their pane closed). */
 .agent-left {
   margin: 6px 4px 2px;
-  border-top: 1px solid var(--border);
 }
 .agent-left-head {
   display: flex;
@@ -2111,7 +2105,7 @@ body.resizing-col {
   font-size: 12px;
   color: var(--text);
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 7px;
   outline: none;
 }
@@ -2137,7 +2131,6 @@ body.resizing-col {
   flex-wrap: wrap;
   gap: 4px;
   padding: 6px 10px;
-  border-bottom: 1px solid var(--border);
 }
 /* "This folder" sits left with the chips, wrapped onto its own line too. */
 .sessions-filters .pr-closed {
@@ -2346,7 +2339,6 @@ body.resizing-col {
 }
 .agents-inactive {
   margin-top: 6px;
-  border-top: 1px solid var(--border);
 }
 .past-session:focus-visible {
   outline: 1px solid var(--brand);
@@ -2381,7 +2373,7 @@ body.resizing-col {
 }
 /* The pane the user is currently in: a soft ring so it's easy to find, no layout shift. */
 .agent-session.active > .agent-line-box {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 45%, var(--border2));
+  background: var(--brand-tint); /* picked: a tint, no ring */
 }
 .agent-session.active > .agent-line-box:not(.tinted) {
   background: color-mix(in srgb, var(--brand) 7%, transparent);
@@ -2468,7 +2460,6 @@ body.resizing-col {
   gap: 16px;
   padding: 0 14px;
   background: var(--panel);
-  border-top: 1px solid var(--border);
   font-size: 11px;
   color: var(--dim);
   user-select: none;
@@ -2525,7 +2516,7 @@ body.resizing-col {
   max-width: 92vw;
   height: fit-content;
   background: var(--elev);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 13px;
   box-shadow: 0 30px 70px -20px var(--shadow);
   overflow: hidden;
@@ -2535,7 +2526,6 @@ body.resizing-col {
   align-items: center;
   gap: 10px;
   padding: 15px 16px;
-  border-bottom: 1px solid var(--border);
 }
 .palette-input-row svg {
   color: var(--dim);
@@ -2613,7 +2603,7 @@ body.resizing-col {
   overflow-y: auto;
   background: var(--elev);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 13px;
   padding: 18px 20px;
   box-shadow: 0 30px 70px -20px var(--shadow);
@@ -2652,7 +2642,7 @@ body.resizing-col {
   gap: 3px;
   padding: 3px;
   background: var(--bg);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 9px;
 }
 .segmented-item {
@@ -2673,9 +2663,9 @@ body.resizing-col {
   color: var(--text);
 }
 .segmented-item.on {
-  background: var(--elev);
+  background: var(--card);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--border2);
+  box-shadow: var(--lift);
 }
 .segmented-item:focus-visible,
 .theme-card:focus-visible {
@@ -2692,13 +2682,14 @@ body.resizing-col {
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 10px;
   background: var(--panel);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  box-shadow: var(--lift);
 }
 .theme-card:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border2));
@@ -2736,8 +2727,8 @@ body.resizing-col {
   display: flex;
   flex-direction: column;
   height: 78px;
-  border: 1px solid;
   border-radius: 7px;
+  box-shadow: var(--lift); /* (an edge from its shadow, never an outline) */
   overflow: hidden;
   font-family: var(--code-font, monospace);
   font-size: 9.5px;
@@ -2789,7 +2780,6 @@ body.resizing-col {
   gap: 12px;
   padding: 9px 0;
   font-size: 12.5px;
-  border-bottom: 1px solid var(--border);
 }
 .settings-row input[type="text"],
 .settings-row input:not([type]),
@@ -2799,7 +2789,7 @@ body.resizing-col {
   width: 200px;
   background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   padding: 5px 8px;
   font: inherit;
@@ -2851,7 +2841,6 @@ body.resizing-col {
   gap: 8px;
   padding: 9px 0;
   font-size: 12.5px;
-  border-bottom: 1px solid var(--border);
 }
 .remote-address code {
   user-select: text;
@@ -2889,7 +2878,6 @@ body.resizing-col {
   align-items: center;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--border);
 }
 .remote-device-name {
   flex: 1;
@@ -2901,7 +2889,7 @@ body.resizing-col {
 .remote-device select {
   background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   padding: 3px 6px;
   font: inherit;
@@ -2916,7 +2904,7 @@ body.resizing-col {
 .btn {
   background: var(--elev);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   padding: 7px 12px;
   font: inherit;
@@ -2967,7 +2955,7 @@ body.resizing-col {
   max-width: 92vw;
   background: var(--elev);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 13px;
   padding: 18px 20px;
   box-shadow: 0 30px 70px -20px var(--shadow);
@@ -2997,7 +2985,7 @@ body.resizing-col {
   gap: 20px;
   background: var(--elev);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 16px;
   padding: 24px;
   box-shadow: 0 30px 70px -20px var(--shadow);
@@ -3021,7 +3009,8 @@ body.resizing-col {
   display: grid;
   place-items: center;
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
+  box-shadow: var(--lift);
 }
 .approval-names {
   display: flex;
@@ -3058,9 +3047,10 @@ body.resizing-col {
   place-items: center;
   border-radius: 11px;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   font-size: 24px;
   font-weight: 600;
+  box-shadow: var(--lift);
 }
 .approval-perm {
   display: grid;
@@ -3069,7 +3059,8 @@ body.resizing-col {
   padding: 3px;
   border-radius: 10px;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
+  box-shadow: var(--lift);
 }
 .approval-perm button {
   height: 30px;
@@ -3084,7 +3075,7 @@ body.resizing-col {
 .approval-perm button.on {
   background: var(--elev);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--border2);
+  box-shadow: var(--lift);
 }
 .approval-perm button:focus-visible {
   outline: 1px solid var(--brand);
@@ -3107,14 +3098,14 @@ body.resizing-col {
   gap: 4px;
   padding: 5px 6px;
   background: var(--elev);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 9px;
   box-shadow: 0 10px 28px color-mix(in srgb, var(--shadow) 60%, transparent);
 }
 .search-input {
   width: 190px;
   padding: 4px 8px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 6px;
   background: var(--bg);
   color: var(--text);
@@ -3149,7 +3140,7 @@ body.resizing-col {
   min-width: 148px;
   padding: 4px;
   background: var(--elev);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 8px;
   box-shadow: 0 10px 28px color-mix(in srgb, var(--shadow) 60%, transparent);
   display: flex;
@@ -3186,7 +3177,7 @@ body.resizing-col {
   height: fit-content;
   max-height: calc(100vh - 200px);
   background: var(--elev);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 12px;
   box-shadow: 0 30px 70px -20px var(--shadow);
   overflow: hidden;
@@ -3197,7 +3188,6 @@ body.resizing-col {
   gap: 12px;
   flex: 0 0 auto;
   padding: 10px 12px 10px 16px;
-  border-bottom: 1px solid var(--border);
 }
 .preview-name {
   font-size: 12.5px;
@@ -3315,7 +3305,6 @@ body.resizing-col {
   flex: 0 0 auto;
   height: 30px;
   padding: 0 6px 0 10px;
-  border-bottom: 1px solid var(--border);
   background: var(--panel);
 }
 .crumbs {
@@ -3383,7 +3372,7 @@ body.resizing-col {
   padding: 0 8px;
   background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 5px;
   font: inherit;
   font-size: 11.5px;
@@ -3452,9 +3441,10 @@ body.resizing-col {
 .host-picker-env {
   font-size: 10.5px;
   color: var(--faint);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 5px;
+  background: var(--tint);
 }
 .host-picker-marks {
   margin-left: auto;
@@ -3483,7 +3473,6 @@ body.resizing-col {
   align-items: center;
   gap: 14px;
   padding: 8px 16px;
-  border-top: 1px solid var(--border);
   font-size: 11px;
   color: var(--faint);
 }
@@ -3631,7 +3620,7 @@ body.resizing-col {
   max-width: 1400px;
   background: var(--elev);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 13px;
   box-shadow: 0 30px 70px -20px var(--shadow);
   overflow: hidden;
@@ -3642,7 +3631,6 @@ body.resizing-col {
   align-items: center;
   gap: 8px;
   padding: 10px 12px 10px 16px;
-  border-bottom: 1px solid var(--border);
 }
 .pr-header h2 {
   font-size: 14px;
@@ -3658,7 +3646,6 @@ body.resizing-col {
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
 }
 .pr-tab,
 .pr-pane,
@@ -3700,7 +3687,6 @@ body.resizing-col {
   padding: 8px 16px;
   font-size: 12px;
   color: var(--red);
-  border-bottom: 1px solid var(--border);
 }
 .pr-error.stale {
   color: var(--amber);
@@ -3713,14 +3699,12 @@ body.resizing-col {
 }
 .pr-list {
   overflow-y: auto;
-  border-right: 1px solid var(--border);
 }
 .pr-row {
   display: flex;
   gap: 8px;
   padding: 8px 12px;
   cursor: pointer;
-  border-bottom: 1px solid var(--border);
 }
 .pr-row:hover {
   background: var(--panel);
@@ -3762,10 +3746,11 @@ body.resizing-col {
   gap: 3px;
   padding: 0 6px;
   border-radius: 6px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   color: var(--dim);
   font-size: 10.5px;
   line-height: 16px;
+  background: var(--tint);
 }
 .pr-chip.good {
   color: var(--accent);
@@ -3838,10 +3823,11 @@ body.resizing-col {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   font-size: 12px;
   color: var(--text);
+  background: var(--tint);
 }
 .pr-pane:hover,
 .pr-open:hover {
@@ -3857,11 +3843,12 @@ body.resizing-col {
 .pr-accounts {
   background: transparent;
   color: var(--dim);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   padding: 2px 6px;
   font: inherit;
   font-size: 11.5px;
+  box-shadow: var(--lift-high);
 }
 .pr-as {
   text-transform: none;
@@ -3887,9 +3874,10 @@ body.resizing-col {
 .pr-views {
   display: flex;
   margin-left: 8px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   overflow: hidden;
+  background: var(--tint);
 }
 .pr-view {
   display: flex;
@@ -3963,8 +3951,9 @@ body.resizing-col {
   position: absolute;
   box-sizing: border-box;
   border-radius: 9px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   background: var(--elev);
+  box-shadow: var(--lift);
 }
 .pr-gopen {
   position: absolute;
@@ -3983,11 +3972,10 @@ body.resizing-col {
 }
 .pr-groot {
   background: color-mix(in srgb, var(--text) 4%, var(--elev));
-  border-color: color-mix(in srgb, var(--text) 18%, transparent);
 }
 .pr-groot:hover,
 .pr-gcard:hover {
-  border-color: color-mix(in srgb, var(--text) 34%, transparent);
+  box-shadow: var(--lift-high);
 }
 .pr-groot .pr-gopen {
   display: flex;
@@ -4060,7 +4048,7 @@ body.resizing-col {
 }
 .pr-gcard.done {
   background: var(--panel);
-  border-color: var(--border);
+  border-color: transparent;
 }
 .pr-gcard.here {
   border-color: var(--brand);
@@ -4318,7 +4306,6 @@ body.resizing-col {
 .pr-reply {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 .pr-reply textarea {
   display: block;
@@ -4329,7 +4316,7 @@ body.resizing-col {
   resize: vertical;
   background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   outline: none;
   font: inherit;
@@ -4362,14 +4349,14 @@ body.resizing-col {
 .pr-picker {
   margin-top: 6px;
   max-width: 420px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   overflow: hidden;
+  box-shadow: var(--lift-high);
 }
 .pr-picker-head {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--border);
 }
 .pr-picker-head input {
   flex: 1;
@@ -4462,11 +4449,12 @@ body.resizing-col {
   margin: 6px 0;
   padding: 8px 10px;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 7px;
   font-family: var(--code-font);
   font-size: 11.5px;
   overflow-x: auto;
+  box-shadow: var(--lift);
 }
 .pr-hunk .add {
   color: var(--accent);
@@ -4476,7 +4464,6 @@ body.resizing-col {
 }
 .pr-comment {
   padding: 8px 0;
-  border-top: 1px solid var(--border);
 }
 .pr-comment-head {
   display: flex;
@@ -4585,7 +4572,6 @@ body.resizing-col {
 }
 /* PRs closed from the dialog lately: each with a reopen (the lists drop them at once) */
 .pr-closed-banner {
-  border-bottom: 1px solid var(--border);
   padding: 6px 12px;
   font-size: 12px;
 }
@@ -4643,7 +4629,7 @@ body.resizing-col {
   max-height: 280px;
   overflow-y: auto;
   background: var(--elev);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 7px;
   box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--shadow) 80%, transparent);
   padding: 3px;
@@ -4704,7 +4690,7 @@ body.resizing-col {
   padding: 0 8px;
   background: var(--elev);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 6px;
   font: inherit;
   font-size: 11px;
@@ -4765,7 +4751,7 @@ body.resizing-col {
   align-items: center;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 8px;
   background: var(--bg);
   box-shadow: 0 2px 8px -3px var(--shadow);
@@ -4931,7 +4917,7 @@ body.resizing-col {
   gap: 2px;
   padding: 7px 12px;
   background: var(--panel);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 8px;
   color: var(--text);
   font: inherit;
@@ -5127,7 +5113,6 @@ body.resizing-col {
   overflow-x: auto; /* one strip: it scrolls sideways, never grows over the graph */
   scrollbar-width: thin;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
-  border-bottom: 1px solid var(--border);
 }
 .fleet-dock-repo {
   display: flex;
@@ -5173,8 +5158,7 @@ body.resizing-col {
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
-  border-left: 1px solid var(--border);
-  background: var(--panel);
+  background: var(--card); /* (its tone sets it apart: no divider) */
   font-size: 12px;
 }
 .fleet-panel h2 {
@@ -5228,7 +5212,8 @@ body.resizing-col {
   margin: 0;
   padding: 10px 12px;
   background: var(--elev);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
+  box-shadow: var(--lift);
 }
 .fleet-pick:hover,
 .fleet-repo-row:hover {
@@ -5294,7 +5279,7 @@ body.resizing-col {
   gap: 6px;
 }
 .fleet-chip {
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 6px;
   padding: 3px 8px;
   font-size: 12px;
@@ -5303,6 +5288,7 @@ body.resizing-col {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  background: var(--tint);
 }
 .fleet-chip.bad {
   border-color: color-mix(in srgb, var(--red) 55%, transparent);
@@ -5321,7 +5307,7 @@ body.resizing-col {
   display: flex;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 8px;
   background: var(--bg);
 }
@@ -5471,7 +5457,7 @@ button.fleet-row:not(:disabled):hover {
   flex-direction: column;
   background: var(--panel);
   color: var(--text);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 16px;
   box-shadow: 0 24px 60px var(--shadow);
   font-size: 13px;
@@ -5513,7 +5499,7 @@ button.fleet-row:not(:disabled):hover {
   font-weight: 400;
   color: var(--text);
   background: var(--bg);
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 9px;
   padding: 8px 10px;
 }
@@ -5542,11 +5528,13 @@ button.fleet-row:not(:disabled):hover {
   align-items: center;
   gap: 8px;
   padding: 14px 8px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 12px;
   cursor: pointer;
   color: var(--text);
   text-align: center;
+  background: var(--card);
+  box-shadow: var(--lift);
 }
 .ns-start input {
   position: absolute;
@@ -5594,11 +5582,13 @@ button.fleet-row:not(:disabled):hover {
   display: flex;
   gap: 10px;
   padding: 11px 12px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 10px;
   cursor: pointer;
   color: var(--text);
   font-weight: 400;
+  background: var(--card);
+  box-shadow: var(--lift);
 }
 .ns-where.on {
   border: 2px solid var(--brand);
@@ -5636,7 +5626,6 @@ button.fleet-row:not(:disabled):hover {
   align-items: center;
   gap: 10px;
   padding: 14px 24px;
-  border-top: 1px solid var(--border);
   background: var(--bg);
   border-radius: 0 0 16px 16px;
 }
@@ -5718,7 +5707,6 @@ button.fleet-row:not(:disabled):hover {
   padding: 14px 10px 10px;
   gap: 2px;
   font-size: 13.5px;
-  border-right: 1px solid var(--border);
 }
 .side-drag {
   height: 22px;
@@ -5745,7 +5733,7 @@ button.fleet-row:not(:disabled):hover {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   background: transparent;
   color: var(--dim);
   display: flex;
@@ -5764,7 +5752,7 @@ button.fleet-row:not(:disabled):hover {
   margin: 0 0 8px;
   padding: 0 10px;
   height: 34px;
-  border: 1px solid var(--border2);
+  border: 1px solid transparent;
   border-radius: 8px;
   color: var(--faint);
   background: var(--bg);
@@ -6020,7 +6008,6 @@ button.fleet-row:not(:disabled):hover {
   gap: 2px;
   padding: 10px 6px 0;
   margin-top: 6px;
-  border-top: 1px solid var(--border);
 }
 .side-agents {
   flex: 1;
@@ -6129,7 +6116,7 @@ button.fleet-row:not(:disabled):hover {
   padding: 6px;
   border-radius: 12px;
   background: var(--map-surface);
-  border-color: var(--map-line);
+  border-color: transparent;
   box-shadow:
     0 1px 2px color-mix(in srgb, var(--shadow) 18%, transparent),
     0 12px 32px color-mix(in srgb, var(--shadow) 30%, transparent);
@@ -6164,8 +6151,11 @@ button.fleet-row:not(:disabled):hover {
   height: 32px; /* (1px over the bar's border: joins its pane) */
   padding-bottom: 2px;
   background: var(--panel);
-  border-color: var(--border2);
-  box-shadow: none;
+  /* the one tab still outlined: a hairline round its top (open below, into its pane) and a
+     shadow cast upward, so it reads as the front tab on a bar of nearly its own colour */
+  border-color: var(--line);
+  border-bottom-color: transparent;
+  box-shadow: 0 -2px 8px -3px color-mix(in srgb, var(--shadow) 28%, transparent);
 }
 .topbar .tab-title {
   font-size: 13px;
@@ -6284,7 +6274,6 @@ button.fleet-row:not(:disabled):hover {
   padding: 10px 0 12px;
   box-sizing: border-box;
   background: var(--panel);
-  border-right: 1px solid var(--border);
 }
 .side-rail-drag {
   align-self: stretch;

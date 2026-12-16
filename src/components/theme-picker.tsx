@@ -67,11 +67,7 @@ export function ThemePicker() {
 function ThemePreview({ theme }: { theme: Theme }) {
   const t = theme.terminal
   return (
-    <span
-      className="theme-preview"
-      aria-hidden="true"
-      style={{ background: t.background, borderColor: theme.ui.border2 }}
-    >
+    <span className="theme-preview" aria-hidden="true" style={{ background: t.background }}>
       <span className="tp-bar" style={{ background: theme.ui.panel }}>
         <span className="tp-tab" style={{ background: theme.ui.elev, color: theme.ui.text }}>
           <span className="tp-dot" style={{ background: theme.ui.accent }} />
