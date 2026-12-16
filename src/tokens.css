@@ -1,0 +1,97 @@
+/* ── Semantic colours ─────────────────────────────────────────────────────────
+   The only literal colours live in src/settings/themes.ts: each theme's base tokens (--bg,
+   --text, --amber…, written on :root by applyThemeVars) and, for themes with a wallpaper, the
+   colours that read on it (--wall-*). Everything the UI paints comes from the names below,
+   derived from those, so every theme, light or dark, gets them right.
+
+   They are declared on :root AND on every [data-surface] scope: a scope swaps the base tokens
+   (the sidebar on the wallpaper: light text, lighter status colours), and the derived ones are
+   recomputed there from its own. */
+
+/* first paint, before applyThemeVars (a first launch, no cached theme): hexmap Light's
+   (copied from themes.ts, like App.css's base tokens) */
+:root {
+  --surface: #ffffff;
+  --on-brand: #ffffff;
+  --wall-background: linear-gradient(
+    165deg,
+    #2e1a26 0%,
+    #55304a 30%,
+    #8e5468 58%,
+    #c98a86 80%,
+    #edbe9c 100%
+  );
+  --wall-base: #6b3d55;
+  --wall-text: rgba(255, 255, 255, 0.94);
+  --wall-dim: rgba(255, 255, 255, 0.7);
+  --wall-faint: rgba(255, 255, 255, 0.48);
+  --wall-elev: rgba(255, 255, 255, 0.13);
+  --wall-field: rgba(255, 255, 255, 0.09);
+  --wall-border: rgba(255, 255, 255, 0.1);
+  --wall-border2: rgba(255, 255, 255, 0.18);
+  --wall-brand: #ffffff;
+  --wall-on-brand: #3a2033;
+  --wall-accent: #9fd4b4;
+  --wall-amber: #f7c56e;
+  --wall-red: #ff9a91;
+}
+
+:root,
+[data-surface] {
+  /* surfaces */
+  --card: var(--surface);
+  --tint: color-mix(in srgb, var(--text) 4.5%, transparent); /* chips, quiet buttons */
+  --tint-strong: color-mix(in srgb, var(--text) 8%, transparent);
+  --line: color-mix(in srgb, var(--text) 7%, transparent); /* the one hairline left: dividers */
+  --line-strong: var(--border2); /* inputs, focusable fields */
+  --lift:
+    0 1px 2px color-mix(in srgb, var(--shadow) 22%, transparent),
+    0 4px 14px color-mix(in srgb, var(--shadow) 20%, transparent);
+  --lift-high:
+    0 1px 2px color-mix(in srgb, var(--shadow) 22%, transparent),
+    0 12px 32px color-mix(in srgb, var(--shadow) 34%, transparent);
+  --brand-tint: color-mix(in srgb, var(--brand) 10%, transparent);
+  --brand-soft: color-mix(in srgb, var(--brand) 35%, var(--card)); /* progress in flight */
+  --code-bg: color-mix(in srgb, var(--text) 94%, var(--bg)); /* a command to read: dark */
+  --code-text: var(--bg);
+
+  /* status: colour only where it asks for you. Needs you (amber) and blocked (red) keep
+     theirs; working is a muted dot, never text, rings or lines; idle is grey. */
+  --st-needs: var(--amber);
+  --st-needs-text: color-mix(in srgb, var(--amber) 82%, var(--text));
+  --st-needs-tint: color-mix(in srgb, var(--amber) 13%, var(--card));
+  --st-needs-line: color-mix(in srgb, var(--amber) 42%, var(--card));
+  --st-blocked: var(--red);
+  --st-blocked-text: color-mix(in srgb, var(--red) 85%, var(--text));
+  --st-blocked-tint: color-mix(in srgb, var(--red) 10%, var(--card));
+  --st-blocked-line: color-mix(in srgb, var(--red) 38%, var(--card));
+  --st-working: color-mix(in srgb, var(--accent) 62%, var(--faint));
+  --st-working-text: var(--dim);
+  --st-idle: color-mix(in srgb, var(--faint) 80%, transparent);
+  --st-idle-text: var(--dim);
+}
+
+/* in a dark theme the command blocks are darker than the page, not inverted */
+:root[data-scheme="dark"] {
+  --code-bg: color-mix(in srgb, var(--bg) 55%, var(--shadow));
+  --code-text: var(--text);
+}
+
+/* what sits on the wallpaper takes its colours (themes with one only) */
+:root:not([data-wallpaper="off"]) [data-surface="wallpaper"] {
+  --text: var(--wall-text);
+  --dim: var(--wall-dim);
+  --faint: var(--wall-faint);
+  --elev: var(--wall-elev);
+  --bg: var(--wall-field);
+  --panel: transparent;
+  --surface: var(--wall-elev);
+  --border: var(--wall-border);
+  --border2: var(--wall-border2);
+  --brand: var(--wall-brand);
+  --on-brand: var(--wall-on-brand);
+  --accent: var(--wall-accent);
+  --amber: var(--wall-amber);
+  --red: var(--wall-red);
+  color: var(--text);
+}

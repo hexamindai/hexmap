@@ -15,6 +15,7 @@
           var r = document.documentElement
           for (var k in c.vars) r.style.setProperty(k, c.vars[k])
           r.style.colorScheme = r.dataset.scheme = c.scheme === "light" ? "light" : "dark"
+          r.dataset.wallpaper = c.wallpaper === "on" ? "on" : "off"
         }
       } catch (e) {}
     </script>

@@ -1,28 +1,17 @@
-/* The Policies page (the canvas's "Policies" and "Policies: policy.yml"). The design's exact
-   colours in light; the theme's own in dark (map-page.css's surface and line tokens). */
-:root {
-  --pol-block: var(--red);
-  --pol-block-bg: color-mix(in srgb, var(--red) 16%, var(--map-surface));
-  --pol-block-line: color-mix(in srgb, var(--red) 45%, var(--map-surface));
-  --pol-ask: var(--amber);
-  --pol-ask-bg: color-mix(in srgb, var(--amber) 18%, var(--map-surface));
-  --pol-allow: var(--accent);
-  --pol-allow-bg: color-mix(in srgb, var(--accent) 16%, var(--map-surface));
-  --pol-head: color-mix(in srgb, var(--text) 3%, var(--map-surface));
-  --pol-rowline: color-mix(in srgb, var(--text) 5%, var(--map-surface));
-  --pol-tint: color-mix(in srgb, var(--brand) 8%, var(--map-surface));
-}
-:root[data-scheme="light"] {
-  --pol-block: #b91c1c;
-  --pol-block-bg: #fee2e2;
-  --pol-block-line: #fca5a5;
-  --pol-ask: #92400e;
-  --pol-ask-bg: #fef3c7;
-  --pol-allow: #15803d;
-  --pol-allow-bg: #dcfce7;
-  --pol-head: #faf8f7;
-  --pol-rowline: #f3efee;
-  --pol-tint: #f8f3f4;
+/* The Policies page (the canvas's "Policies" and "Policies: policy.yml"), Approvals and
+   Activity. Colours: the semantic tokens (src/tokens.css), under the page's own names. */
+:root,
+[data-surface] {
+  --pol-block: var(--st-blocked-text);
+  --pol-block-bg: var(--st-blocked-tint);
+  --pol-block-line: var(--st-blocked-line);
+  --pol-ask: var(--st-needs-text);
+  --pol-ask-bg: var(--st-needs-tint);
+  --pol-allow: var(--dim); /* allowed is the normal case: no colour */
+  --pol-allow-bg: var(--tint);
+  --pol-head: color-mix(in srgb, var(--text) 2.5%, var(--card));
+  --pol-rowline: var(--line);
+  --pol-tint: color-mix(in srgb, var(--brand) 7%, var(--card));
 }
 
 .pol-page {
@@ -84,7 +73,7 @@
 .pol-test select {
   height: 36px;
   padding: 0 8px;
-  border: 1px solid var(--map-line);
+  border: 1px solid var(--line-strong);
   border-radius: 9px;
   background: var(--map-surface);
   color: var(--text);
@@ -113,7 +102,7 @@
 .pol-switch button[aria-pressed="true"] {
   background: var(--map-surface);
   color: var(--text);
-  box-shadow: 0 1px 2px var(--shadow);
+  box-shadow: var(--lift);
 }
 .pol-switch.small button {
   height: 26px;
@@ -172,9 +161,9 @@
 .pol-note button {
   height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--map-line);
+  border: 0;
   border-radius: 8px;
-  background: var(--map-surface);
+  background: var(--tint-strong);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -200,7 +189,8 @@
   display: flex;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--map-line);
+  border: 1px solid transparent;
+  box-shadow: var(--lift);
   border-radius: 12px;
   background: var(--map-surface);
   cursor: pointer;
@@ -253,7 +243,8 @@
 }
 .pol-card {
   background: var(--map-surface);
-  border: 1px solid var(--map-line);
+  border: 0;
+  box-shadow: var(--lift);
   border-radius: 16px;
 }
 .pol-rules,
@@ -332,7 +323,7 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--dim);
-  border: 1px solid var(--map-line);
+  border: 0;
   border-radius: 5px;
   padding: 0 5px;
   line-height: 16px;
@@ -386,7 +377,7 @@
   width: 16px;
   height: 16px;
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--on-brand);
 }
 
 /* the aside's cards */
@@ -429,7 +420,7 @@
   height: 40px;
   min-width: 0;
   padding: 0 10px;
-  border: 1px solid var(--map-line);
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--map-surface);
   color: var(--text);
@@ -444,7 +435,7 @@
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
-  border: 1px solid var(--map-line);
+  border: 1px solid transparent;
   color: var(--dim);
 }
 .pol-verdict.block {
@@ -517,7 +508,7 @@
   background: var(--map-needs-dot);
 }
 .pol-dot.allow {
-  background: var(--pol-allow);
+  background: var(--st-working);
 }
 .pol-lang > div {
   display: flex;
@@ -563,9 +554,9 @@
 .pol-file-head > button:not(.pol-primary) {
   height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--map-line);
+  border: 0;
   border-radius: 8px;
-  background: var(--map-surface);
+  background: var(--tint-strong);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -677,7 +668,7 @@
   align-items: center;
   justify-content: center;
   background: var(--map-avatar-claude);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: none;
 }
 .apv-item,
 .apv-done {
@@ -685,7 +676,8 @@
   align-items: center;
   gap: 12px;
   padding: 13px 14px;
-  border: 1px solid var(--map-line);
+  border: 0;
+  box-shadow: var(--lift);
   border-radius: 12px;
   background: var(--map-surface);
   color: var(--text);
@@ -702,6 +694,7 @@
 }
 .apv-done {
   background: var(--pol-head);
+  box-shadow: none;
   padding: 10px 14px;
 }
 .apv-item-text {
@@ -797,8 +790,8 @@
   font-family: var(--mono-font);
   font-variant-ligatures: none;
   font-size: 14px;
-  background: #1e1719;
-  color: #f3efee;
+  background: var(--code-bg);
+  color: var(--code-text);
   border-radius: 10px;
   padding: 14px 16px;
   overflow-x: auto;
@@ -809,7 +802,7 @@
   font-size: 12px;
   color: var(--dim);
   background: var(--pol-head);
-  border: 1px solid var(--map-line);
+  border: 0;
   border-radius: 10px;
   padding: 10px 12px;
   white-space: pre-wrap;
@@ -817,7 +810,8 @@
 }
 .apv-why {
   padding: 12px 14px;
-  border: 1px solid var(--map-line);
+  border: 0;
+  background: var(--pol-head);
   border-radius: 10px;
   font-size: 13px;
 }
@@ -829,9 +823,9 @@
 .apv-actions button:not(.pol-primary) {
   height: 38px;
   padding: 0 14px;
-  border: 1px solid var(--map-line);
+  border: 0;
   border-radius: 9px;
-  background: var(--map-surface);
+  background: var(--tint-strong);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -881,9 +875,9 @@
 .act-export {
   height: 36px;
   padding: 0 14px;
-  border: 1px solid var(--map-line);
+  border: 0;
   border-radius: 9px;
-  background: var(--map-surface);
+  background: var(--tint-strong);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -899,7 +893,7 @@
 .act-filters select {
   height: 34px;
   padding: 0 8px;
-  border: 1px solid var(--map-line);
+  border: 1px solid var(--line-strong);
   border-radius: 9px;
   background: var(--map-surface);
   color: var(--text);
@@ -920,9 +914,9 @@
 .act-chip {
   height: 34px;
   padding: 0 12px;
-  border: 1px solid var(--map-line);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--map-surface);
+  background: var(--tint);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -930,8 +924,8 @@
 }
 .act-chip[aria-pressed="true"] {
   /* (selected = violet tint, brand text: solid violet is for the one action, dark for code) */
-  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
-  background: color-mix(in srgb, var(--brand) 11%, transparent);
+  border-color: transparent;
+  background: var(--brand-tint);
   color: var(--brand);
   font-weight: 500;
 }

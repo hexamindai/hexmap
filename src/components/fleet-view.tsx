@@ -25,7 +25,7 @@ import {
 } from "../lib/fleet-layout"
 import { agentsIn, fleetAgentsOf, type FleetAgent, type FleetRepo } from "../lib/fleet-model"
 import { cardLook } from "../lib/pr-graph"
-import { agentColor } from "../lib/agent-kinds"
+import { withAlpha } from "../settings/themes"
 import {
   ZOOM_MAX,
   ZOOM_MIN,
@@ -350,9 +350,11 @@ export function FleetView() {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, c.width, c.height)
     ctx.setTransform(dpr * z, 0, 0, dpr * z, tx * dpr, ty * dpr)
-    const { red, accent } = ui
+    // Edges stay grey; the selected path is the brand colour, a blocked PR's edge red.
+    const { red } = ui
+    const brand = ui.brand ?? ui.accent
     // (on a light background the hairline colour is too pale for an edge: darker there)
-    const faint = scheme === "light" ? "rgba(0, 0, 0, 0.3)" : ui.border2
+    const faint = scheme === "light" ? withAlpha(ui.text, 0.28) : ui.border2
     const ns = nodesRef.current
     const byId = new Map(ns.map((n) => [n.id, n]))
     // The open repo's orbits (PRs, agents, sub-agents): faint dashed rings under everything. They
@@ -405,14 +407,8 @@ export function FleetView() {
       if (c) ctx.bezierCurveTo(c[0].x, c[0].y, c[1].x, c[1].y, p.x, p.y)
       else ctx.lineTo(p.x, p.y)
       ctx.setLineDash(n.kind === "sub" || n.kind === "branch" ? [4, 5] : [])
-      ctx.lineWidth = on ? 3.5 : 2.25
-      ctx.strokeStyle = on
-        ? accent
-        : n.kind === "agent" && info?.agent
-          ? (agentColor(info.agent.kind, scheme) ?? faint)
-          : blocked
-            ? red
-            : faint
+      ctx.lineWidth = on ? 2.5 : 1.5
+      ctx.strokeStyle = on ? brand : blocked ? red : faint
       ctx.globalAlpha = on ? 1 : n.kind === "agent" && info?.agent?.status === "idle" ? 0.35 : 0.7
       ctx.stroke()
       const end = e.arrow ? edgeEnd(n, c, p) : null
@@ -447,9 +443,7 @@ export function FleetView() {
               ? info?.agent?.status
               : undefined
         if (status !== "working") continue
-        ctx.fillStyle = path.has(n.id)
-          ? accent
-          : (info?.agent && agentColor(info.agent.kind, scheme)) || accent
+        ctx.fillStyle = path.has(n.id) ? brand : faint
         let seed = 0 // (lines out of step with each other: a hash of the ids)
         const key = n.id + p.id
         for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) % 997
