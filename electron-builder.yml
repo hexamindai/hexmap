@@ -32,9 +32,10 @@ files:
   # Dev-only folders stay out, never even walked ({,/**/*}: the folder and what's in it): the
   # benches' and the demo's runs (throwaway homes, written to while a demo runs: a file
   # changing mid-pack breaks the asar's index and the app can't start), agents' worktrees
-  # under .claude, the demo kit, recordings, docs, logs and the TypeScript sources (built into
-  # out/). (electron-builder leaves out its own output, release/, itself.)
-  - "!{.claude,.vscode,bench,demo,demo-video,docs,coverage,scripts,logs,src,electron}{,/**/*}"
+  # under .claude, the demo kit, recordings, docs, logs, the landing page (site/, its own Next
+  # app) and the TypeScript sources (built into out/). (electron-builder leaves out its own
+  # output, release/, itself.)
+  - "!{.claude,.vscode,bench,demo,demo-video,docs,coverage,scripts,logs,site,src,electron}{,/**/*}"
   - "!**/.runs{,/**/*}"
   - "!**/*.log"
 

@@ -24,3 +24,9 @@ up.
   (an excluded folder was still walked, so a file deleted mid-pack failed the build); `.claude`,
   `src`, `electron`, `.vscode`, logs left out too; `release` dropped (electron-builder leaves
   its own output out); this plan.
+
+## Follow-up: site/ (2026-12-16)
+
+The landing page (#22) added `site/`, its own Next app; its `.next` build went into the asar
+(300 MB). `site` joins the dev-only folders. **Checked:** `app.asar` 90 MB, no `site/` in it,
+the installed app starts.
