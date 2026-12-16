@@ -273,16 +273,16 @@ pre {
   filter: drop-shadow(0 0 6px #fff);
 }
 .pulses .p-ok {
-  fill: #3bd47a;
-  filter: drop-shadow(0 0 6px #3bd47a);
+  fill: #9fd4b4;
+  filter: drop-shadow(0 0 6px #9fd4b4);
 }
 .pulses .p-wait {
-  fill: #ffb43a;
-  filter: drop-shadow(0 0 6px #ffb43a);
+  fill: #f7c56e;
+  filter: drop-shadow(0 0 6px #f7c56e);
 }
 .pulses .p-no {
-  fill: #ff5a5a;
-  filter: drop-shadow(0 0 6px #ff5a5a);
+  fill: #ff9a91;
+  filter: drop-shadow(0 0 6px #ff9a91);
 }
 
 .node {
@@ -341,7 +341,7 @@ pre {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #2fae66;
+  background: #6fa285;
 }
 .dot.waiting {
   background: #e8a025;
