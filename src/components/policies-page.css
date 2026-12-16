@@ -37,6 +37,18 @@
   font-family: var(--chrome-font);
   font-size: 14px;
 }
+/* The page's own scrollbar, plainly visible (the app's thumb is faint: these pages are long). */
+.pol-page::-webkit-scrollbar {
+  width: 12px;
+}
+.pol-page::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  background: color-mix(in srgb, var(--text) 26%, transparent) padding-box;
+  border-radius: 8px;
+}
+.pol-page::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text) 40%, transparent) padding-box;
+}
 .pol-page .mono,
 .pol-page code {
   font-family: var(--mono-font);
