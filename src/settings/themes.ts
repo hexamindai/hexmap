@@ -23,8 +23,47 @@ export interface Theme {
     blue: string // human / info
     scrim: string // modal backdrop
     shadow: string // drop-shadow colour (popovers, dialogs)
+    surface?: string // cards and the work panel (falls back to panel)
+    onBrand?: string // text on a brand fill (falls back to bg)
   }
+  /** The wallpaper the window sits on (the sidebar is drawn on it, the work on a panel above
+   *  it), with the colours that read on it. Themes without one keep a plain frame. */
+  wall?: WallTokens
   terminal: ITheme
+}
+
+/** Colours for what sits on the wallpaper: the sidebar's text, rows, badges and dots. */
+export interface WallTokens {
+  background: string // CSS background (gradients)
+  base: string // its main colour, #rrggbb (the native window behind it)
+  text: string
+  dim: string
+  faint: string
+  elev: string // hover / selected rows
+  field: string // inputs (search)
+  border: string
+  border2: string
+  brand: string // the main action's fill
+  onBrand: string
+  accent: string // working
+  amber: string // needs you
+  red: string // blocked
+}
+
+// Light text and status colours for a dark, warm wallpaper (both hexmap variants).
+const WALL_INK = {
+  text: "rgba(255,255,255,0.94)",
+  dim: "rgba(255,255,255,0.7)",
+  faint: "rgba(255,255,255,0.48)",
+  elev: "rgba(255,255,255,0.13)",
+  field: "rgba(255,255,255,0.09)",
+  border: "rgba(255,255,255,0.1)",
+  border2: "rgba(255,255,255,0.18)",
+  brand: "#ffffff",
+  onBrand: "#3a2033",
+  accent: "#9fd4b4",
+  amber: "#f7c56e",
+  red: "#ff9a91",
 }
 
 /** A theme family: one look in a dark and a light variant (switched by `appearance`). */
@@ -414,6 +453,18 @@ const hexmapLight: Theme = {
     blue: "#2f6fdb",
     scrim: "rgba(30,23,25,0.30)",
     shadow: "rgba(60,30,45,0.18)",
+    surface: "#ffffff",
+    onBrand: "#ffffff",
+  },
+  wall: {
+    ...WALL_INK,
+    base: "#6b3d55",
+    background: [
+      "radial-gradient(60% 45% at 8% 70%, rgba(169,97,122,0.55), transparent 70%)",
+      "radial-gradient(55% 40% at 85% 95%, rgba(242,195,160,0.75), transparent 70%)",
+      "radial-gradient(50% 40% at 70% 20%, rgba(58,32,51,0.55), transparent 70%)",
+      "linear-gradient(165deg, #2e1a26 0%, #55304a 30%, #8e5468 58%, #c98a86 80%, #edbe9c 100%)",
+    ].join(", "),
   },
   terminal: {
     background: "#f7f4f3",
@@ -459,6 +510,16 @@ const hexmapDark: Theme = {
     red: "#f0625f",
     blue: "#6aa0f0",
     ...DARK,
+    surface: "#1d171a",
+  },
+  wall: {
+    ...WALL_INK,
+    base: "#2a1622",
+    background: [
+      "radial-gradient(60% 45% at 8% 70%, rgba(120,62,86,0.45), transparent 70%)",
+      "radial-gradient(55% 40% at 85% 95%, rgba(150,96,84,0.45), transparent 70%)",
+      "linear-gradient(165deg, #140a10 0%, #24121d 30%, #3b2032 58%, #55333d 80%, #6a4642 100%)",
+    ].join(", "),
   },
   terminal: {
     background: "#120e10",
@@ -540,23 +601,59 @@ const CACHE_KEY = "hexmap:theme-vars"
 
 /** Push a theme's UI tokens onto :root as CSS vars (+ cache them for index.html's first paint). */
 export function applyThemeVars(theme: Theme) {
-  const vars: Record<string, string> = {}
-  // Every theme sets --brand (its own, or its accent): a stale one must not survive a switch.
-  for (const [key, value] of Object.entries({ brand: theme.ui.accent, ...theme.ui })) {
-    // camelCase token → --kebab-case CSS var (border2 → --border2).
-    vars[`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] = value
-  }
-  writeRootVars(vars, theme.scheme)
+  const vars = themeVars(theme)
+  const wallpaper = theme.wall ? "on" : "off"
+  writeRootVars(vars, theme.scheme, wallpaper)
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ vars, scheme: theme.scheme }))
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ vars, scheme: theme.scheme, wallpaper }))
   } catch {
     // storage unavailable — first paint just uses the CSS defaults
   }
 }
 
-function writeRootVars(vars: Record<string, string>, scheme: "dark" | "light") {
+// camelCase token → --kebab-case CSS var (border2 → --border2, onBrand → --on-brand).
+const cssVar = (key: string, prefix = "") =>
+  `--${prefix}${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`
+
+/** A theme's CSS vars. Optional tokens always get a value (their fallback, or "none" for a
+ *  missing wallpaper), so a stale one from the previous theme never survives a switch. */
+export function themeVars(theme: Theme): Record<string, string> {
+  const vars: Record<string, string> = {}
+  const ui = { brand: theme.ui.accent, surface: theme.ui.panel, onBrand: theme.ui.bg, ...theme.ui }
+  for (const [key, value] of Object.entries(ui)) vars[cssVar(key)] = value
+  const wall: Partial<WallTokens> = theme.wall ?? {}
+  for (const key of WALL_KEYS) vars[cssVar(key, "wall-")] = wall[key] ?? "initial"
+  return vars
+}
+
+const WALL_KEYS: (keyof WallTokens)[] = [
+  "background",
+  "base",
+  "text",
+  "dim",
+  "faint",
+  "elev",
+  "field",
+  "border",
+  "border2",
+  "brand",
+  "onBrand",
+  "accent",
+  "amber",
+  "red",
+]
+
+/** The native window's colour: the wallpaper's when the theme has one, else its base. */
+export const windowColor = (theme: Theme): string => theme.wall?.base ?? theme.ui.bg
+
+function writeRootVars(
+  vars: Record<string, string>,
+  scheme: "dark" | "light",
+  wallpaper: "on" | "off",
+) {
   const root = document.documentElement
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value)
   root.style.colorScheme = scheme
   root.dataset.scheme = scheme
+  root.dataset.wallpaper = wallpaper
 }

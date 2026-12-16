@@ -2,78 +2,30 @@
    plain card and the "Needs you" column. The graph's own pieces (fleet-*) are in App.css; the
    rules here sit under .map-page to win over them. */
 
-/* Status colours: the theme's own (dark, and any theme), the design's exact ones in light. */
-:root {
-  --map-surface: var(--panel);
-  --map-on-brand: var(--bg);
-  --map-line: var(--border2);
-  --map-switch: var(--elev);
-  --map-needs: var(--amber);
-  --map-working: var(--accent);
-  --map-idle: var(--dim);
-  --map-needs-dot: var(--amber);
-  --map-working-dot: var(--accent);
-  --map-idle-dot: var(--faint);
-  --map-needs-tint: color-mix(in srgb, var(--amber) 18%, var(--panel));
-  --map-needs-line: color-mix(in srgb, var(--amber) 55%, var(--panel));
-  --map-avatar-claude: var(--elev);
-  --map-avatar-codex: var(--elev);
-  --map-avatar-opencode: var(--elev);
+/* The map's names for the semantic colours (src/tokens.css): no colour of its own. */
+:root,
+[data-surface] {
+  --map-surface: var(--card);
+  --map-on-brand: var(--on-brand);
+  --map-line: var(--line);
+  --map-switch: var(--tint-strong);
+  --map-needs: var(--st-needs-text);
+  --map-working: var(--st-working-text);
+  --map-idle: var(--st-idle-text);
+  --map-needs-dot: var(--st-needs);
+  --map-working-dot: var(--st-working);
+  --map-idle-dot: var(--st-idle);
+  --map-needs-tint: var(--st-needs-tint);
+  --map-needs-line: var(--st-needs-line);
+  --map-avatar: var(--tint);
 
-  --hex-waiting-f1: color-mix(in srgb, var(--amber) 20%, var(--panel));
-  --hex-waiting-s1: var(--amber);
-  --hex-waiting-f2: color-mix(in srgb, var(--amber) 9%, var(--panel));
-  --hex-waiting-s2: color-mix(in srgb, var(--amber) 55%, var(--panel));
-  --hex-waiting-f3: var(--panel);
-  --hex-waiting-s3: color-mix(in srgb, var(--amber) 32%, var(--panel));
-  --hex-working-f1: color-mix(in srgb, var(--accent) 16%, var(--panel));
-  --hex-working-s1: var(--accent);
-  --hex-working-f2: color-mix(in srgb, var(--accent) 7%, var(--panel));
-  --hex-working-s2: color-mix(in srgb, var(--accent) 45%, var(--panel));
-  --hex-working-f3: var(--panel);
-  --hex-working-s3: color-mix(in srgb, var(--accent) 26%, var(--panel));
-  --hex-idle-f1: color-mix(in srgb, var(--text) 7%, var(--panel));
-  --hex-idle-s1: color-mix(in srgb, var(--text) 24%, var(--panel));
-  --hex-idle-f2: color-mix(in srgb, var(--text) 3%, var(--panel));
-  --hex-idle-s2: color-mix(in srgb, var(--text) 13%, var(--panel));
-  --hex-idle-f3: var(--panel);
-  --hex-idle-s3: color-mix(in srgb, var(--text) 9%, var(--panel));
-}
-:root[data-scheme="light"] {
-  --map-surface: #ffffff;
-  --map-on-brand: #ffffff;
-  --map-line: #e7e0de;
-  --map-switch: #eee8e7;
-  --map-needs: #92400e;
-  --map-working: #15803d;
-  --map-idle: #685c5f;
-  --map-needs-dot: #d97706;
-  --map-working-dot: #16a34a;
-  --map-idle-dot: #a69b9b;
-  --map-needs-tint: #fef3c7;
-  --map-needs-line: #fcd34d;
-  --map-avatar-claude: #fbeee8;
-  --map-avatar-codex: #ffffff;
-  --map-avatar-opencode: #f3efee;
-
-  --hex-waiting-f1: #fef3c7;
-  --hex-waiting-s1: #f59e0b;
-  --hex-waiting-f2: #fffbeb;
-  --hex-waiting-s2: #fcd34d;
-  --hex-waiting-f3: #ffffff;
-  --hex-waiting-s3: #fde68a;
-  --hex-working-f1: #ecfdf3;
-  --hex-working-s1: #4ade80;
-  --hex-working-f2: #f6fef9;
-  --hex-working-s2: #bbf7d0;
-  --hex-working-f3: #ffffff;
-  --hex-working-s3: #dcfce7;
-  --hex-idle-f1: #f3efee;
-  --hex-idle-s1: #d7cfcd;
-  --hex-idle-f2: #faf8f7;
-  --hex-idle-s2: #e7e0de;
-  --hex-idle-f3: #ffffff;
-  --hex-idle-s3: #eee8e7;
+  /* a project hexagon: one outline, tinted only when it needs you */
+  --hex-waiting-fill: var(--st-needs-tint);
+  --hex-waiting-stroke: var(--st-needs-line);
+  --hex-working-fill: color-mix(in srgb, var(--text) 3%, var(--card));
+  --hex-working-stroke: color-mix(in srgb, var(--text) 20%, var(--card));
+  --hex-idle-fill: var(--card);
+  --hex-idle-stroke: color-mix(in srgb, var(--text) 13%, var(--card));
 }
 
 /* ── The page ─────────────────────────────────────────────────────────────── */
@@ -128,7 +80,7 @@
   background: var(--map-surface);
   color: var(--text);
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--lift);
 }
 .map-bell {
   position: relative;
@@ -137,7 +89,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--map-line);
+  border: 0;
+  box-shadow: var(--lift);
   border-radius: 8px;
   background: var(--map-surface);
   color: var(--dim);
@@ -170,21 +123,21 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border: 1px solid var(--map-line);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--map-surface);
+  background: var(--tint);
   color: var(--text);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .map-chip:hover {
-  border-color: color-mix(in srgb, var(--text) 30%, transparent);
+  background: var(--tint-strong);
 }
 .map-chip.on {
   /* (selected = violet tint, brand text: solid violet is for the one action, dark for code) */
-  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
-  background: color-mix(in srgb, var(--brand) 11%, transparent);
+  border-color: transparent;
+  background: var(--brand-tint);
   color: var(--brand);
   font-weight: 500;
 }
@@ -214,14 +167,16 @@
 .map-page .fleet-graph.map-card {
   flex: 1 1 auto;
   min-width: 0;
-  border: 1px solid var(--map-line);
+  border: 0;
+  box-shadow: var(--lift);
   border-radius: 16px;
   overflow: hidden;
   background-color: var(--map-surface);
 }
 .map-page .fleet-panel {
   flex: 0 0 320px;
-  border: 1px solid var(--map-line);
+  border: 0;
+  box-shadow: var(--lift);
   border-radius: 12px;
   background: var(--map-surface);
   font-size: 13px;
@@ -243,10 +198,10 @@
   bottom: 16px;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--map-line);
+  border: 0;
   border-radius: 10px;
   background: var(--map-surface);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--lift);
 }
 .map-page .fleet-zoom-btn {
   min-width: 32px;
@@ -292,14 +247,7 @@
   height: 22px;
   border: 2px solid var(--map-surface);
   border-radius: 11px;
-  background: var(--map-avatar-claude);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-.map-page .fleet-root-avatar.codex {
-  background: var(--map-avatar-codex);
-}
-.map-page .fleet-root-avatar.opencode {
-  background: var(--map-avatar-opencode);
+  background: var(--map-avatar);
 }
 .map-page .fleet-root-avatar + .fleet-root-avatar {
   margin-left: -6px;
@@ -354,6 +302,7 @@
   border: 1px solid var(--map-needs-line);
   border-radius: 12px;
   background: var(--map-surface);
+  box-shadow: var(--lift);
 }
 .map-need-who {
   display: flex;
@@ -400,7 +349,7 @@
   cursor: pointer;
 }
 .map-need-open:hover {
-  background: color-mix(in srgb, var(--brand) 88%, #000);
+  background: color-mix(in srgb, var(--brand) 88%, var(--text));
 }
 .map-needs-empty {
   display: flex;
@@ -428,14 +377,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--map-avatar-claude);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-.map-avatar.codex {
-  background: var(--map-avatar-codex);
-}
-.map-avatar.opencode {
-  background: var(--map-avatar-opencode);
+  background: var(--map-avatar);
 }
 
 /* the agent panel's "Rules on this agent" (the policy gate) */
@@ -497,8 +439,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--map-avatar-claude);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  background: var(--map-avatar);
 }
 .ap-title {
   min-width: 0;
@@ -535,7 +476,7 @@
 .ap-tabs button[aria-pressed="true"] {
   background: var(--map-surface);
   color: var(--text);
-  box-shadow: 0 1px 2px var(--shadow);
+  box-shadow: var(--lift);
 }
 .ap-chips {
   display: flex;
@@ -581,7 +522,7 @@
 }
 .ap-status.working {
   color: var(--map-working);
-  background: color-mix(in srgb, var(--map-working-dot) 14%, var(--map-surface));
+  background: var(--map-switch);
 }
 .ap-status.working i {
   background: var(--map-working-dot);
@@ -691,8 +632,8 @@
 .fleet-panel.ap .fleet-chip {
   border-radius: 8px;
   padding: 3px 10px;
-  border: 1px solid var(--map-line);
-  background: var(--map-surface);
+  border: 0;
+  background: var(--tint);
   font-family: var(--mono-font);
   font-size: 12px;
 }
@@ -748,8 +689,8 @@
   color: var(--map-on-brand);
 }
 .map-need-deny {
-  border: 1px solid var(--map-line);
-  background: var(--map-surface);
+  border: 0;
+  background: var(--tint-strong);
   color: var(--text);
 }
 .map-need-note {

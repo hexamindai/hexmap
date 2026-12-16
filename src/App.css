@@ -500,7 +500,7 @@ body {
 }
 .winbtn.close:hover {
   background: var(--red);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 /* ── Sidebar (266px) ─────────────────────────────────── */
@@ -5928,10 +5928,10 @@ button.fleet-row:not(:disabled):hover {
   color: var(--faint);
 }
 .side-ring.needs {
-  color: #e0a106;
+  color: var(--st-needs);
 }
 .side-ring.working {
-  color: #22c55e;
+  color: var(--st-working);
 }
 .side-children {
   display: flex;
@@ -5958,14 +5958,8 @@ button.fleet-row:not(:disabled):hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-.side-agent.claude {
-  background: #fbeee8;
-}
-.side-agent.opencode {
-  background: #f3efee;
+  background: var(--tint-strong);
+  box-shadow: none;
 }
 .side-agent.off {
   opacity: 0.35;
@@ -5988,10 +5982,10 @@ button.fleet-row:not(:disabled):hover {
   background: var(--faint);
 }
 .side-dot.needs {
-  background: #d97706;
+  background: var(--st-needs);
 }
 .side-dot.working {
-  background: #16a34a;
+  background: var(--st-working);
 }
 .side-remote-tab .side-session {
   margin-left: 12px;
@@ -6038,9 +6032,7 @@ button.fleet-row:not(:disabled):hover {
 }
 .side-agents .side-agent {
   margin-right: -4px;
-  box-shadow:
-    0 0 0 2px var(--panel),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: none;
 }
 .side-agents-word {
   margin-left: 12px;
@@ -6109,9 +6101,9 @@ button.fleet-row:not(:disabled):hover {
   width: 32px;
   height: 32px;
   margin-left: 8px;
-  border: 1px solid var(--border2);
+  border: 0;
   border-radius: 8px;
-  background: var(--panel);
+  background: var(--tint);
   color: var(--dim);
   display: flex;
   align-items: center;
@@ -6347,4 +6339,60 @@ button.fleet-row:not(:disabled):hover {
 }
 .side-rail-spacer {
   flex: 1;
+}
+
+/* ── The frame: the window sits on the theme's wallpaper (themes.ts `wall`), the sidebar is drawn
+   on it (data-surface="wallpaper": its colours swap, src/tokens.css), the work on one panel
+   above it. A theme without a wallpaper keeps the same frame in a plain tone. ───────────── */
+:root {
+  --frame: color-mix(in srgb, var(--bg) 93%, var(--text));
+}
+.app {
+  background: var(--frame);
+}
+:root:not([data-wallpaper="off"]) .app {
+  background: var(--wall-background);
+}
+.sidebar,
+.side-rail {
+  background: transparent;
+  border-right: 0;
+}
+.main-col {
+  margin: 8px 8px 8px 0;
+  border-radius: 12px;
+  /* (clip, not hidden: a hidden box can still be scrolled, by scrollIntoView, and slide its
+     content under its own edge) */
+  overflow: clip;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--shadow) 30%, transparent),
+    0 18px 50px color-mix(in srgb, var(--shadow) 80%, transparent);
+}
+/* the sidebar's quiet fields and rows: tone, no outlines */
+.sidebar .side-search {
+  border-color: transparent;
+  background: var(--tint-strong);
+}
+.sidebar .side-search .kbd {
+  border-color: transparent;
+  background: var(--tint-strong);
+  color: var(--dim);
+}
+.sidebar .side-foot {
+  border-top-color: var(--line);
+}
+.sidebar .remote-head {
+  border-top-color: var(--line);
+}
+/* (sticky over the list: on the wallpaper, frosted so the rows under it don't show through) */
+:root:not([data-wallpaper="off"]) .sidebar .remote-head {
+  background: color-mix(in srgb, var(--wall-base) 30%, transparent);
+  backdrop-filter: blur(14px);
+}
+.remote-head .section-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  color: var(--dim);
 }

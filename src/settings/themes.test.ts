@@ -5,6 +5,8 @@ import {
   resolveScheme,
   resolveTheme,
   themeFamilyName,
+  themeVars,
+  windowColor,
   type Theme,
 } from "./themes"
 
@@ -143,5 +145,42 @@ describe("applying theme tokens", () => {
     const { withAlpha } = await import("./themes")
     expect(withAlpha("#ff8000", 0.5)).toBe("rgba(255,128,0,0.5)")
     expect(withAlpha("rgba(1,2,3,1)", 0.5)).toBe("rgba(1,2,3,1)")
+  })
+})
+
+describe("themeVars: optional tokens and the wallpaper", () => {
+  it("gives the hexmap themes their wallpaper colours, and windowColor its base", () => {
+    for (const t of [THEME_FAMILIES.hexmap!.light, THEME_FAMILIES.hexmap!.dark]) {
+      const v = themeVars(t)
+      expect(v["--wall-background"]).toContain("gradient")
+      expect(v["--wall-text"]).toBe(t.wall!.text)
+      expect(v["--wall-on-brand"]).toBe(t.wall!.onBrand)
+      expect(windowColor(t)).toBe(t.wall!.base)
+    }
+  })
+
+  it("resets every wall token for a theme without one (no stale wallpaper after a switch)", () => {
+    const t = THEME_FAMILIES.gruvbox!.light
+    const v = themeVars(t)
+    const wall = Object.keys(v).filter((k) => k.startsWith("--wall-"))
+    expect(wall.length).toBeGreaterThan(10)
+    for (const k of wall) expect(v[k]).toBe("initial")
+    expect(windowColor(t)).toBe(t.ui.bg)
+  })
+
+  it("falls back for surface, onBrand and brand", () => {
+    const t = THEME_FAMILIES.minimal!.dark
+    const v = themeVars(t)
+    expect(v["--surface"]).toBe(t.ui.panel)
+    expect(v["--on-brand"]).toBe(t.ui.bg)
+    expect(v["--brand"]).toBe(t.ui.accent)
+  })
+
+  it("marks the root with the scheme and whether there is a wallpaper", () => {
+    applyThemeVars(THEME_FAMILIES.hexmap!.light)
+    expect(document.documentElement.dataset.wallpaper).toBe("on")
+    applyThemeVars(THEME_FAMILIES["tokyo-night"]!.dark)
+    expect(document.documentElement.dataset.wallpaper).toBe("off")
+    expect(document.documentElement.style.getPropertyValue("--wall-text")).toBe("initial")
   })
 })

@@ -68,7 +68,7 @@ export function SideRail() {
   const approvals = useApprovals().length
   const unfold = () => useStore.getState().setSidebarCollapsed(false)
   return (
-    <aside className="side-rail" aria-label="Pages">
+    <aside className="side-rail" aria-label="Pages" data-surface="wallpaper">
       {/* (macOS draws its window buttons over the rail's top: a drag area under them) */}
       {isMac && !fullScreen && <div className="side-rail-drag" />}
       <button
@@ -228,7 +228,7 @@ export function Sidebar() {
 
   const available = installed?.length ?? 0
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" data-surface="wallpaper">
       {/* the window buttons' row (macOS draws its own in its left end): brand, fold; drag area */}
       <div className={`side-top${isMac && !fullScreen ? " mac-buttons" : ""}`}>
         <img className="side-logo" src={brandIcon} alt="" width={24} height={24} />

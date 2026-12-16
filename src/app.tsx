@@ -42,7 +42,7 @@ import { activeTheme, focusedTerminal, useStore } from "./store"
 import { focusActiveEntry } from "./components/refocus-terminal"
 import { ensureNotificationPermission } from "./lib/notify"
 import { loadSettings } from "./settings/io"
-import { applyThemeVars } from "./settings/themes"
+import { applyThemeVars, windowColor } from "./settings/themes"
 import { readWorkspaceFile, serializeToJson } from "./lib/workspace"
 import { restoreLayout, serializeLayout } from "./lib/layout-file"
 import { appShortcut } from "./lib/terminal-keys"
@@ -57,6 +57,7 @@ import { useRemoteTyped } from "./lib/remote-typed"
 import { useMachines } from "./lib/machines-store"
 import type { ShellOption } from "./types"
 import "@xterm/xterm/css/xterm.css"
+import "./tokens.css"
 import "./App.css"
 
 // Set when workspace.json was written by a NEWER build: we can't read it, so we must not
@@ -393,7 +394,7 @@ function App() {
   useEffect(() => {
     if (!settingsLoaded) return
     applyThemeVars(theme)
-    ipc.setWindowBackground(theme.ui.bg)
+    ipc.setWindowBackground(windowColor(theme))
   }, [theme, settingsLoaded])
 
   // Push settings (font, cursor, scrollback, renderer, theme palette) to every terminal.
