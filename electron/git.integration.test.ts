@@ -4,6 +4,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { gitStatus, gitDiff } from "./git"
+import { isolateGitEnv } from "./test-git-env"
 
 // Real-git integration: build a throwaway repo and exercise gitStatus/gitDiff
 // end-to-end (the pure parsers are covered separately in git.test.ts).
@@ -17,27 +18,9 @@ const hasGit = (() => {
   }
 })()
 
-// Isolate EVERY block from ambient git state, before any repo is touched. When the suite runs
-// from a git hook (pre-push), GIT_DIR / GIT_INDEX_FILE / GIT_WORK_TREE point at the REAL repo:
-// a child `git init` / `commit` (and gitStatus/gitDiff, which inherit process.env) would act
-// on it — a re-init once set core.bare=true on the user's checkout. Also ignore system and
-// global config (identity, gpg, hooksPath). Restored after, so no other suite sees it.
-const savedEnv: Record<string, string | undefined> = {}
-beforeAll(() => {
-  for (const k of Object.keys(process.env)) {
-    if (k.startsWith("GIT_")) {
-      savedEnv[k] = process.env[k]
-      delete process.env[k]
-    }
-  }
-  process.env.GIT_CONFIG_NOSYSTEM = "1"
-  process.env.GIT_CONFIG_GLOBAL = os.devNull
-})
-afterAll(() => {
-  delete process.env.GIT_CONFIG_NOSYSTEM
-  delete process.env.GIT_CONFIG_GLOBAL
-  for (const [k, v] of Object.entries(savedEnv)) process.env[k] = v
-})
+// Isolate every block from ambient git state, before any repo is touched (a pre-push
+// hook exports GIT_DIR and friends pointing at the real repo).
+isolateGitEnv()
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, stdio: "pipe" })
 

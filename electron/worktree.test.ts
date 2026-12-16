@@ -3,7 +3,12 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { isolateGitEnv } from "./test-git-env"
 import { addWorktree, mainRepo, refClash, worktreeDir } from "./worktree"
+
+// Run from a git hook (pre-push in a linked worktree), git exports GIT_DIR and friends: the
+// scratch repos below must not inherit them, or every command lands in the hook's repo.
+isolateGitEnv()
 
 describe("worktreeDir", () => {
   it("puts it under the base, a folder per repo (name + path hash), one per branch", () => {
