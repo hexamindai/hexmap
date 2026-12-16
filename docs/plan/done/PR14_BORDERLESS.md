@@ -31,4 +31,4 @@ terminal with the agents panel, Settings, New session. Unit tests: 3560 pass.
 
 ## Review rounds
 
-(none yet)
+1. `/code-review high`: no findings. Rounds end.
